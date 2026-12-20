@@ -25,6 +25,9 @@ function controls(e: Editor) {
   const panel = sidebar(e);
   const resize = stage(e);
   e.report = toast;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) e.flushDraft();
+  });
   e.refresh = () => {
     const p = e.project;
     title.value = p.title;
@@ -88,6 +91,13 @@ function controls(e: Editor) {
   }
   get('board').ondblclick = () => {
     if (e.selected) panel.show('Edit');
+  };
+  window.foliaBack = () => {
+    const dialog = get<HTMLDialogElement>('modal');
+    if (dialog.open) dialog.close();
+    else if (e.selected || document.body.classList.contains('open')) panel.show();
+    else return false;
+    return true;
   };
   document.onkeydown = (event) => {
     if (

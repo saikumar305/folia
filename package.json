@@ -1,6 +1,6 @@
 {
   "name": "folia-carousel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "test": "node --test tests/*.test.ts",
     "format": "prettier --write src tests index.html README.md",
-    "check": "prettier --check src tests index.html README.md && npm test && npm run build"
+    "check": "prettier --check src tests index.html README.md && npm test && npm run build",
+    "android": "bash android/scripts/build.sh"
   },
   "dependencies": {
     "jszip": "3.10.2",

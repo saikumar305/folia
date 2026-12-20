@@ -40,11 +40,15 @@ export class Editor {
   }
   persist() {
     clearTimeout(this.timer);
-    this.timer = window.setTimeout(() => {
-      save(this.project, this.images).catch(() =>
-        this.report('Draft storage unavailable. Export before leaving.'),
-      );
-    }, 300);
+    this.timer = window.setTimeout(() => this.flushDraft(), 300);
+  }
+  flushDraft() {
+    if (this.timer === undefined) return;
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    save(this.project, this.images).catch(() =>
+      this.report('Draft storage unavailable. Export before leaving.'),
+    );
   }
   undo(redo = false) {
     this.project = this.history.step(this.project, redo);

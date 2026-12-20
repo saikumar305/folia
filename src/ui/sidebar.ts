@@ -106,7 +106,7 @@ export function sidebar(e: Editor) {
     if (own.length)
       panel.append(
         button('Clear local project', 'Trash2', () => {
-          if (!confirm('Remove all imported photos, edits and undo history from this browser?'))
+          if (!confirm('Remove all imported photos, edits and undo history from this device?'))
             return;
           own.forEach((id) => e.images.delete(id));
           e.project = blank();
@@ -119,7 +119,7 @@ export function sidebar(e: Editor) {
     const privacy = document.createElement('small');
     privacy.append(
       button('Photos stay on this device', 'LockKeyhole', () =>
-        toast('Your draft is stored in this browser.'),
+        toast('Your draft stays in local storage on this device.'),
       ),
     );
     panel.append(privacy);

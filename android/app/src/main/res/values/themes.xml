@@ -1,0 +1,10 @@
+<resources>
+    <style name="FoliaTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">#ffffff</item>
+        <item name="android:navigationBarColor">#ffffff</item>
+        <item name="android:windowBackground">#ffffff</item>
+        <item name="android:colorAccent">#f34d37</item>
+    </style>
+</resources>

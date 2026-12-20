@@ -1,3 +1,4 @@
+import { galleryActions } from './android.ts';
 import { height, WIDTH, type Project } from '../core/model.ts';
 import { render } from '../editor/render.ts';
 import { canvas, type Images } from '../services/images.ts';
@@ -61,6 +62,10 @@ export async function exportProject(p: Project, images: Images) {
     if (!modal.open || !status.isConnected) return;
     status.textContent =
       WIDTH + ' × ' + height(p) + ' px · JPEG · Select in order when posting to Instagram.';
+    if (window.FoliaGallery) {
+      galleryActions(content, status, files, window.FoliaGallery);
+      return;
+    }
     const list = document.createElement('div');
     list.className = 'files';
     files.forEach((f, index) => {
