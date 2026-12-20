@@ -1,0 +1,101 @@
+import {
+  createElement,
+  type IconNode,
+  Plus,
+  Minus,
+  Image,
+  LayoutGrid,
+  Type,
+  Layers,
+  Palette,
+  Undo2,
+  Redo2,
+  Eye,
+  Download,
+  Magnet,
+  Maximize,
+  Scan,
+  Hand,
+  MousePointer2,
+  Trash2,
+  Copy,
+  SlidersHorizontal,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Images,
+  LockKeyhole,
+  Pencil,
+  BringToFront,
+  SendToBack,
+  AlignCenter,
+  FilePlus2,
+  Share2,
+  Sticker,
+  Replace,
+} from 'lucide';
+const icons = {
+  Plus,
+  Minus,
+  Image,
+  LayoutGrid,
+  Type,
+  Layers,
+  Palette,
+  Undo2,
+  Redo2,
+  Eye,
+  Download,
+  Magnet,
+  Maximize,
+  Scan,
+  Hand,
+  MousePointer2,
+  Trash2,
+  Copy,
+  SlidersHorizontal,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Images,
+  LockKeyhole,
+  Pencil,
+  BringToFront,
+  SendToBack,
+  AlignCenter,
+  FilePlus2,
+  Share2,
+  Sticker,
+  Replace,
+} satisfies Record<string, IconNode>;
+export type Icon = keyof typeof icons;
+export const get = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
+export function decorate(root: ParentNode = document) {
+  root.querySelectorAll<HTMLElement>('[data-icon]').forEach((el) => {
+    const icon = createElement(icons[el.dataset.icon as Icon], {
+      'aria-hidden': 'true',
+      'stroke-width': 1.8,
+    });
+    el.replaceWith(icon);
+  });
+}
+export function button(label: string, icon: Icon | undefined, click: () => void, iconOnly = false) {
+  const b = document.createElement('button');
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  if (icon) b.append(createElement(icons[icon], { 'aria-hidden': 'true', 'stroke-width': 1.8 }));
+  if (!iconOnly) b.append(label);
+  b.onclick = click;
+  return b;
+}
+let timeout: number;
+export function toast(message: string) {
+  const el = get('toast');
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(timeout);
+  timeout = window.setTimeout(() => (el.hidden = true), 3600);
+}

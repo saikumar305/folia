@@ -1,0 +1,81 @@
+export const WIDTH = 1080;
+export const MAX_SLIDES = 20;
+export const formats = { '4:5': 1350, '1:1': 1080, '3:4': 1440, '9:16': 1920 };
+export type Ratio = keyof typeof formats;
+export type Point = { x: number; y: number };
+// Coordinates are in output pixels, measured from the layer's center.
+export type Frame = Point & { w: number; h: number; angle: number };
+export type Photo = Frame & {
+  kind: 'photo';
+  source: string;
+  zoom: number;
+  focusX: number;
+  focusY: number;
+  border: number;
+};
+export type Caption = Frame & { kind: 'text'; value: string; color: string; font: string };
+export type Layer = Photo | Caption;
+export type Project = {
+  title: string;
+  ratio: Ratio;
+  count: number;
+  background: string;
+  layers: Layer[];
+};
+export const height = (p: Project) => formats[p.ratio];
+export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
+export function blank(): Project {
+  return { title: 'Untitled carousel', count: 3, ratio: '4:5', background: '#ffffff', layers: [] };
+}
+export function photo(
+  source: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  angle = 0,
+  border = 0,
+): Photo {
+  return { kind: 'photo', source, x, y, w, h, angle, border, zoom: 1, focusX: 0.5, focusY: 0.5 };
+}
+export function caption(
+  value: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  font = 'italic Georgia',
+  color = '#fff9df',
+): Caption {
+  return { kind: 'text', value, x, y, w, h, font, color, angle: 0 };
+}
+export function changeRatio(p: Project, ratio: Ratio) {
+  const scale = formats[ratio] / height(p);
+  for (const l of p.layers) {
+    l.y *= scale;
+    if (l.kind === 'photo') l.h *= scale;
+  }
+  p.ratio = ratio;
+}
+export function example(): Project {
+  const title = caption('Amalfi', 495, 261, 872, 300);
+  const subtitle = caption('P O S T C A R D S   F R O M', 485, 98, 720, 46, 'bold Arial');
+  const sun = caption('☼', 1980, 687, 320, 342, 'Arial', '#ffdf5f');
+  sun.angle = 12;
+  return {
+    ...blank(),
+    title: 'Amalfi Summer',
+    background: '#fff8ec',
+    layers: [
+      photo('sample0', 554, 675, 1108, 1350),
+      photo('sample1', 1610, 345, 966, 560),
+      photo('sample2', 1610, 1008, 966, 560),
+      photo('sample4', 2690, 675, 1100, 1350),
+      photo('sample3', 1090, 931, 586, 700, -9, 27),
+      photo('sample5', 2190, 392, 530, 588, 9, 26),
+      title,
+      subtitle,
+      sun,
+    ],
+  };
+}
