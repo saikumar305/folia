@@ -12,6 +12,17 @@ import {
 export const layouts = ['Full bleed', 'Diptych', 'Mosaic', 'Panorama'] as const;
 export type Layout = (typeof layouts)[number];
 
+// Frame boundaries change when switching layouts. Preserve clip edits by source.
+function placeFrames(p: Project, frames: Photo[]) {
+  const previous = new Map(p.layers.filter((l) => l.kind === 'photo').map((l) => [l.source, l]));
+  p.layers = frames.map((frame) => {
+    const prior = previous.get(frame.source);
+    if (!prior) return frame;
+    const { start, end, muted } = prior;
+    return { ...frame, start, end, muted };
+  });
+}
+
 // Reuse the six sample frames without adding travel-specific text to user photos.
 export function postcards(p: Project, ids: string[]) {
   if (ids.length < 6) return;
@@ -19,9 +30,10 @@ export function postcards(p: Project, ids: string[]) {
   changeRatio(template, p.ratio);
   p.count = template.count;
   p.background = template.background;
-  p.layers = template.layers
+  const frames = template.layers
     .filter((l): l is Photo => l.kind === 'photo')
     .map((l) => ({ ...l, source: ids[Number(l.source.slice(-1))] }));
+  placeFrames(p, frames);
 }
 
 export function arrange(p: Project, ids: string[], style: Layout) {
@@ -49,5 +61,5 @@ export function arrange(p: Project, ids: string[], style: Layout) {
       }
     }
   }
-  p.layers = frames;
+  placeFrames(p, frames);
 }

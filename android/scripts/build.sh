@@ -27,7 +27,7 @@ if [[ -n "${ECJ_JAR:-}" ]]; then compiler=(java -jar "$ECJ_JAR"); fi
 "$tools/zipalign" -f 4 "$work/unsigned.apk" "$work/aligned.apk"
 
 # Keep the development key outside the repository for subsequent local installs.
-key="${FOLIA_KEYSTORE:-$HOME/.android/folia-local.p12}"
+key="${FOLIA_KEYSTORE:-$HOME/.android/folia-video.p12}"
 if [[ -z "${FOLIA_KEYSTORE:-}" ]]; then
   export FOLIA_STORE_PASSWORD=android
   if [[ ! -e "$key" ]]; then

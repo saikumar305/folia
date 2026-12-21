@@ -2,6 +2,9 @@
 export interface Gallery {
   begin(): void;
   saveJpeg(base64: string, number: number): boolean;
+  startVideo?(number: number): boolean;
+  appendVideo?(chunk: string): boolean;
+  finishVideo?(publish: boolean): boolean;
   share(): void;
 }
 
@@ -21,7 +24,22 @@ function asBase64(file: File) {
   });
 }
 
-// Keep just one encoded image in the native bridge at any time.
+// Bound message sizes on the WebView bridge independently of the video length.
+export const CHUNK_SIZE = 384 * 1024;
+async function saveVideo(gallery: Gallery, file: File, slide: number, encode: typeof asBase64) {
+  if (!gallery.appendVideo || !gallery.finishVideo || !gallery.startVideo?.(slide)) return false;
+  let complete = false;
+  try {
+    for (let pos = 0; pos < file.size; pos += CHUNK_SIZE) {
+      const chunk = new File([file.slice(pos, pos + CHUNK_SIZE)], file.name, { type: file.type });
+      if (!gallery.appendVideo(await encode(chunk))) return false;
+    }
+    complete = true;
+  } finally {
+    if (!complete) gallery.finishVideo(false);
+  }
+  return gallery.finishVideo(true);
+}
 export async function saveToGallery(
   gallery: Gallery,
   files: File[],
@@ -30,7 +48,11 @@ export async function saveToGallery(
 ) {
   gallery.begin();
   for (const [index, file] of files.entries()) {
-    if (file.type !== 'image/jpeg' || !gallery.saveJpeg(await encode(file), index + 1)) {
+    const ok =
+      file.type === 'video/mp4'
+        ? await saveVideo(gallery, file, index + 1, encode)
+        : file.type === 'image/jpeg' && gallery.saveJpeg(await encode(file), index + 1);
+    if (!ok) {
       throw new Error('Could not save slide ' + (index + 1));
     }
     onProgress(index + 1);

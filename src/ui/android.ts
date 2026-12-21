@@ -7,12 +7,12 @@ export function galleryActions(
   files: File[],
   gallery: Gallery,
 ) {
-  const share = button('Share saved photos', 'Share2', () => gallery.share());
+  const share = button('Share saved media', 'Share2', () => gallery.share());
   share.hidden = true;
   const save = button('Save to Gallery', 'Download', async () => {
     let saved = 0;
     save.disabled = true;
-    status.textContent = 'Saving to Pictures/Folia…';
+    status.textContent = 'Saving to Gallery…';
     try {
       await saveToGallery(gallery, files, (n) => {
         saved = n;
@@ -21,13 +21,13 @@ export function galleryActions(
       status.textContent =
         'Saved ' +
         saved +
-        (saved === 1 ? ' photo' : ' photos') +
-        ' to Pictures/Folia. Select them in numbered order in Instagram.';
+        (saved === 1 ? ' file' : ' files') +
+        ' to your Folia gallery album. Select them in numbered order in Instagram.';
       save.hidden = true;
       share.hidden = false;
     } catch {
       status.textContent =
-        'Saved ' + saved + ' of ' + files.length + ' photos. Check free space and try again.';
+        'Saved ' + saved + ' of ' + files.length + ' files. Check free space and try again.';
       save.disabled = false;
     }
   });

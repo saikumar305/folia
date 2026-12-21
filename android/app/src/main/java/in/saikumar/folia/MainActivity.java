@@ -13,6 +13,7 @@ import android.widget.FrameLayout;
 public final class MainActivity extends Activity {
     private WebView editor;
     private PhotoPicker picker;
+    private Gallery gallery;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -38,7 +39,8 @@ public final class MainActivity extends Activity {
         picker = new PhotoPicker(this);
         editor.setWebViewClient(new LocalEditor(getAssets()));
         editor.setWebChromeClient(picker);
-        editor.addJavascriptInterface(new Gallery(this), "FoliaGallery");
+        gallery = new Gallery(this);
+        editor.addJavascriptInterface(gallery, "FoliaGallery");
         editor.loadUrl(LocalEditor.ORIGIN + "/index.html");
 
         if (Build.VERSION.SDK_INT >= 33) {
@@ -67,6 +69,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         picker.finish(null);
+        gallery.finishVideo(false);
         editor.removeJavascriptInterface("FoliaGallery");
         ((FrameLayout) editor.getParent()).removeView(editor);
         editor.destroy();

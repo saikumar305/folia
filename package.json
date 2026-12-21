@@ -1,6 +1,6 @@
 {
   "name": "folia-carousel",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -16,8 +16,10 @@
     "android": "bash android/scripts/build.sh"
   },
   "dependencies": {
+    "@mediabunny/aac-encoder": "1.66.8",
     "jszip": "3.10.2",
-    "lucide": "1.94.0"
+    "lucide": "1.94.0",
+    "mediabunny": "1.66.8"
   },
   "devDependencies": {
     "@types/node": "24.19.5",

@@ -8,6 +8,9 @@ export type Frame = Point & { w: number; h: number; angle: number };
 export type Photo = Frame & {
   kind: 'photo';
   source: string;
+  start?: number;
+  end?: number;
+  muted?: boolean;
   zoom: number;
   focusX: number;
   focusY: number;
@@ -21,6 +24,7 @@ export type Project = {
   count: number;
   background: string;
   layers: Layer[];
+  music?: { id: string; name: string; file: Blob; volume: number };
 };
 export const height = (p: Project) => formats[p.ratio];
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));

@@ -1,3 +1,4 @@
+import { playback } from './playback.ts';
 import { galleryActions } from './android.ts';
 import { height, WIDTH, type Project } from '../core/model.ts';
 import { render } from '../editor/render.ts';
@@ -8,9 +9,17 @@ import { button, get } from './dom.ts';
 const modal = get<HTMLDialogElement>('modal');
 const content = get('content');
 get('dismiss').onclick = () => modal.close();
-modal.onclose = () => content.replaceChildren();
+let cleanup = () => {};
+modal.onclose = () => {
+  cleanup();
+  cleanup = () => {};
+  content.replaceChildren();
+};
 
 function open(title: string) {
+  document
+    .querySelectorAll('video, audio')
+    .forEach((player) => (player as HTMLMediaElement).pause());
   get('dialog-title').textContent = title;
   content.replaceChildren();
   modal.showModal();
@@ -28,8 +37,11 @@ export function preview(p: Project, images: Images) {
   function go(direction: number) {
     viewport.scrollBy({ left: direction * viewport.clientWidth, behavior: 'smooth' });
   }
+  const player = playback(p, images, viewport);
+  cleanup = player.stop;
   function update() {
     const n = Math.round(viewport.scrollLeft / viewport.clientWidth) + 1;
+    if (n >= 1 && n <= p.count) player.select(n - 1);
     page.textContent = n + ' / ' + p.count;
     previous.disabled = n <= 1;
     next.disabled = n >= p.count;
@@ -41,7 +53,7 @@ export function preview(p: Project, images: Images) {
   }
   viewport.style.width = 'min(100%, ' + (65 * WIDTH) / height(p) + 'dvh)';
   viewport.onscroll = update;
-  content.append(viewport, controls);
+  content.append(viewport, controls, player.row);
   update();
   modal.onkeydown = (e) => {
     if (e.key === 'ArrowLeft') go(-1);
@@ -53,15 +65,28 @@ export async function exportProject(p: Project, images: Images) {
   modal.onkeydown = null;
   const status = document.createElement('p');
   content.append(status);
+  const controller = new AbortController();
+  cleanup = () => controller.abort();
   try {
     const files = await slides(
       p,
       images,
-      (n) => (status.textContent = 'Rendering ' + n + ' of ' + p.count),
+      (n, f) =>
+        (status.textContent =
+          'Rendering ' +
+          n +
+          ' of ' +
+          p.count +
+          (f === undefined ? '' : ' · ' + Math.round(100 * f) + '% · Keep Folia open')),
+      controller.signal,
     );
     if (!modal.open || !status.isConnected) return;
     status.textContent =
-      WIDTH + ' × ' + height(p) + ' px · JPEG · Select in order when posting to Instagram.';
+      (files.some((file) => file.type === 'video/mp4')
+        ? files.some((file) => file.type === 'image/jpeg')
+          ? 'MP4 video and JPEG stills'
+          : 'MP4 video'
+        : WIDTH + ' × ' + height(p) + ' px · JPEG') + ' · Select in numbered order in Instagram.';
     if (window.FoliaGallery) {
       galleryActions(content, status, files, window.FoliaGallery);
       return;
@@ -69,7 +94,11 @@ export async function exportProject(p: Project, images: Images) {
     const list = document.createElement('div');
     list.className = 'files';
     files.forEach((f, index) => {
-      const b = button('Slide ' + (index + 1), 'Download', () => download(f, f.name));
+      const b = button(
+        'Slide ' + (index + 1) + (f.type === 'video/mp4' ? ' · MP4' : ' · JPG'),
+        'Download',
+        () => download(f, f.name),
+      );
       list.append(b);
     });
     content.append(list);
@@ -89,7 +118,7 @@ export async function exportProject(p: Project, images: Images) {
     }
     if (navigator.canShare?.({ files })) {
       content.append(
-        button('Share photos', 'Share2', async () => {
+        button('Share media', 'Share2', async () => {
           try {
             await navigator.share({ files });
           } catch (e) {
@@ -99,7 +128,10 @@ export async function exportProject(p: Project, images: Images) {
         }),
       );
     }
-  } catch {
-    status.textContent = 'Export failed. Try fewer slides or smaller images.';
+  } catch (error) {
+    if (!controller.signal.aborted)
+      status.textContent =
+        'Export failed. ' +
+        (error instanceof Error ? error.message : 'Try fewer slides or smaller files.');
   }
 }

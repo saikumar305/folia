@@ -18,6 +18,7 @@ final class PhotoPicker extends WebChromeClient {
     private final Activity activity;
     private ValueCallback<Uri[]> callback;
     private boolean multiple;
+    private boolean audio;
 
     PhotoPicker(Activity activity) {
         this.activity = activity;
@@ -29,8 +30,12 @@ final class PhotoPicker extends WebChromeClient {
         finish(null);
         callback = result;
         multiple = params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
-        if (Build.VERSION.SDK_INT >= 33) {
-            Intent picker = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*");
+        audio = false;
+        for (String type : params.getAcceptTypes()) {
+            if (type.startsWith("audio/")) audio = true;
+        }
+        if (!audio && Build.VERSION.SDK_INT >= 33) {
+            Intent picker = new Intent(MediaStore.ACTION_PICK_IMAGES);
             if (multiple) {
                 picker.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX,
                         Math.min(20, MediaStore.getPickImagesMaxLimit()));
@@ -38,8 +43,9 @@ final class PhotoPicker extends WebChromeClient {
             if (launch(picker)) return true;
         }
         Intent files = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                .addCategory(Intent.CATEGORY_OPENABLE).setType(audio ? "audio/*" : "*/*")
                 .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
+        if (!audio) files.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"image/*", "video/*"});
         if (!launch(files)) finish(null);
         return true;
     }
@@ -59,10 +65,10 @@ final class PhotoPicker extends WebChromeClient {
         if (data != null) {
             ClipData clip = data.getClipData();
             if (clip == null) {
-                addImage(selected, data.getData());
+                addMedia(selected, data.getData());
             } else {
                 for (int i = 0; i < clip.getItemCount() && selected.size() < (multiple ? 20 : 1); i++) {
-                    addImage(selected, clip.getItemAt(i).getUri());
+                    addMedia(selected, clip.getItemAt(i).getUri());
                 }
             }
         }
@@ -71,11 +77,14 @@ final class PhotoPicker extends WebChromeClient {
         pending.onReceiveValue(selected.isEmpty() ? null : selected.toArray(new Uri[0]));
     }
 
-    private void addImage(Set<Uri> selected, Uri uri) {
+    private void addMedia(Set<Uri> selected, Uri uri) {
         if (uri == null || !"content".equals(uri.getScheme())) return;
         try {
             String type = activity.getContentResolver().getType(uri);
-            if (type != null && type.startsWith("image/")) selected.add(uri);
+            if (type == null) return;
+            boolean allowed = audio ? type.startsWith("audio/")
+                    : type.startsWith("image/") || type.startsWith("video/");
+            if (allowed) selected.add(uri);
         } catch (SecurityException ignored) {
             // A provider may revoke the grant before the activity resumes.
         }

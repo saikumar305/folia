@@ -34,6 +34,10 @@ import {
   Share2,
   Sticker,
   Replace,
+  Music,
+  Volume2,
+  VolumeX,
+  Play,
 } from 'lucide';
 const icons = {
   Plus,
@@ -69,6 +73,10 @@ const icons = {
   Share2,
   Sticker,
   Replace,
+  Music,
+  Volume2,
+  VolumeX,
+  Play,
 } satisfies Record<string, IconNode>;
 export type Icon = keyof typeof icons;
 export const get = <T extends HTMLElement = HTMLElement>(id: string) =>

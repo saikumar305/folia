@@ -10,7 +10,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Collections;
 
-/** Only the packaged editor can access the native photo bridge. */
+/** Only the packaged editor can access the native media bridge. */
 final class LocalEditor extends WebViewClient {
     static final String ORIGIN = "https://appassets.androidplatform.net";
     private final AssetManager assets;
@@ -34,8 +34,8 @@ final class LocalEditor extends WebViewClient {
                 WebResourceResponse response = new WebResourceResponse(
                         mime(path), null, assets.open(path.substring(1)));
                 response.setResponseHeaders(Collections.singletonMap("Content-Security-Policy",
-                        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-                        + "img-src 'self' data: blob:; frame-src 'none'; base-uri 'none'"));
+                        "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; "
+                        + "media-src blob:; worker-src blob:; img-src 'self' data: blob:; frame-src 'none'; base-uri 'none'"));
                 return response;
             } catch (IOException ignored) {
                 // Missing assets must never fall through to a network request.

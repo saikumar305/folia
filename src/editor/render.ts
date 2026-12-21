@@ -2,7 +2,9 @@ import { height, WIDTH, type Project, type Photo, type Caption } from '../core/m
 import { crop } from '../core/geometry.ts';
 import type { Images } from '../services/images.ts';
 
-function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: HTMLImageElement) {
+type Source = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | OffscreenCanvas;
+export type Frames = Map<Photo, Source>;
+function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: Source) {
   const border = Math.min(l.border, Math.min(l.w, l.h) / 4);
   if (border) {
     ctx.fillStyle = 'white';
@@ -11,8 +13,16 @@ function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: HTMLImageElem
   const w = l.w - 2 * border,
     h = l.h - 2 * border;
   const { sx, sy, sw, sh } = crop(
-    image.naturalWidth,
-    image.naturalHeight,
+    'videoWidth' in image
+      ? image.videoWidth
+      : 'naturalWidth' in image
+        ? image.naturalWidth
+        : image.width,
+    'videoHeight' in image
+      ? image.videoHeight
+      : 'naturalHeight' in image
+        ? image.naturalHeight
+        : image.height,
     w,
     h,
     l.zoom,
@@ -32,7 +42,13 @@ function drawText(ctx: CanvasRenderingContext2D, l: Caption) {
 }
 
 // Preview and export use identical transforms. Render just one tile on export.
-export function render(surface: HTMLCanvasElement, p: Project, images: Images, slide?: number) {
+export function render(
+  surface: HTMLCanvasElement,
+  p: Project,
+  images: Images,
+  slide?: number,
+  frames?: Frames,
+) {
   const ctx = surface.getContext('2d')!;
   const columns = slide === undefined ? p.count : 1;
   ctx.setTransform(surface.width / (columns * WIDTH), 0, 0, surface.height / height(p), 0, 0);
@@ -45,7 +61,7 @@ export function render(surface: HTMLCanvasElement, p: Project, images: Images, s
     ctx.translate(layer.x, layer.y);
     ctx.rotate((layer.angle * Math.PI) / 180);
     if (layer.kind === 'photo') {
-      const image = images.get(layer.source);
+      const image = frames?.get(layer) ?? images.get(layer.source);
       if (image) drawPhoto(ctx, layer, image);
     } else drawText(ctx, layer);
     ctx.restore();

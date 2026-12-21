@@ -1,3 +1,4 @@
+import { importVideo } from '../services/video.ts';
 import { get, toast } from './dom.ts';
 import { sampleKeys, importImage } from '../services/images.ts';
 import { example, type Photo } from '../core/model.ts';
@@ -16,20 +17,31 @@ export function imports(e: Editor, onFinish: () => void) {
     const keys: string[] = [];
     for (const file of files) {
       try {
-        const image = await importImage(file);
+        const video = file.type.startsWith('video/') || /\.(mp4|m4v|webm|mov)$/i.test(file.name);
+        const image = video ? await importVideo(file) : await importImage(file);
         const id = crypto.randomUUID();
         e.images.set(id, image);
         keys.push(id);
       } catch {
-        toast('Could not read a photo. Try JPEG, PNG or WebP.');
+        toast('Could not open this file. Try JPEG, PNG or H.264 MP4.');
       }
     }
     if (!keys.length) return;
     if (target && e.project.layers.includes(target)) {
-      e.change(() => Object.assign(target, { source: keys[0], zoom: 1, focusX: 0.5, focusY: 0.5 }));
+      e.change(() =>
+        Object.assign(target, {
+          source: keys[0],
+          start: undefined,
+          end: undefined,
+          muted: false,
+          zoom: 1,
+          focusX: 0.5,
+          focusY: 0.5,
+        }),
+      );
     } else if (
       !e.project.layers.length ||
-      JSON.stringify(e.project) === JSON.stringify(example())
+      JSON.stringify(e.project.layers) === JSON.stringify(example().layers)
     ) {
       e.change(() => {
         e.project.title = 'Untitled carousel';
@@ -38,7 +50,7 @@ export function imports(e: Editor, onFinish: () => void) {
       });
     } else {
       e.addPhoto(keys[0]);
-      if (keys.length > 1) toast('Photos added to your tray. Use Layouts to arrange all.');
+      if (keys.length > 1) toast('Files added to Media. Use Layouts to arrange all.');
     }
     onFinish();
   }

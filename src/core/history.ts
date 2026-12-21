@@ -1,6 +1,6 @@
 import type { Project } from './model.ts';
 
-// Snapshots contain lightweight geometry and source IDs only.
+// History snapshots share immutable media through IDs and Blob references.
 export class History {
   private past: Project[] = [];
   private future: Project[] = [];

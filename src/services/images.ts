@@ -1,4 +1,6 @@
-export type Images = Map<string, HTMLImageElement>;
+export type Clip = { file: Blob; duration: number };
+export type Poster = HTMLImageElement & { clip?: Clip };
+export type Images = Map<string, Poster>;
 export const sampleKeys = Array.from({ length: 6 }, (_, i) => 'sample' + i);
 export function canvas(width: number, height: number) {
   const c = document.createElement('canvas');

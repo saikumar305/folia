@@ -1,6 +1,6 @@
 import type { Project } from '../core/model.ts';
-import { sampleKeys, type Images } from './images.ts';
-type Draft = { project: Project; photos: [string, string][] };
+import { sampleKeys, type Images, type Clip } from './images.ts';
+type Draft = { project: Project; photos: [string, string, Clip?][] };
 
 function open() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -19,11 +19,11 @@ export async function restore(images: Images) {
     db.close();
   });
   if (!draft) return;
-  for (const [id, url] of draft.photos) {
+  for (const [id, url, clip] of draft.photos) {
     const image = new Image();
     image.src = url;
     await image.decode();
-    images.set(id, image);
+    images.set(id, Object.assign(image, { clip }));
   }
   return draft.project;
 }
@@ -31,7 +31,7 @@ export async function save(project: Project, images: Images) {
   const db = await open();
   const photos = [...images]
     .filter(([id]) => !sampleKeys.includes(id))
-    .map(([id, img]) => [id, img.src]);
+    .map(([id, img]) => [id, img.src, img.clip]);
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction('drafts', 'readwrite');
     tx.oncomplete = () => resolve();

@@ -1,3 +1,4 @@
+import { clipControls } from './video-controls.ts';
 import type { Editor } from '../editor/editor.ts';
 import { button } from './dom.ts';
 import { height, WIDTH } from '../core/model.ts';
@@ -65,7 +66,9 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
       color(e, l.color, (v) => (l.color = v)),
     );
   } else {
-    panel.append(button('Replace photo', 'Replace', replace));
+    const clip = e.images.get(l.source)?.clip;
+    if (clip) clipControls(panel, e, l, clip);
+    panel.append(button('Replace media', 'Replace', replace));
     slider('Crop %', l.zoom * 100, 100, 400, (v) => (l.zoom = v / 100));
     slider('Focus X', l.focusX * 100, 0, 100, (v) => (l.focusX = v / 100));
     slider('Focus Y', l.focusY * 100, 0, 100, (v) => (l.focusY = v / 100));

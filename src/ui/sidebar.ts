@@ -1,3 +1,4 @@
+import { musicControls } from './video-controls.ts';
 import { button, get, toast, type Icon } from './dom.ts';
 import { color, inspector } from './inspector.ts';
 import { imports } from './imports.ts';
@@ -8,7 +9,7 @@ import { layouts, postcards } from '../core/layouts.ts';
 import type { Editor } from '../editor/editor.ts';
 
 const tabs = {
-  Photos: 'Image',
+  Media: 'Image',
   Layouts: 'LayoutGrid',
   Text: 'Type',
   Stickers: 'Sticker',
@@ -30,7 +31,7 @@ function grid() {
   return group;
 }
 export function sidebar(e: Editor) {
-  let active: Tab | undefined = mobile.matches ? undefined : 'Photos';
+  let active: Tab | undefined = mobile.matches ? undefined : 'Media';
   const nav = get('tools');
   const toolbar = get('context');
   function show(tab?: Tab) {
@@ -55,7 +56,7 @@ export function sidebar(e: Editor) {
     button('Edit', 'SlidersHorizontal', () => show('Edit')),
     button('Duplicate', 'Copy', () => e.layerAction('duplicate'), true),
     button('Delete', 'Trash2', () => e.layerAction('remove'), true),
-    button('Deselect', 'X', () => show(mobile.matches ? undefined : 'Photos'), true),
+    button('Deselect', 'X', () => show(mobile.matches ? undefined : 'Media'), true),
   );
   const { pick, userIds } = imports(e, () => {
     if (mobile.matches) active = undefined;
@@ -63,17 +64,18 @@ export function sidebar(e: Editor) {
   });
 
   function photos() {
-    const add = button('Add photos', 'Plus', () => pick());
+    const add = button('Add photos & videos', 'Plus', () => pick());
     add.className = 'primary add';
     panel.append(add);
+    musicControls(panel, e);
     const own = userIds();
     const title = document.createElement('h3');
-    title.textContent = own.length ? 'Your photos' : 'Sample photos';
+    title.textContent = own.length ? 'Your media' : 'Sample photos';
     panel.append(title);
     const group = grid();
     for (const [index, key] of (own.length ? own : sampleKeys).entries()) {
       const b = button(
-        'Add photo ' + (index + 1),
+        'Add media ' + (index + 1),
         undefined,
         () => {
           e.addPhoto(key);
@@ -85,13 +87,19 @@ export function sidebar(e: Editor) {
         true,
       );
       b.className = 'thumb';
-      b.append(e.images.get(key)!.cloneNode());
+      const poster = e.images.get(key)!;
+      b.append(poster.cloneNode());
+      if (poster.clip) {
+        const tag = document.createElement('span');
+        tag.textContent = '▶ ' + poster.clip.duration.toFixed(1) + 's';
+        b.append(tag);
+      }
       group.append(b);
     }
     note(
       own.length
-        ? 'Tap a photo to add it. Use Layouts to arrange your tray.'
-        : 'Add your photos or tap a sample to try it.',
+        ? 'Tap a file to add it. Use Layouts to arrange your tray.'
+        : 'Try the sample or add your photos and videos.',
     );
     const start = button('Start blank', 'FilePlus2', () => {
       e.change(() => {
@@ -103,10 +111,10 @@ export function sidebar(e: Editor) {
     });
     start.className = 'outline';
     panel.append(start);
-    if (own.length)
+    if (own.length || e.project.music)
       panel.append(
         button('Clear local project', 'Trash2', () => {
-          if (!confirm('Remove all imported photos, edits and undo history from this device?'))
+          if (!confirm('Remove all imported media, edits and undo history from this device?'))
             return;
           own.forEach((id) => e.images.delete(id));
           e.project = blank();
@@ -118,7 +126,7 @@ export function sidebar(e: Editor) {
       );
     const privacy = document.createElement('small');
     privacy.append(
-      button('Photos stay on this device', 'LockKeyhole', () =>
+      button('Files stay on this device', 'LockKeyhole', () =>
         toast('Your draft stays in local storage on this device.'),
       ),
     );
@@ -126,8 +134,8 @@ export function sidebar(e: Editor) {
   }
   function presets() {
     const ids = userIds().length ? userIds() : sampleKeys;
-    note('Apply a layout to your photo tray. This replaces the current canvas. Undo restores it.');
-    const postcard = button('Postcards · 6 photos', 'Images', () => {
+    note('Apply a layout to your media tray. This replaces the current canvas. Undo restores it.');
+    const postcard = button('Postcards · 6 items', 'Images', () => {
       e.change(() => {
         postcards(e.project, ids);
         e.selected = undefined;
@@ -149,7 +157,7 @@ export function sidebar(e: Editor) {
       panel.append(item);
     }
     note(
-      'Postcards uses the first six photos. Panorama spans the first photo across the current slides.',
+      'Postcards uses the first six items. Panorama spans the first item across the current slides.',
     );
   }
   function text(stickers: boolean) {
@@ -212,10 +220,12 @@ export function sidebar(e: Editor) {
     );
   }
   function layers() {
-    if (!e.project.layers.length) note('Add a photo or text to create a layer.');
+    if (!e.project.layers.length) note('Add media or text to create a layer.');
     for (const [i, layer] of e.project.layers.entries()) {
       const item = button(
-        layer.kind === 'text' ? layer.value : 'Photo ' + (i + 1),
+        layer.kind === 'text'
+          ? layer.value
+          : (e.images.get(layer.source)?.clip ? 'Video ' : 'Photo ') + (i + 1),
         layer.kind === 'text' ? 'Type' : undefined,
         () => select(layer),
       );
@@ -224,16 +234,19 @@ export function sidebar(e: Editor) {
     }
   }
   function refresh() {
-    if (active === 'Edit' && !e.selected) active = mobile.matches ? undefined : 'Photos';
+    if (active === 'Edit' && !e.selected) active = mobile.matches ? undefined : 'Media';
     document.body.classList.toggle('open', !!active);
     toolbar.hidden = !e.selected || e.pan;
     for (const b of nav.querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.dataset.tab === active));
-    if (!active) return;
+    if (!active) {
+      panel.replaceChildren();
+      return;
+    }
     get('heading').textContent = active;
     panel.replaceChildren();
     const renderers = {
-      Photos: photos,
+      Media: photos,
       Layouts: presets,
       Text: () => text(false),
       Stickers: () => text(true),

@@ -1,19 +1,34 @@
+import { timeline } from '../core/timeline.ts';
 import { WIDTH, height, type Project } from '../core/model.ts';
 import { render } from '../editor/render.ts';
 import { canvas, type Images } from './images.ts';
 
-export function filename(title: string, index: number) {
+export function filename(title: string, index: number, extension: 'jpg' | 'mp4' = 'jpg') {
   const stem =
     title
       .trim()
       .replace(/[^\p{L}\p{N}_-]+/gu, '-')
       .replace(/^-|-$/g, '') || 'folia';
-  return stem + '-' + String(index + 1).padStart(2, '0') + '.jpg';
+  return stem + '-' + String(index + 1).padStart(2, '0') + '.' + extension;
 }
-export async function slides(p: Project, images: Images, progress: (n: number) => void) {
+export async function slides(
+  p: Project,
+  images: Images,
+  progress: (n: number, fraction?: number) => void,
+  signal = new AbortController().signal,
+) {
   const files: File[] = [];
   const tile = canvas(WIDTH, height(p));
   for (let i = 0; i < p.count; i++) {
+    signal.throwIfAborted();
+    const scene = timeline(p, images, i);
+    if (scene.duration) {
+      progress(i + 1, 0);
+      const { movie } = await import('./movie.ts');
+      const data = await movie(p, images, i, scene, (f) => progress(i + 1, f), signal);
+      files.push(new File([data], filename(p.title, i, 'mp4'), { type: data.type }));
+      continue;
+    }
     render(tile, p, images, i);
     const data = await new Promise<Blob | null>((resolve) =>
       tile.toBlob(resolve, 'image/jpeg', 0.96),
