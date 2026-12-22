@@ -1,0 +1,44 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { shapes, stickers } from '../src/core/art.ts';
+import { blank, photo, type Sticker } from '../src/core/model.ts';
+import { arrange } from '../src/core/layouts.ts';
+import { parseProject } from '../src/services/project-file.ts';
+
+const frame = photo('a', 120, 120, 240, 240);
+const arrow: Sticker = {
+  kind: 'sticker', design: 'Bend up', color: '#334455', angle: 30, x: 300, y: 200, w: 150, h: 100,
+};
+function read(...layers: unknown[]) {
+  return parseProject(JSON.stringify({
+    format: 'Folia/1',
+    assets: [{ id: 'a', file: 'a.jpg' }],
+    project: { ...blank(), layers },
+  })).project;
+}
+
+test('original frames, shaped media and vector stickers survive import', () => {
+  assert.deepEqual(read(frame).layers, [frame]);
+  for (const shape of Object.keys(shapes)) {
+    const layer = { ...frame, shape };
+    assert.deepEqual(read(layer, arrow).layers, [layer, arrow]);
+  }
+  for (const design of Object.keys(stickers)) {
+    const layer = { ...arrow, design };
+    assert.deepEqual(read(layer).layers, [layer]);
+  }
+});
+
+test('invalid designs and conflicting edges are rejected', () => {
+  assert.throws(() => read({ ...arrow, design: 'constructor' }));
+  assert.throws(() => read({ ...arrow, color: 'bad' }));
+  assert.throws(() => read({ ...frame, shape: ['Oval'] }));
+  assert.throws(() => read({ ...frame, shape: 'Oval', tear: { edge: 'All', depth: 50 } }));
+});
+
+test('rearranging keeps the mask attached to its media', () => {
+  const p = read({ ...frame, shape: 'Heart' });
+  arrange(p, ['a'], 'Full bleed');
+  const l = p.layers[0];
+  assert.ok(l.kind === 'photo' && l.shape === 'Heart');
+});

@@ -2,6 +2,12 @@
 
 Arrange photos and clips across Instagram carousel slides. All rendering, audio mixing and draft storage run locally.
 
+## Shapes and stickers
+
+Select a photo or clip and choose **Edit → Shape**. Oval follows the frame, so set equal width and height for a circle. Use Crop and Focus to position the image. Shape and Torn paper replace one another. Original clears the shape.
+
+Choose **Stickers** for arrows, scrapbook decorations, solid shapes and classic symbols. Tap a design to add it, then adjust its color, angle and size.
+
 ## Torn paper
 
 Select a photo or clip, tap **Edit**, and choose a single edge or **All** under **Torn paper**. Adjust **Tear depth** to change the contour. Choose **Off** for straight edges. On phones the panel has its own scrolling area and the canvas fits above it. Tap **Done** to return to the full editor. In landscape, the controls can sit alongside the preview.

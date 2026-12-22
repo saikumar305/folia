@@ -217,3 +217,18 @@ small svg {
 .paper-options button[aria-pressed='true'] {
   border-color: var(--accent);
 }
+
+.stickers canvas {
+  width: 42px;
+  height: 42px;
+}
+.paper-options.masks canvas {
+  width: 28px;
+  height: 28px;
+}
+.paper-options.masks {
+  grid-template-columns: repeat(auto-fit, minmax(55px, 1fr));
+}
+.paper-options.masks button[aria-pressed='true'] {
+  background: var(--soft);
+}

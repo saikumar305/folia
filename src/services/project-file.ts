@@ -1,3 +1,4 @@
+import { isShape, isSticker } from '../core/art.ts';
 import { edges } from '../core/paper.ts';
 import { formats, MAX_SLIDES, type Project } from '../core/model.ts';
 import { importImage, type Images } from './images.ts';
@@ -74,6 +75,7 @@ export function parseProject(raw: string) {
         l.h > 0,
     );
     if (l.kind === 'photo') {
+      check(l.shape === undefined || (isShape(l.shape) && l.tear === undefined));
       if (l.tear !== undefined)
         check(
           l.tear &&
@@ -95,6 +97,8 @@ export function parseProject(raw: string) {
           l.border <= 90,
       );
       check([l.start, l.end].every((t) => t === undefined || Number.isFinite(t)));
+    } else if (l.kind === 'sticker') {
+      check(isSticker(l.design) && /^#[0-9a-f]{6}$/i.test(l.color));
     } else {
       check(
         l.kind === 'text' &&

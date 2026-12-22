@@ -1,3 +1,4 @@
+import type { Shape, StickerId } from './art.ts';
 import type { Tear } from './paper.ts';
 export const WIDTH = 1080;
 export const MAX_SLIDES = 20;
@@ -16,10 +17,12 @@ export type Photo = Frame & {
   focusX: number;
   focusY: number;
   border: number;
+  shape?: Shape;
   tear?: Tear;
 };
 export type Caption = Frame & { kind: 'text'; value: string; color: string; font: string };
-export type Layer = Photo | Caption;
+export type Sticker = Frame & { kind: 'sticker'; design: StickerId; color: string };
+export type Layer = Photo | Caption | Sticker;
 export type Project = {
   title: string;
   ratio: Ratio;

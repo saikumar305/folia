@@ -1,6 +1,7 @@
 import { get } from '../ui/dom.ts';
 import { WIDTH, height, clamp } from '../core/model.ts';
-import { contains, extent } from '../core/geometry.ts';
+import { hitLayer } from './art.ts';
+import { extent } from '../core/geometry.ts';
 import { render } from './render.ts';
 import type { Editor } from './editor.ts';
 
@@ -120,7 +121,7 @@ export function stage(editor: Editor) {
     const handle = e.target === get('resize');
     const layer = handle
       ? editor.selected
-      : [...editor.project.layers].reverse().find((l) => contains(l, start));
+      : [...editor.project.layers].reverse().find((l) => hitLayer(l, start));
     // On touch screens a swipe scrolls until the user explicitly selects a layer.
     const touchPan = e.pointerType === 'touch' && !handle && editor.selected !== layer;
     const pan = editor.pan || !layer || touchPan;

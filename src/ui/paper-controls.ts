@@ -34,7 +34,10 @@ export function paperControls(panel: HTMLElement, e: Editor, l: Photo) {
       if ((l.tear?.edge ?? 'Off') === edge) return;
       e.change(() => {
         if (edge === 'Off') delete l.tear;
-        else l.tear = { edge, depth: l.tear?.depth ?? defaultDepth };
+        else {
+          delete l.shape;
+          l.tear = { edge, depth: l.tear?.depth ?? defaultDepth };
+        }
       });
     });
     b.prepend(swatch(edge));
