@@ -1,6 +1,12 @@
-# Folia Studio 1.3
+# Folia Studio 1.4
 
 Arrange photos and clips across Instagram carousel slides. All rendering, audio mixing and draft storage run locally.
+
+## Shapes and stickers
+
+Select a photo or clip and choose **Edit → Shape**. Oval follows the frame, so set equal width and height for a circle. Use Crop and Focus to position the image. Shape and Torn paper replace one another. Original clears the shape.
+
+Choose **Stickers** for arrows, scrapbook decorations, solid shapes and classic symbols. Tap a design to add it, then adjust its color, angle and size.
 
 ## Torn paper
 

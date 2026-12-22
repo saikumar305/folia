@@ -1,3 +1,4 @@
+import { shapeControls } from './art-controls.ts';
 import { paperControls } from './paper-controls.ts';
 import { clipControls } from './video-controls.ts';
 import type { Editor } from '../editor/editor.ts';
@@ -67,7 +68,10 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
       field('Typeface', fonts),
       color(e, l.color, (v) => (l.color = v)),
     );
+  } else if (l.kind === 'sticker') {
+    panel.append(color(e, l.color, (v) => (l.color = v)));
   } else {
+    shapeControls(panel, e, l);
     const clip = e.images.get(l.source)?.clip;
     paperControls(panel, e, l);
     const tear = l.tear;

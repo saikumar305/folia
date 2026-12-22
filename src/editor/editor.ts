@@ -64,7 +64,7 @@ export class Editor {
       count === this.project.layers.length &&
       restored &&
       selected?.kind === restored.kind &&
-      (restored.kind === 'text' ||
+      (restored.kind !== 'photo' ||
         (selected.kind === 'photo' && selected.source === restored.source))
         ? restored
         : undefined;

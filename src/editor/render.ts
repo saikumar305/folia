@@ -1,3 +1,4 @@
+import { fitArt } from './art.ts';
 import { clipPaper } from './paper.ts';
 import { height, WIDTH, type Project, type Photo, type Caption } from '../core/model.ts';
 import { crop } from '../core/geometry.ts';
@@ -7,7 +8,13 @@ type Source = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | Offscree
 export type Frames = Map<Photo, Source>;
 function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: Source) {
   const border = Math.min(l.border, Math.min(l.w, l.h) / 4);
-  if (l.tear) clipPaper(ctx, l, l.tear, border);
+  if (l.shape) {
+    if (border) {
+      ctx.fillStyle = 'white';
+      fitArt(ctx, l.shape, l.w, l.h);
+    }
+    fitArt(ctx, l.shape, l.w - 2 * border, l.h - 2 * border, true);
+  } else if (l.tear) clipPaper(ctx, l, l.tear, border);
   else if (border) {
     ctx.fillStyle = 'white';
     ctx.fillRect(-l.w / 2, -l.h / 2, l.w, l.h);
@@ -65,6 +72,9 @@ export function render(
     if (layer.kind === 'photo') {
       const image = frames?.get(layer) ?? images.get(layer.source);
       if (image) drawPhoto(ctx, layer, image);
+    } else if (layer.kind === 'sticker') {
+      ctx.fillStyle = layer.color;
+      fitArt(ctx, layer.design, layer.w, layer.h);
     } else drawText(ctx, layer);
     ctx.restore();
   }
