@@ -1,3 +1,4 @@
+import { paperControls } from './paper-controls.ts';
 import { clipControls } from './video-controls.ts';
 import type { Editor } from '../editor/editor.ts';
 import { button } from './dom.ts';
@@ -28,6 +29,7 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
   function slider(name: string, value: number, min: number, max: number, set: (v: number) => void) {
     const input = document.createElement('input');
     input.type = 'range';
+    input.setAttribute('aria-label', name);
     input.min = String(min);
     input.max = String(max);
     input.value = String(value);
@@ -67,6 +69,9 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
     );
   } else {
     const clip = e.images.get(l.source)?.clip;
+    paperControls(panel, e, l);
+    const tear = l.tear;
+    if (tear) slider('Tear depth', tear.depth, 1, 100, (v) => (tear.depth = v));
     if (clip) clipControls(panel, e, l, clip);
     panel.append(button('Replace media', 'Replace', replace));
     slider('Crop %', l.zoom * 100, 100, 400, (v) => (l.zoom = v / 100));
@@ -83,5 +88,7 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
     button('Center on slide', 'AlignCenter', () => e.layerAction('center')),
     button('Bring to front', 'BringToFront', () => e.layerAction('front')),
     button('Send to back', 'SendToBack', () => e.layerAction('back')),
+    button('Duplicate layer', 'Copy', () => e.layerAction('duplicate')),
+    button('Delete layer', 'Trash2', () => e.layerAction('remove')),
   );
 }

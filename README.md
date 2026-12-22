@@ -1,6 +1,10 @@
-# Folia Video
+# Folia Studio 1.3
 
-[Open the web editor](https://saikumar305.github.io/folia/) or build the Android app. Arrange photos and clips across Instagram carousel slides. All rendering, audio mixing and draft storage run locally.
+Arrange photos and clips across Instagram carousel slides. All rendering, audio mixing and draft storage run locally.
+
+## Torn paper
+
+Select a photo or clip, tap **Edit**, and choose a single edge or **All** under **Torn paper**. Adjust **Tear depth** to change the contour. Choose **Off** for straight edges. On phones the panel has its own scrolling area and the canvas fits above it. Tap **Done** to return to the full editor. In landscape, the controls can sit alongside the preview.
 
 ## Make a carousel
 
@@ -16,9 +20,9 @@
 - JPEG stills go to `Pictures/Folia`. MP4 videos go to `Movies/Folia`. The browser also offers individual downloads and ZIP export.
 - Prefer H.264 MP4 with AAC audio. Other sources depend on the device decoder. The editor uses WebCodecs for H.264 and a bundled AAC encoder when needed.
 - Up to 20 slides, 60 seconds per clip, 24 fps output, 1080 pixels wide with a 720-pixel fallback on supported devices. Shorter clips hold their last frame. Long or high-resolution projects can run out of local memory or storage.
-- The editor stores one local draft in IndexedDB. **Start blank** retains the media tray. **Clear local project** removes it. Export before clearing app data.
+- Each imported project and the original draft have separate local storage in IndexedDB. **Start blank** retains the media tray. **Clear local project** removes it. Export before clearing app data.
 - Android 10+ with a current Android System WebView and H.264 encoder is required for video export. The Android package includes the editor and codecs and requests no internet or broad storage access. Sharing uses Android's share sheet.
-- Version 1.2 installs as `in.saikumar.folia.video` alongside Folia 1.1. The two apps and browser have separate drafts. Previous app data is not migrated.
+- Folia Studio installs as `in.saikumar.folia.studio` alongside Folia Video. Existing app data stays with the previous installation. Reopen project ZIPs in Studio.
 
 ## Development
 
@@ -45,3 +49,7 @@ For Android, set `ANDROID_HOME` to an SDK with Platform 35 and Build Tools 35.0.
 | `tests/`                | Layout, timeline, history and Gallery bridge tests         |
 
 The bundled media dependencies and FFmpeg build information are listed in [third-party notices](public/media-licenses.txt)
+
+## Local project import
+
+In Media, choose Open draft ZIP and select the intact Folia project archive. Each import uses a separate local slot. Use Open Original draft to go back. A regular carousel ZIP contains finished slides and cannot restore editable layers.

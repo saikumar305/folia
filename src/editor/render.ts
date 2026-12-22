@@ -1,3 +1,4 @@
+import { clipPaper } from './paper.ts';
 import { height, WIDTH, type Project, type Photo, type Caption } from '../core/model.ts';
 import { crop } from '../core/geometry.ts';
 import type { Images } from '../services/images.ts';
@@ -6,7 +7,8 @@ type Source = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | Offscree
 export type Frames = Map<Photo, Source>;
 function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: Source) {
   const border = Math.min(l.border, Math.min(l.w, l.h) / 4);
-  if (border) {
+  if (l.tear) clipPaper(ctx, l, l.tear, border);
+  else if (border) {
     ctx.fillStyle = 'white';
     ctx.fillRect(-l.w / 2, -l.h / 2, l.w, l.h);
   }

@@ -1,3 +1,4 @@
+import { projectButtons } from './projects.ts';
 import { musicControls } from './video-controls.ts';
 import { button, get, toast, type Icon } from './dom.ts';
 import { color, inspector } from './inspector.ts';
@@ -67,6 +68,7 @@ export function sidebar(e: Editor) {
     const add = button('Add photos & videos', 'Plus', () => pick());
     add.className = 'primary add';
     panel.append(add);
+    projectButtons(panel, e);
     musicControls(panel, e);
     const own = userIds();
     const title = document.createElement('h3');
@@ -114,8 +116,7 @@ export function sidebar(e: Editor) {
     if (own.length || e.project.music)
       panel.append(
         button('Clear local project', 'Trash2', () => {
-          if (!confirm('Remove all imported media, edits and undo history from this device?'))
-            return;
+          if (!confirm('Clear the media and edits in this project only?')) return;
           own.forEach((id) => e.images.delete(id));
           e.project = blank();
           e.history = new History();
@@ -233,9 +234,16 @@ export function sidebar(e: Editor) {
       panel.prepend(item);
     }
   }
+  let previousTab: Tab | undefined;
+  let previousSelection: Layer | undefined;
   function refresh() {
     if (active === 'Edit' && !e.selected) active = mobile.matches ? undefined : 'Media';
+    const resetScroll = active !== previousTab || previousSelection !== e.selected;
+    previousTab = active;
+    previousSelection = e.selected;
+    const scroll = resetScroll ? 0 : panel.scrollTop;
     document.body.classList.toggle('open', !!active);
+    document.body.classList.toggle('editing', active === 'Edit');
     toolbar.hidden = !e.selected || e.pan;
     for (const b of nav.querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.dataset.tab === active));
@@ -244,6 +252,10 @@ export function sidebar(e: Editor) {
       return;
     }
     get('heading').textContent = active;
+    get('close').setAttribute(
+      'aria-label',
+      active === 'Edit' && mobile.matches ? 'Done' : 'Close panel',
+    );
     panel.replaceChildren();
     const renderers = {
       Media: photos,
@@ -258,6 +270,8 @@ export function sidebar(e: Editor) {
         }),
     };
     renderers[active]();
+    panel.scrollTop = scroll;
+    if (resetScroll) get('sidebar').scrollTop = 0;
   }
   return { refresh, show };
 }

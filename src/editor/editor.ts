@@ -20,6 +20,7 @@ export class Editor {
   paint = () => {};
   report = (_message: string) => {};
   private timer?: number;
+  private writing: Promise<void> = Promise.resolve();
 
   constructor(project: Project, images: Images) {
     this.project = project;
@@ -46,13 +47,27 @@ export class Editor {
     if (this.timer === undefined) return;
     clearTimeout(this.timer);
     this.timer = undefined;
-    save(this.project, this.images).catch(() =>
-      this.report('Draft storage unavailable. Export before leaving.'),
-    );
+    this.writing = save(this.project, this.images);
+    this.writing.catch(() => this.report('Draft storage unavailable. Export before leaving.'));
+  }
+  async finishDraft() {
+    this.flushDraft();
+    await this.writing;
   }
   undo(redo = false) {
+    const selected = this.selected;
+    const index = selected ? this.project.layers.indexOf(selected) : -1;
+    const count = this.project.layers.length;
     this.project = this.history.step(this.project, redo);
-    this.selected = undefined;
+    const restored = this.project.layers[index];
+    this.selected =
+      count === this.project.layers.length &&
+      restored &&
+      selected?.kind === restored.kind &&
+      (restored.kind === 'text' ||
+        (selected.kind === 'photo' && selected.source === restored.source))
+        ? restored
+        : undefined;
     this.persist();
     this.refresh();
   }
@@ -85,7 +100,7 @@ export class Editor {
     const p = this.project;
     if (action === 'duplicate') {
       this.insert({
-        ...layer,
+        ...structuredClone(layer),
         x: clamp(layer.x + 45, 0, p.count * WIDTH),
         y: clamp(layer.y + 45, 0, height(p)),
       });

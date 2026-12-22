@@ -12,14 +12,14 @@ import {
 export const layouts = ['Full bleed', 'Diptych', 'Mosaic', 'Panorama'] as const;
 export type Layout = (typeof layouts)[number];
 
-// Frame boundaries change when switching layouts. Preserve clip edits by source.
+// Frame boundaries change when switching layouts. Preserve clip and paper edits by source.
 function placeFrames(p: Project, frames: Photo[]) {
   const previous = new Map(p.layers.filter((l) => l.kind === 'photo').map((l) => [l.source, l]));
   p.layers = frames.map((frame) => {
     const prior = previous.get(frame.source);
     if (!prior) return frame;
-    const { start, end, muted } = prior;
-    return { ...frame, start, end, muted };
+    const { start, end, muted, tear } = prior;
+    return { ...frame, start, end, muted, tear: tear && { ...tear } };
   });
 }
 

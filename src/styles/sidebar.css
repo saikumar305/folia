@@ -184,3 +184,36 @@ small svg {
 #panel .field output {
   font-variant-numeric: tabular-nums;
 }
+
+.paper {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.paper legend {
+  padding: 0;
+  margin-bottom: 9px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.paper-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  gap: 5px;
+}
+.paper-options button {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 1px 6px;
+  gap: 3px;
+  font-size: 12px;
+  border: 1px solid var(--line);
+}
+.paper-options canvas {
+  width: 36px;
+  height: 27px;
+}
+.paper-options button[aria-pressed='true'] {
+  border-color: var(--accent);
+}

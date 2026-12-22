@@ -94,19 +94,19 @@
     height: 21px;
   }
   aside {
-    position: fixed;
+    /* The tools get their own row. Only the panel contents scroll. */
+    position: relative;
     width: 100%;
-    bottom: calc(66px + env(safe-area-inset-bottom));
-    max-height: 43dvh;
-    z-index: 3;
+    min-height: 0;
+    height: min(39dvh, 380px);
+    overflow: hidden;
     border-radius: 18px 18px 0 0;
     box-shadow: 0 -8px 28px #15152516;
     gap: 8px;
-    padding: 0 18px 14px;
+    padding: 0 16px;
   }
   aside > .row {
-    position: sticky;
-    top: 0;
+    flex: none;
     background: white;
     z-index: 2;
     padding-top: 7px;
@@ -143,8 +143,71 @@
     transform: none;
   }
   #context {
-    bottom: 62px;
+    position: static;
+    align-self: center;
+    flex: none;
+    transform: none;
   }
+  #panel {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 2px 1px calc(18px + env(safe-area-inset-bottom));
+    scrollbar-width: thin;
+  }
+  #panel > * {
+    flex-shrink: 0;
+  }
+  .paper-options {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .paper-options button {
+    min-width: 0;
+  }
+  .field input[type='range'] {
+    height: 28px;
+    margin-block: 0;
+  }
+  .open footer,
+  .editing .bar,
+  .editing #context {
+    display: none;
+  }
+  .open #space {
+    padding-block: 32px 18px;
+  }
+  .open #viewport {
+    overflow-anchor: none;
+  }
+  .editing #selection {
+    border: 1px dashed #fff9;
+    outline: 1px solid #19191930;
+  }
+  .editing #resize {
+    right: -10px;
+    bottom: -10px;
+    min-width: 20px;
+    min-height: 20px;
+  }
+  .editing #close {
+    color: #c73a27;
+    font-size: 14px;
+    margin-right: 0;
+    background: var(--soft);
+    padding-inline: 14px;
+  }
+  .editing #close svg {
+    display: none;
+  }
+  .editing #close::after {
+    content: 'Done';
+  }
+  .open .field select,
+  .open #panel > input {
+    font-size: 16px;
+  }
+
   #studio {
     min-height: 0;
   }
@@ -162,5 +225,91 @@
   }
   .brand {
     font-size: 0;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 580px) {
+  :root {
+    --header: 48px;
+  }
+  .open .bar {
+    display: none;
+  }
+  .open nav {
+    display: none;
+  }
+  .open aside {
+    height: 43dvh;
+  }
+  .open #space {
+    padding-block: 18px;
+  }
+  .open #markers span {
+    font-size: 0;
+  }
+  nav button {
+    height: 46px;
+  }
+  footer,
+  .bar {
+    padding-block: 4px;
+  }
+}
+@media (max-width: 760px) and (min-width: 535px) and (orientation: landscape) {
+  .open nav {
+    display: none;
+  }
+  .open main {
+    flex-direction: row-reverse;
+  }
+  .open aside {
+    width: 42%;
+    height: 100%;
+    border-radius: 0;
+  }
+  .open .paper-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 761px) and (max-height: 540px) {
+  :root {
+    --header: 54px;
+  }
+  .open aside {
+    padding-block: 8px;
+    gap: 10px;
+    overflow: hidden;
+  }
+  .open #panel {
+    overflow: auto;
+  }
+  .open #panel > * {
+    flex-shrink: 0;
+  }
+  .open .bar,
+  .open footer {
+    display: none;
+  }
+  .open #context {
+    position: static;
+    transform: none;
+    align-self: center;
+  }
+
+  .editing #context {
+    display: none;
+  }
+  .open #space {
+    padding-block: 32px 18px;
+  }
+}
+
+@media (max-width: 345px) {
+  .paper-options button {
+    font-size: 11px;
+  }
+  .paper-options canvas {
+    width: 32px;
+    height: 24px;
   }
 }

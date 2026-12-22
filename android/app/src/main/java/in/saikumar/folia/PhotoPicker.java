@@ -19,6 +19,7 @@ final class PhotoPicker extends WebChromeClient {
     private ValueCallback<Uri[]> callback;
     private boolean multiple;
     private boolean audio;
+    private boolean project;
 
     PhotoPicker(Activity activity) {
         this.activity = activity;
@@ -31,10 +32,12 @@ final class PhotoPicker extends WebChromeClient {
         callback = result;
         multiple = params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
         audio = false;
+        project = false;
         for (String type : params.getAcceptTypes()) {
+            if (type.contains("zip")) project = true;
             if (type.startsWith("audio/")) audio = true;
         }
-        if (!audio && Build.VERSION.SDK_INT >= 33) {
+        if (!audio && !project && Build.VERSION.SDK_INT >= 33) {
             Intent picker = new Intent(MediaStore.ACTION_PICK_IMAGES);
             if (multiple) {
                 picker.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX,
@@ -45,7 +48,7 @@ final class PhotoPicker extends WebChromeClient {
         Intent files = new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType(audio ? "audio/*" : "*/*")
                 .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
-        if (!audio) files.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"image/*", "video/*"});
+        if (!audio && !project) files.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"image/*", "video/*"});
         if (!launch(files)) finish(null);
         return true;
     }
@@ -81,6 +84,10 @@ final class PhotoPicker extends WebChromeClient {
         if (uri == null || !"content".equals(uri.getScheme())) return;
         try {
             String type = activity.getContentResolver().getType(uri);
+            if (project) {
+                selected.add(uri);
+                return;
+            }
             if (type == null) return;
             boolean allowed = audio ? type.startsWith("audio/")
                     : type.startsWith("image/") || type.startsWith("video/");

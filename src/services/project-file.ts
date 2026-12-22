@@ -1,0 +1,129 @@
+import { edges } from '../core/paper.ts';
+import { formats, MAX_SLIDES, type Project } from '../core/model.ts';
+import { importImage, type Images } from './images.ts';
+import { importVideo } from './video.ts';
+
+type Asset = { id: string; file: string };
+const invalid = 'Choose an intact Folia project ZIP. Leave it zipped.';
+function check(ok: unknown): asserts ok {
+  if (!ok) throw Error(invalid);
+}
+
+// Folia/1 uses flat, stored ZIP entries so Android can slice clips directly
+// without unpacking the whole archive into memory or writing to shared storage.
+async function entries(file: File) {
+  check(file.size > 30 && file.size <= 512 * 1024 * 1024);
+  const files = new Map<string, Blob>();
+  const decoder = new TextDecoder();
+  let pos = 0;
+  while (pos + 30 <= file.size) {
+    const view = new DataView(await file.slice(pos, pos + 30).arrayBuffer());
+    const sig = view.getUint32(0, true);
+    if (sig === 0x02014b50) return files;
+    check(sig === 0x04034b50 && files.size < 65);
+    check((view.getUint16(6, true) & 9) === 0 && view.getUint16(8, true) === 0);
+    const size = view.getUint32(18, true),
+      n = view.getUint16(26, true);
+    check(size > 0 && size === view.getUint32(22, true) && n > 0 && n < 100);
+    const start = pos + 30 + n + view.getUint16(28, true);
+    check(start + size <= file.size);
+    const name = decoder.decode(await file.slice(pos + 30, pos + 30 + n).arrayBuffer());
+    check(/^[a-zA-Z0-9_-]+\.(json|webp|mp4|jpg|png)$/.test(name) && !files.has(name));
+    files.set(name, file.slice(start, start + size));
+    pos = start + size;
+  }
+  throw Error(invalid);
+}
+export function parseProject(raw: string) {
+  const {
+    format,
+    project: p,
+    assets,
+  } = JSON.parse(raw) as { format: string; project: Project; assets: Asset[] };
+  check(
+    format === 'Folia/1' &&
+      p &&
+      !p.music &&
+      typeof p.title === 'string' &&
+      p.title.trim() &&
+      p.title.length <= 55,
+  );
+  check(
+    Object.hasOwn(formats, p.ratio) &&
+      Number.isInteger(p.count) &&
+      p.count > 0 &&
+      p.count <= MAX_SLIDES,
+  );
+  check(/^#[0-9a-f]{6}$/i.test(p.background) && Array.isArray(p.layers) && p.layers.length <= 150);
+  check(Array.isArray(assets) && assets.length <= 64);
+  const ids = new Set<string>();
+  for (const a of assets) {
+    check(
+      typeof a.id === 'string' &&
+        /^[\w-]{1,64}$/.test(a.id) &&
+        !a.id.startsWith('sample') &&
+        !ids.has(a.id),
+    );
+    check(typeof a.file === 'string' && /^[\w-]+\.(webp|jpg|png|mp4)$/.test(a.file));
+    ids.add(a.id);
+  }
+  for (const l of p.layers) {
+    check(
+      [l.x, l.y, l.w, l.h, l.angle].every((x) => Number.isFinite(x) && Math.abs(x) < 50000) &&
+        l.w > 0 &&
+        l.h > 0,
+    );
+    if (l.kind === 'photo') {
+      if (l.tear !== undefined)
+        check(
+          l.tear &&
+            edges.indexOf(l.tear.edge) > 0 &&
+            Number.isFinite(l.tear.depth) &&
+            l.tear.depth >= 1 &&
+            l.tear.depth <= 100,
+        );
+      check(
+        ids.has(l.source) &&
+          [l.focusX, l.focusY].every((x) => Number.isFinite(x) && x >= 0 && x <= 1),
+      );
+      check(
+        Number.isFinite(l.zoom) &&
+          l.zoom >= 1 &&
+          l.zoom <= 4 &&
+          Number.isFinite(l.border) &&
+          l.border >= 0 &&
+          l.border <= 90,
+      );
+      check([l.start, l.end].every((t) => t === undefined || Number.isFinite(t)));
+    } else {
+      check(
+        l.kind === 'text' &&
+          typeof l.value === 'string' &&
+          l.value.length <= 100 &&
+          /^#[0-9a-f]{6}$/i.test(l.color),
+      );
+      check(['italic Georgia', 'Georgia', 'Arial', 'bold Arial', 'monospace'].includes(l.font));
+    }
+  }
+  return { project: p, assets };
+}
+export async function openProject(file: File) {
+  const files = await entries(file);
+  const manifest = files.get('project.json');
+  check(manifest && manifest.size <= 128 * 1024);
+  const { project, assets } = parseProject(await manifest.text());
+  const images: Images = new Map();
+  for (const { file: name, id } of assets) {
+    const blob = files.get(name);
+    check(blob);
+    const video = name.endsWith('.mp4');
+    const type = video
+      ? 'video/mp4'
+      : name.endsWith('.jpg')
+        ? 'image/jpeg'
+        : 'image/' + name.split('.').pop();
+    const media = new File([blob], name, { type });
+    images.set(id, video ? await importVideo(media) : await importImage(media));
+  }
+  return { project, images };
+}

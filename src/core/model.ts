@@ -1,3 +1,4 @@
+import type { Tear } from './paper.ts';
 export const WIDTH = 1080;
 export const MAX_SLIDES = 20;
 export const formats = { '4:5': 1350, '1:1': 1080, '3:4': 1440, '9:16': 1920 };
@@ -15,6 +16,7 @@ export type Photo = Frame & {
   focusX: number;
   focusY: number;
   border: number;
+  tear?: Tear;
 };
 export type Caption = Frame & { kind: 'text'; value: string; color: string; font: string };
 export type Layer = Photo | Caption;

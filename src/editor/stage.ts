@@ -1,6 +1,6 @@
 import { get } from '../ui/dom.ts';
 import { WIDTH, height, clamp } from '../core/model.ts';
-import { contains } from '../core/geometry.ts';
+import { contains, extent } from '../core/geometry.ts';
 import { render } from './render.ts';
 import type { Editor } from './editor.ts';
 
@@ -41,17 +41,36 @@ export function stage(editor: Editor) {
         line.style[axis === 'x' ? 'left' : 'top'] = position * editor.scale + 'px';
     }
   }
+  let lastWidth = 0;
+  let lastHeight = 0;
+  let lastFocus: typeof editor.selected;
+  let laidOut = false;
   function resize() {
     const p = editor.project;
     const w = WIDTH * p.count,
       h = height(p);
     const mobile = matchMedia('(max-width: 760px)').matches;
     const width = view.clientWidth - (mobile ? 32 : 88);
-    const fit = Math.min(
-      width / (mobile ? Math.min(w, WIDTH * 1.19) : Math.min(w, WIDTH * 4)),
-      (view.clientHeight - 100) / h,
+    const compact = mobile || matchMedia('(max-height: 540px)').matches;
+    const docked = compact && document.body.classList.contains('open');
+    const focus =
+      docked && document.body.classList.contains('editing') ? editor.selected : undefined;
+    const padding = docked ? (mobile && matchMedia('(max-height:580px)').matches ? 36 : 50) : 100;
+    const available = Math.max(24, view.clientHeight - padding);
+    const fit = Math.min(width / Math.min(w, WIDTH * (compact ? 1.19 : 4)), available / h);
+    // A temporary fit keeps the whole selected frame in view. Preserve manual zoom
+    // for when the drawer closes, even if the selected layer spans two slides.
+    const bounds = focus && extent(focus);
+    const scale = Math.max(
+      0.01,
+      docked
+        ? Math.min(
+            fit,
+            bounds ? width / (2 * bounds.x) : fit,
+            bounds ? available / (2 * bounds.y) : fit,
+          )
+        : fit * editor.zoom,
     );
-    const scale = Math.max(0.045, fit * editor.zoom);
     const ratio = Math.min(2, 8192 / (w * scale), 3584 / (h * scale));
     const previous = editor.scale;
     editor.scale = scale;
@@ -69,10 +88,21 @@ export function stage(editor: Editor) {
         return marker;
       }),
     );
-    if (previous !== scale) {
-      view.scrollLeft = editor.zoom === 1 ? 0 : editor.center * scale - view.clientWidth / 2;
+    const resized =
+      previous !== scale || lastWidth !== view.clientWidth || lastHeight !== view.clientHeight;
+    const clipped =
+      focus &&
+      bounds &&
+      (Math.abs(focus.x - editor.center) + bounds.x) * scale > view.clientWidth / 2;
+    if (resized || focus !== lastFocus || clipped) {
+      const anchor = focus?.x ?? editor.center;
+      view.scrollLeft = laidOut ? (mobile ? 16 : 44) + anchor * scale - view.clientWidth / 2 : 0;
       view.scrollTop = (view.scrollHeight - view.clientHeight) / 2;
     }
+    laidOut = true;
+    lastFocus = focus;
+    lastWidth = view.clientWidth;
+    lastHeight = view.clientHeight;
     get('percent').textContent = Math.round(scale * 100) + '%';
     board.classList.toggle('pan', editor.pan);
     updateCenter();
