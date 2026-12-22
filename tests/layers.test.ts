@@ -79,3 +79,111 @@ test('locked layers block move, center, reorder, and delete while duplicate unlo
   assert.equal(copy.locked, undefined);
   assert.equal(editor.selected, copy);
 });
+
+test('hidden video clips are excluded from timeline alone and beside a shorter visible clip', async () => {
+  const { timeline } = await import('../src/core/timeline.ts');
+  const media = new Map([
+    ['long', { clip: { file: new Blob(), duration: 15 } }],
+    ['short', { clip: { file: new Blob(), duration: 4 } }],
+  ]) as Images;
+  const p = blank();
+  p.layers = [{ ...photo('long', 540, 675, 1080, 1350), hidden: true, muted: false }];
+  assert.deepEqual(timeline(p, media, 0), { clips: [], duration: 0 });
+
+  const visible = { ...photo('short', 540, 675, 1080, 1350), muted: false };
+  p.layers.push(visible);
+  const scene = timeline(p, media, 0);
+  assert.equal(scene.duration, 4);
+  assert.deepEqual(
+    scene.clips.map((c) => c.layer),
+    [visible],
+  );
+});
+
+test('shapePoint undoes flipX, flipY, and rotation for flipped mask hit-testing', async () => {
+  const { shapePoint } = await import('../src/editor/art.ts');
+  const frame = { ...photo('a', 100, 100, 100, 100), shape: 'Arch' as const, flipY: true };
+  // Top-left corner (60, 60) maps to bottom-left (10, 90) when flipped vertically.
+  assert.deepEqual(shapePoint(frame, { x: 60, y: 60 }), { x: 10, y: 90 });
+  // Bottom-right corner (140, 140) maps to top-right (90, 10).
+  assert.deepEqual(shapePoint(frame, { x: 140, y: 140 }), { x: 90, y: 10 });
+  // Horizontal flip mirrors X around 50.
+  assert.deepEqual(shapePoint({ ...frame, flipY: false, flipX: true }, { x: 60, y: 60 }), {
+    x: 90,
+    y: 10,
+  });
+  // Rotation + flipY: point (140, 100) rotated by -90° is (0, -40), flipped Y is (0, +40) -> (50, 90).
+  const rotated = shapePoint({ ...frame, angle: 90, flipY: true }, { x: 140, y: 100 });
+  assert.ok(Math.abs(rotated.x - 50) < 1e-6);
+  assert.ok(Math.abs(rotated.y - 90) < 1e-6);
+});
+
+test('translucent multi-pass layers composite once on an offscreen surface instead of compounding alpha', async () => {
+  const { needsComposite, render } = await import('../src/editor/render.ts');
+  const bordered = { ...photo('a', 540, 675, 400, 300, 0, 20), opacity: 0.5 };
+  assert.equal(needsComposite(bordered, 0.5), true);
+  assert.equal(needsComposite({ ...bordered, border: 0 }, 0.5), false);
+  assert.equal(needsComposite({ ...bordered, opacity: 1 }, 1), false);
+  assert.equal(
+    needsComposite({ ...bordered, border: 0, tear: { edge: 'All', depth: 40 } }, 0.5),
+    true,
+  );
+  assert.equal(needsComposite({ ...caption('Hi', 0, 0, 100, 50), effect: 'Outline' }, 0.5), true);
+  assert.equal(needsComposite({ ...caption('Hi', 0, 0, 100, 50) }, 0.5), false);
+
+  const mainDraws: { op: string; alpha: number }[] = [];
+  const bufferDraws: { op: string; alpha: number }[] = [];
+  const makeCtx = (log: { op: string; alpha: number }[]) => ({
+    globalAlpha: 1,
+    fillStyle: '',
+    imageSmoothingQuality: 'high',
+    setTransform() {},
+    getTransform: () => ({ a: 1, b: 0, c: 0, d: 1 }),
+    save() {},
+    restore() {},
+    translate() {},
+    rotate() {},
+    scale() {},
+    clearRect() {},
+    fillRect() {
+      log.push({ op: 'fillRect', alpha: this.globalAlpha });
+    },
+    drawImage() {
+      log.push({ op: 'drawImage', alpha: this.globalAlpha });
+    },
+  });
+  const previousDocument = globalThis.document;
+  Object.assign(globalThis, {
+    document: {
+      createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => makeCtx(bufferDraws),
+      }),
+    },
+  });
+  try {
+    const p = blank();
+    p.count = 1;
+    p.layers = [bordered];
+    const surface = {
+      width: 1080,
+      height: 1350,
+      getContext: () => makeCtx(mainDraws),
+    } as unknown as HTMLCanvasElement;
+    const media = new Map([['a', { naturalWidth: 400, naturalHeight: 300 }]]) as Images;
+    render(surface, p, media, 0);
+  } finally {
+    Object.assign(globalThis, { document: previousDocument });
+  }
+  // Background fill + single composited drawImage on main canvas at 0.5 alpha.
+  assert.deepEqual(mainDraws, [
+    { op: 'fillRect', alpha: 1 },
+    { op: 'drawImage', alpha: 0.5 },
+  ]);
+  // Border fill + image draw on the offscreen buffer both run at full opacity (1).
+  assert.deepEqual(bufferDraws, [
+    { op: 'fillRect', alpha: 1 },
+    { op: 'drawImage', alpha: 1 },
+  ]);
+});

@@ -18,7 +18,7 @@ export function trim(layer: Photo, duration: number) {
 export function timeline(p: Project, images: Images, index: number) {
   const clips: { layer: Photo; clip: Clip; start: number; end: number; seconds: number }[] = [];
   for (const layer of p.layers) {
-    if (layer.kind !== 'photo') continue;
+    if (layer.kind !== 'photo' || layer.hidden) continue;
     const clip = images.get(layer.source)?.clip;
     if (!clip) continue;
     const radius = extent(layer).x;
