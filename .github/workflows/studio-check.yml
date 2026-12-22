@@ -1,27 +1,28 @@
-name: Validate draft recovery
+name: Verify live draft recovery release
 on:
   push:
     branches: [studio-shapes-check]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  test:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
         with:
-          node-version: 24
-      - run: npm install --save-dev --save-exact fake-indexeddb@6.2.4 --ignore-scripts --no-audit
-      - run: npm run format
-      - run: npm ci && npm run check
-      - run: npm run build -- --base=./
-      - name: Stage checked code and assets
+          persist-credentials: false
+      - name: Compare live Pages files with tested output
         run: |
-          touch dist/.nojekyll
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src tests package.json package-lock.json
-          git add -f dist
-          git commit -m "Stage checked draft recovery build"
-          git push origin HEAD:studio-shapes-check
+          cd dist
+          base=https://saikumar305.github.io/folia/
+          for attempt in $(seq 1 24); do
+            if curl -fsSL --max-time 10 "$base?release=be2f453-$attempt" -o "$RUNNER_TEMP/live" && cmp -s index.html "$RUNNER_TEMP/live"; then break; fi
+            sleep 5
+          done
+          cmp index.html "$RUNNER_TEMP/live"
+          for file in assets/* logo.svg coast.webp; do
+            curl -fsSL --retry 3 --max-time 15 "$base$file" -o "$RUNNER_TEMP/live"
+            cmp "$file" "$RUNNER_TEMP/live"
+            echo "Verified $file"
+          done
