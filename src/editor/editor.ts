@@ -19,9 +19,9 @@ export class Editor {
   refresh = () => {};
   paint = () => {};
   report = (_message: string) => {};
-  missingMedia=0;
-  private clearPending=false;
-  private failed=false;
+  missingMedia = 0;
+  private clearPending = false;
+  private failed = false;
   private timer?: number;
   private writing: Promise<void> = Promise.resolve();
 
@@ -46,9 +46,9 @@ export class Editor {
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => this.flushDraft(), 300);
   }
-  clearDraftMedia(){
-    this.clearPending=true;
-    this.missingMedia=0;
+  clearDraftMedia() {
+    this.clearPending = true;
+    this.missingMedia = 0;
     this.persist();
   }
   flushDraft() {
@@ -57,28 +57,31 @@ export class Editor {
     this.timer = undefined;
     const snapshot = structuredClone(this.project);
     const images = new Map(this.images);
-    const clear=this.clearPending;
-    this.failed=false;
-    const next=this.writing.catch(()=>{}).then(()=>save(snapshot,images,undefined,clear));
-    this.writing=next;
+    const clear = this.clearPending;
+    this.failed = false;
+    const next = this.writing.catch(() => {}).then(() => save(snapshot, images, undefined, clear));
+    this.writing = next;
     // Report background errors without converting the promise awaited by project switching to success.
-    void next.then(()=>{
-      if(this.writing===next && clear)this.clearPending=false;
-    },()=>{
-      if(this.writing===next){
-        this.failed=true;
-        this.report('Draft storage unavailable. Export before leaving.');
-      }
-    });
+    void next.then(
+      () => {
+        if (this.writing === next && clear) this.clearPending = false;
+      },
+      () => {
+        if (this.writing === next) {
+          this.failed = true;
+          this.report('Draft storage unavailable. Export before leaving.');
+        }
+      },
+    );
   }
   async finishDraft() {
     // A second attempt to leave can retry after storage has been freed.
-    if(this.failed && this.timer===undefined)this.persist();
-    for(;;){
+    if (this.failed && this.timer === undefined) this.persist();
+    for (;;) {
       this.flushDraft();
-      const pending=this.writing;
+      const pending = this.writing;
       await pending;
-      if(pending===this.writing && this.timer===undefined)return;
+      if (pending === this.writing && this.timer === undefined) return;
     }
   }
   undo(redo = false) {
