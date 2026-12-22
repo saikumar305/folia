@@ -258,3 +258,23 @@ small svg {
 .field select {
   max-width: 65%;
 }
+#panel > button.wave-preset {
+  background: #fff0df;
+  min-height: 54px;
+  justify-content: center;
+  padding: 4px;
+}
+.wave-preset canvas {
+  width: 175px;
+  max-width: 100%;
+}
+.effects button[aria-pressed='true'] {
+  background: var(--soft);
+  border: 1px solid var(--accent);
+}
+.effects canvas {
+  width: 48px;
+}
+.effects {
+  gap: 6px;
+}

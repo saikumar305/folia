@@ -1,3 +1,4 @@
+import { paintLine } from './text-effects.ts';
 import { boxes, fontSpec, type BoxStyle } from '../core/typography.ts';
 import type { Caption } from '../core/model.ts';
 import { wrapLines } from '../core/wrap.ts';
@@ -64,8 +65,7 @@ export function drawText(ctx: CanvasRenderingContext2D, l: Caption) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = l.color;
   if (!l.box) {
-    ctx.font = fontSpec(l.font, l.h);
-    ctx.fillText(l.value, 0, 0, l.w);
+    paintLine(ctx, l, l.value, 0, l.w, l.h);
     return;
   }
   const { style, fill } = l.box;
@@ -73,9 +73,8 @@ export function drawText(ctx: CanvasRenderingContext2D, l: Caption) {
   const box = boxes[style];
   const width = l.w * box.width;
   const { size, lines } = fit(ctx, l, width, l.h * box.height);
-  ctx.font = fontSpec(l.font, size);
   const center = (box.center - 0.5) * l.h;
   lines.forEach((line, i) =>
-    ctx.fillText(line, 0, center + (i - (lines.length - 1) / 2) * size * 1.32, width),
+    paintLine(ctx, l, line, center + (i - (lines.length - 1) / 2) * size * 1.32, width, size),
   );
 }

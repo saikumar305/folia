@@ -1,5 +1,5 @@
 // Keep manual breaks and split oversized words only at grapheme boundaries.
-const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+export const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 export function wrapLines(value: string, limit: number, measure: (s: string) => number) {
   const lines: string[] = [];
   for (const paragraph of value.split(/\r?\n/)) {
