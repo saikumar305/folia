@@ -1,3 +1,4 @@
+import { messages } from './messages.ts';
 import { collections, shapes, type Shape, type StickerId } from '../core/art.ts';
 import { caption, height, type Photo, type Layer } from '../core/model.ts';
 import { fitArt } from '../editor/art.ts';
@@ -56,7 +57,9 @@ export function stickerPicker(panel: HTMLElement, e: Editor, select: (l: Layer) 
   const y = height(e.project) / 2;
   for (const [name, items] of Object.entries(collections)) {
     const group = section(panel, name, 'grid stickers');
-    const palette = name === 'Arrows' ? ['#292635'] : ['#ee5143', '#f5ae28', '#7363cb', '#16877c'];
+    const doodle = name === 'Doodle arrows';
+    const palette =
+      doodle || name === 'Arrows' ? ['#292635'] : ['#ee5143', '#f5ae28', '#7363cb', '#16877c'];
     for (const [i, design] of (Object.keys(items) as StickerId[]).entries()) {
       const color = palette[i % palette.length];
       const wide = design === 'Tape' || design === 'Underline';
@@ -70,8 +73,8 @@ export function stickerPicker(panel: HTMLElement, e: Editor, select: (l: Layer) 
             color,
             x: e.center,
             y,
-            w: wide ? 400 : 265,
-            h: wide ? 140 : 265,
+            w: doodle ? 420 : wide ? 400 : 265,
+            h: doodle ? (design === 'Wiggle' ? 240 : 440) : wide ? 140 : 265,
             angle: 0,
           }),
         true,
@@ -79,6 +82,7 @@ export function stickerPicker(panel: HTMLElement, e: Editor, select: (l: Layer) 
       b.append(preview(design, color));
       group.append(b);
     }
+    if (doodle) messages(panel, e, select);
   }
   const group = section(panel, 'Classics', 'grid stickers');
   for (const symbol of ['☼', '✿', '♡', '★', '✧', '☺', '♫', '✈', '❀']) {

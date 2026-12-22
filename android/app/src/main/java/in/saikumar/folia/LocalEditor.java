@@ -29,13 +29,13 @@ final class LocalEditor extends WebViewClient {
         Uri uri = request.getUrl();
         String path = uri.getPath();
         if (uri.toString().startsWith(ORIGIN + "/") && path != null
-                && path.matches("/(assets/)?[a-zA-Z0-9_.-]+[.](html|js|css|svg|webp)")) {
+                && path.matches("/(assets/)?[a-zA-Z0-9_.-]+[.](html|js|css|svg|webp|woff2)")) {
             try {
                 WebResourceResponse response = new WebResourceResponse(
                         mime(path), null, assets.open(path.substring(1)));
                 response.setResponseHeaders(Collections.singletonMap("Content-Security-Policy",
                         "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; "
-                        + "media-src blob:; worker-src blob:; img-src 'self' data: blob:; frame-src 'none'; base-uri 'none'"));
+                        + "font-src 'self'; media-src blob:; worker-src blob:; img-src 'self' data: blob:; frame-src 'none'; base-uri 'none'"));
                 return response;
             } catch (IOException ignored) {
                 // Missing assets must never fall through to a network request.
@@ -50,6 +50,7 @@ final class LocalEditor extends WebViewClient {
         if (path.endsWith(".js")) return "application/javascript";
         if (path.endsWith(".css")) return "text/css";
         if (path.endsWith(".svg")) return "image/svg+xml";
+        if (path.endsWith(".woff2")) return "font/woff2";
         return "image/webp";
     }
 }

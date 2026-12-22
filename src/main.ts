@@ -1,3 +1,5 @@
+import './styles/fonts.css';
+import { localFonts, fontSpec } from './core/typography.ts';
 import './styles/base.css';
 import './styles/sidebar.css';
 import './styles/stage.css';
@@ -129,7 +131,10 @@ function controls(e: Editor) {
 }
 async function start() {
   decorate();
-  const images = await samples();
+  const [images] = await Promise.all([
+    samples(),
+    Promise.allSettled(localFonts.map((font) => document.fonts.load(fontSpec(font, 32)))),
+  ]);
   const draft = await restore(images).catch(() =>
     toast('Draft unavailable. Export before leaving.'),
   );

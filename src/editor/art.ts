@@ -1,4 +1,4 @@
-import { stickers, type StickerId } from '../core/art.ts';
+import { trails, stickers, type StickerId } from '../core/art.ts';
 import type { Layer, Point } from '../core/model.ts';
 import { contains, rotate } from '../core/geometry.ts';
 
@@ -24,7 +24,13 @@ export function fitArt(
   ctx.translate(-w / 2, -h / 2);
   ctx.scale(w / 100, h / 100);
   if (clip) ctx.clip(artwork(id));
-  else ctx.fill(artwork(id), 'evenodd');
+  else if (Object.hasOwn(trails, id)) {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = ctx.fillStyle;
+    ctx.stroke(artwork(id));
+  } else ctx.fill(artwork(id), 'evenodd');
   ctx.setTransform(transform);
 }
 

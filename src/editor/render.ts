@@ -1,6 +1,7 @@
+import { drawText } from './lettering.ts';
 import { fitArt } from './art.ts';
 import { clipPaper } from './paper.ts';
-import { height, WIDTH, type Project, type Photo, type Caption } from '../core/model.ts';
+import { height, WIDTH, type Project, type Photo } from '../core/model.ts';
 import { crop } from '../core/geometry.ts';
 import type { Images } from '../services/images.ts';
 
@@ -40,16 +41,6 @@ function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: Source) {
   );
   ctx.drawImage(image, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
 }
-function drawText(ctx: CanvasRenderingContext2D, l: Caption) {
-  const parts = l.font.split(' ');
-  const family = parts.pop();
-  ctx.font = parts.join(' ') + ' ' + l.h + 'px ' + family + ', serif';
-  ctx.fillStyle = l.color;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(l.value, 0, 0, l.w);
-}
-
 // Preview and export use identical transforms. Render just one tile on export.
 export function render(
   surface: HTMLCanvasElement,
