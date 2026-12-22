@@ -44,4 +44,4 @@ For Android, set `ANDROID_HOME` to an SDK with Platform 35 and Build Tools 35.0.
 | `src/ui/`               | Editor panels, trim, playback and export controls          |
 | `tests/`                | Layout, timeline, history and Gallery bridge tests         |
 
-The bundled media dependencies and FFmpeg build information are listed in [third-party notices](public/media-licenses.txt).
+The bundled media dependencies and FFmpeg build information are listed in [third-party notices](public/media-licenses.txt)
