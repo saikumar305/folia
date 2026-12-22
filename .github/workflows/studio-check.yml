@@ -1,28 +1,25 @@
-name: Verify Folia Studio 1.4.0 live files
+name: Build Folia Studio 1.5
 on:
   push:
     branches: [studio-shapes-check]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  verify:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          persist-credentials: false
-      - name: Compare live site to the tested build
+          node-version: 24
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build -- --base=./
+      - name: Stage production output on the check branch
         run: |
-          cd dist
-          base=https://saikumar305.github.io/folia/
-          for attempt in $(seq 1 15); do
-            if curl -fsSL --max-time 10 "$base?v=1.4.0-$attempt" -o "$RUNNER_TEMP/live" && cmp -s index.html "$RUNNER_TEMP/live"; then break; fi
-            sleep 6
-          done
-          cmp index.html "$RUNNER_TEMP/live"
-          for file in assets/* logo.svg coast.webp; do
-            curl -fsSL --retry 3 --max-time 15 "$base$file" -o "$RUNNER_TEMP/live"
-            cmp "$file" "$RUNNER_TEMP/live"
-            echo "Verified $file"
-          done
+          touch dist/.nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dist
+          git commit -m "Stage tested 1.5.0 production assets"
+          git push origin HEAD:studio-shapes-check

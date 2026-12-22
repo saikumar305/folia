@@ -1,6 +1,6 @@
 {
   "name": "folia-carousel",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -16,6 +16,14 @@
     "android": "bash android/scripts/build.sh"
   },
   "dependencies": {
+    "@fontsource/bebas-neue": "5.3.1",
+    "@fontsource/caveat": "5.3.1",
+    "@fontsource/dancing-script": "5.3.1",
+    "@fontsource/fredoka": "5.3.1",
+    "@fontsource/pacifico": "5.3.1",
+    "@fontsource/permanent-marker": "5.3.1",
+    "@fontsource/playfair-display": "5.3.1",
+    "@fontsource/space-mono": "5.3.1",
     "@mediabunny/aac-encoder": "1.66.8",
     "jszip": "3.10.2",
     "lucide": "1.94.0",

@@ -1,3 +1,4 @@
+import { fonts, isBox } from '../core/typography.ts';
 import { isShape, isSticker } from '../core/art.ts';
 import { edges } from '../core/paper.ts';
 import { formats, MAX_SLIDES, type Project } from '../core/model.ts';
@@ -106,7 +107,14 @@ export function parseProject(raw: string) {
           l.value.length <= 100 &&
           /^#[0-9a-f]{6}$/i.test(l.color),
       );
-      check(['italic Georgia', 'Georgia', 'Arial', 'bold Arial', 'monospace'].includes(l.font));
+      check(fonts.includes(l.font));
+      if (l.box !== undefined)
+        check(
+          l.box &&
+            isBox(l.box.style) &&
+            typeof l.box.fill === 'string' &&
+            /^#[0-9a-f]{6}$/i.test(l.box.fill),
+        );
     }
   }
   return { project: p, assets };

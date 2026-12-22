@@ -15,6 +15,18 @@ export const shapes = {
 };
 export type Shape = keyof typeof shapes;
 
+// Open paths use a rounded pen instead of a filled silhouette.
+export const trails = {
+  'Falling leaf':
+    'M24 4C88 9 95 38 56 38C20 38 45 12 57 35C72 63 3 47 14 70C21 85 68 71 81 96M65 90Q77 92 81 96L81 80',
+  'Loop de loop': 'M4 79C23 78 62 60 58 29C54 2 22 22 39 48C57 76 80 59 96 20M80 28L96 20L96 39',
+  'Wind drift': 'M11 4C89 7 114 32 51 37S-12 63 50 67Q92 70 81 96M70 84L81 96L94 83',
+  'Double curl':
+    'M4 74C37 77 51 16 30 24C11 31 46 85 68 49C85 21 54 22 61 49Q71 82 96 20M81 28L96 20L97 38',
+  Wiggle: 'M4 65Q15 10 26 52T48 52T70 52Q80 15 95 46M81 44L95 46L94 28',
+  Spiral:
+    'M48 49C43 36 65 37 62 54C58 75 22 66 23 42C24 11 74 6 84 41C93 74 62 96 14 88M26 77L14 88L26 97',
+};
 const arrows = {
   Right: 'M0 40H65V12L100 50L65 88V60H0Z',
   Left: 'M100 40H35V12L0 50L35 88V60H100Z',
@@ -37,9 +49,14 @@ const scrapbook = {
   Check: 'M0 53L14 39L37 64L87 6L100 19L38 94Z',
   Cross: 'M0 17L17 0L50 33L83 0L100 17L67 50L100 83L83 100L50 67L17 100L0 83L33 50Z',
 };
-export const stickers = { ...arrows, ...scrapbook, ...shapes };
+export const stickers = { ...trails, ...arrows, ...scrapbook, ...shapes };
 export type StickerId = keyof typeof stickers;
-export const collections = { Arrows: arrows, Scrapbook: scrapbook, Shapes: shapes };
+export const collections = {
+  'Doodle arrows': trails,
+  Arrows: arrows,
+  Scrapbook: scrapbook,
+  Shapes: shapes,
+};
 export function isShape(id: unknown): id is Shape {
   return typeof id === 'string' && Object.hasOwn(shapes, id);
 }

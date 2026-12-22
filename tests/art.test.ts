@@ -1,3 +1,6 @@
+import { wrapLines } from '../src/core/wrap.ts';
+import { fonts, boxes } from '../src/core/typography.ts';
+import { caption } from '../src/core/model.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { shapes, stickers } from '../src/core/art.ts';
@@ -50,4 +53,31 @@ test('rearranging keeps the mask attached to its media', () => {
   arrange(p, ['a'], 'Full bleed');
   const l = p.layers[0];
   assert.ok(l.kind === 'photo' && l.shape === 'Heart');
+});
+
+test('all typefaces and editable bubble styles round trip with manual line breaks', () => {
+  for (const font of fonts)
+    for (const style of Object.keys(boxes)) {
+      const layer = {
+        ...caption('Sky\ntrail', 10, 10, 620, 390, font),
+        box: { style, fill: '#ffffff' },
+      };
+      assert.deepEqual(read(layer).layers, [layer]);
+    }
+});
+test('rejects unknown typefaces, invalid bubble backgrounds and paths', () => {
+  const layer = caption('Hello', 10, 10, 620, 390);
+  assert.throws(() => read({ ...layer, font: 'unknown' }));
+  assert.throws(() => read({ ...layer, box: { style: 'Cloud', fill: 'bad' } }));
+  assert.throws(() => read({ ...layer, box: { style: 'constructor', fill: '#123456' } }));
+});
+test('wrapping respects blank lines, long words and emoji', () => {
+  assert.deepEqual(
+    wrapLines('a b cd\n\nabcdef', 3, (s) => s.length),
+    ['a b', 'cd', '', 'abc', 'def'],
+  );
+  assert.deepEqual(
+    wrapLines('🌱🌱', 2, (s) => s.length),
+    ['🌱', '🌱'],
+  );
 });

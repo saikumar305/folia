@@ -1,3 +1,4 @@
+import { messages } from './messages.ts';
 import { stickerPicker } from './art-controls.ts';
 import { projectButtons } from './projects.ts';
 import { musicControls } from './video-controls.ts';
@@ -163,6 +164,7 @@ export function sidebar(e: Editor) {
     );
   }
   function text() {
+    messages(panel, e, select);
     const group = grid();
     group.classList.add('typefaces');
     for (const value of ['Heading', 'Subtitle', 'Caption']) {

@@ -1,4 +1,8 @@
-# Folia Studio 1.4
+# Folia Studio 1.5
+
+## Lettering and doodles
+
+Choose **Stickers → Doodle arrows** for a falling leaf trail, loops and waves. In **Text** or **Stickers**, tap a text bubble and type. Its text wraps to fit. Change the typeface, text color, fill and bubble style in Edit. Eight bundled Latin fonts work locally. See public/font-licenses.txt for credits.
 
 Arrange photos and clips across Instagram carousel slides. All rendering, audio mixing and draft storage run locally.
 

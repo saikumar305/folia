@@ -232,3 +232,29 @@ small svg {
 .paper-options.masks button[aria-pressed='true'] {
   background: var(--soft);
 }
+#panel > textarea {
+  resize: vertical;
+  font: inherit;
+  min-height: 72px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.grid.messages {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.messages button {
+  background: #f7f7f9;
+  flex-direction: column;
+  padding: 6px 1px;
+  font-size: 12px;
+  gap: 2px;
+}
+.messages canvas {
+  max-width: 90%;
+  width: 64px;
+  height: auto;
+}
+.field select {
+  max-width: 65%;
+}

@@ -1,9 +1,10 @@
+import { fonts as typefaces, fontSpec, boxes, isBox, type Typeface } from '../core/typography.ts';
 import { shapeControls } from './art-controls.ts';
 import { paperControls } from './paper-controls.ts';
 import { clipControls } from './video-controls.ts';
 import type { Editor } from '../editor/editor.ts';
 import { button } from './dom.ts';
-import { height, WIDTH } from '../core/model.ts';
+import { caption, height, WIDTH } from '../core/model.ts';
 
 function field(title: string, input: HTMLElement) {
   const row = document.createElement('label');
@@ -11,7 +12,12 @@ function field(title: string, input: HTMLElement) {
   row.append(title, input);
   return row;
 }
-export function color(editor: Editor, value: string, set: (value: string) => void) {
+export function color(
+  editor: Editor,
+  value: string,
+  set: (value: string) => void,
+  label = 'Color',
+) {
   const input = document.createElement('input');
   input.type = 'color';
   input.value = value;
@@ -21,7 +27,7 @@ export function color(editor: Editor, value: string, set: (value: string) => voi
     editor.paint();
   };
   input.onchange = () => editor.commit();
-  return field('Color', input);
+  return field(label, input);
 }
 
 export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
@@ -48,7 +54,7 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
     panel.append(label);
   }
   if (l.kind === 'text') {
-    const input = document.createElement('input');
+    const input = l.box ? document.createElement('textarea') : document.createElement('input');
     input.value = l.value;
     input.maxLength = 100;
     input.setAttribute('aria-label', 'Caption');
@@ -59,16 +65,53 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
     };
     input.onchange = () => e.commit();
     const fonts = document.createElement('select');
-    for (const f of ['italic Georgia', 'Georgia', 'Arial', 'bold Arial', 'monospace']) {
-      fonts.add(new Option(f, f, false, l.font === f));
+    for (const f of typefaces) {
+      const option = new Option(f, f, false, l.font === f);
+      option.style.font = fontSpec(f, 17);
+      fonts.add(option);
     }
-    fonts.onchange = () => e.change(() => (l.font = fonts.value));
+    fonts.style.font = fontSpec(l.font, 17);
+    fonts.onchange = () => e.change(() => (l.font = fonts.value as Typeface));
     panel.append(
       input,
       field('Typeface', fonts),
-      color(e, l.color, (v) => (l.color = v)),
+      color(e, l.color, (v) => (l.color = v), l.box ? 'Text color' : 'Color'),
     );
+    const box = l.box;
+    if (box) {
+      const styles = document.createElement('select');
+      styles.setAttribute('aria-label', 'Bubble');
+      for (const name of Object.keys(boxes))
+        styles.add(new Option(name, name, false, box.style === name));
+      styles.onchange = () => {
+        const style = styles.value;
+        if (isBox(style)) e.change(() => (box.style = style));
+      };
+      panel.append(
+        field('Bubble', styles),
+        color(e, box.fill, (v) => (box.fill = v), 'Fill color'),
+      );
+    }
   } else if (l.kind === 'sticker') {
+    if (l.design === 'Bubble')
+      panel.append(
+        button('Add text', undefined, () => {
+          const { x, y, w, h, angle, color: fill } = l;
+          const brightness = [1, 3, 5].map((start) => parseInt(fill.slice(start, start + 2), 16));
+          const ink =
+            brightness[0] * 0.299 + brightness[1] * 0.587 + brightness[2] * 0.114 > 150
+              ? '#292635'
+              : '#ffffff';
+          const message = caption('Your text', x, y, w, h, 'Fredoka', ink);
+          message.angle = angle;
+          message.box = { style: 'Speech', fill };
+          e.change(() => {
+            e.project.layers[e.project.layers.indexOf(l)] = message;
+            e.selected = message;
+          });
+          panel.querySelector('textarea')?.select();
+        }),
+      );
     panel.append(color(e, l.color, (v) => (l.color = v)));
   } else {
     shapeControls(panel, e, l);
