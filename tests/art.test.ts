@@ -111,3 +111,22 @@ test('wave preserves graphemes and keeps single letters centered', async () => {
   assert.equal(waveLayout('X', 3, () => 10).glyphs[0].y, 0);
   assert.deepEqual(waveLayout('', 2, () => 0).glyphs, []);
 });
+
+test('parser rejects malformed non-object payloads and negative trim times cleanly', () => {
+  for (const raw of [
+    'null',
+    '[]',
+    '42',
+    JSON.stringify({ format: 'Folia/1', assets: [], project: null }),
+    JSON.stringify({ format: 'Folia/1', assets: [null], project: blank() }),
+    JSON.stringify({
+      format: 'Folia/1',
+      assets: [{ id: 'a', file: 'a.jpg' }],
+      project: { ...blank(), layers: [null] },
+    }),
+  ]) {
+    assert.throws(() => parseProject(raw), /Folia project ZIP/);
+  }
+  assert.throws(() => read({ ...frame, start: -1 }), /Folia project ZIP/);
+  assert.throws(() => read({ ...frame, end: -0.5 }), /Folia project ZIP/);
+});

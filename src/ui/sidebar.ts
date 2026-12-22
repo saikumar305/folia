@@ -116,7 +116,7 @@ export function sidebar(e: Editor) {
     });
     start.className = 'outline';
     panel.append(start);
-    if (own.length || e.project.music)
+    if (own.length || e.project.music || e.missingMedia)
       panel.append(
         button('Clear local project', 'Trash2', () => {
           if (!confirm('Clear the media and edits in this project only?')) return;
@@ -124,7 +124,7 @@ export function sidebar(e: Editor) {
           e.project = blank();
           e.history = new History();
           e.selected = undefined;
-          e.persist();
+          e.clearDraftMedia();
           e.refresh();
         }),
       );
@@ -229,7 +229,10 @@ export function sidebar(e: Editor) {
         layer.kind === 'text' ? 'Type' : undefined,
         () => select(layer),
       );
-      if (layer.kind === 'photo') item.prepend(e.images.get(layer.source)!.cloneNode());
+      if (layer.kind === 'photo') {
+        const poster = e.images.get(layer.source);
+        if (poster) item.prepend(poster.cloneNode());
+      }
       panel.prepend(item);
     }
   }

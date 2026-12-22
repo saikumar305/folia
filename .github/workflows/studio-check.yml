@@ -1,25 +1,27 @@
-name: Build Folia Studio 1.6
+name: Validate draft recovery
 on:
   push:
     branches: [studio-shapes-check]
 permissions:
   contents: write
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm ci
-      - run: npm run check
+      - run: npm install --save-dev --save-exact fake-indexeddb@6.2.4 --ignore-scripts --no-audit
+      - run: npm run format
+      - run: npm ci && npm run check
       - run: npm run build -- --base=./
-      - name: Stage production output on the check branch
+      - name: Stage checked code and assets
         run: |
           touch dist/.nojekyll
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src tests package.json package-lock.json
           git add -f dist
-          git commit -m "Stage tested 1.6.0 production assets"
+          git commit -m "Stage checked draft recovery build"
           git push origin HEAD:studio-shapes-check

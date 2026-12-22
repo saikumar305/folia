@@ -112,3 +112,26 @@ test('native export discards an incomplete video without reporting success', asy
   );
   assert.equal(events.at(-1), 'discard');
 });
+
+test('audio fallback playback clamps offsets and durations within the decoded buffer', async () => {
+  const { clipPlayback } = await import('../src/services/sound.ts');
+  assert.deepEqual(clipPlayback(10, 2, 4), { offset: 2, length: 4 });
+  assert.deepEqual(clipPlayback(10, 8, 5), { offset: 8, length: 2 });
+  assert.equal(clipPlayback(10, 10, 2), null);
+  assert.equal(clipPlayback(10, 12, 2), null);
+  assert.deepEqual(clipPlayback(10, -1, 3), { offset: 0, length: 3 });
+  assert.equal(clipPlayback(0, 0, 2, true), null);
+  assert.deepEqual(clipPlayback(4, 5, 10, true), { offset: 1, length: 10 });
+});
+
+test('layerAction ignores stale selected layers instead of deleting the last layer', async () => {
+  const { Editor } = await import('../src/editor/editor.ts');
+  const p = blank();
+  const kept = photo('a', 100, 100, 100, 100);
+  p.layers = [kept];
+  const editor = new Editor(p, new Map() as Images);
+  editor.selected = photo('stale', 200, 200, 100, 100);
+  editor.layerAction('remove');
+  assert.deepEqual(editor.project.layers, [kept]);
+  assert.equal(editor.selected, undefined);
+});

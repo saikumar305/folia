@@ -37,30 +37,38 @@ async function entries(file: File) {
   }
   throw Error(invalid);
 }
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 export function parseProject(raw: string) {
-  const {
-    format,
-    project: p,
-    assets,
-  } = JSON.parse(raw) as { format: string; project: Project; assets: Asset[] };
+  const parsed: unknown = JSON.parse(raw);
+  check(isRecord(parsed));
+  const { format, project: p, assets } = parsed;
   check(
     format === 'Folia/1' &&
-      p &&
+      isRecord(p) &&
       !p.music &&
       typeof p.title === 'string' &&
       p.title.trim() &&
       p.title.length <= 55,
   );
   check(
-    Object.hasOwn(formats, p.ratio) &&
+    typeof p.ratio === 'string' &&
+      Object.hasOwn(formats, p.ratio) &&
       Number.isInteger(p.count) &&
-      p.count > 0 &&
-      p.count <= MAX_SLIDES,
+      (p.count as number) > 0 &&
+      (p.count as number) <= MAX_SLIDES,
   );
-  check(/^#[0-9a-f]{6}$/i.test(p.background) && Array.isArray(p.layers) && p.layers.length <= 150);
+  check(
+    typeof p.background === 'string' &&
+      /^#[0-9a-f]{6}$/i.test(p.background) &&
+      Array.isArray(p.layers) &&
+      p.layers.length <= 150,
+  );
   check(Array.isArray(assets) && assets.length <= 64);
   const ids = new Set<string>();
   for (const a of assets) {
+    check(isRecord(a));
     check(
       typeof a.id === 'string' &&
         /^[\w-]{1,64}$/.test(a.id) &&
@@ -71,63 +79,88 @@ export function parseProject(raw: string) {
     ids.add(a.id);
   }
   for (const l of p.layers) {
+    check(isRecord(l));
     check(
-      [l.x, l.y, l.w, l.h, l.angle].every((x) => Number.isFinite(x) && Math.abs(x) < 50000) &&
-        l.w > 0 &&
-        l.h > 0,
+      [l.x, l.y, l.w, l.h, l.angle].every(
+        (x) => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) < 50000,
+      ) &&
+        (l.w as number) > 0 &&
+        (l.h as number) > 0,
     );
     if (l.kind === 'photo') {
       check(l.shape === undefined || (isShape(l.shape) && l.tear === undefined));
       if (l.tear !== undefined)
         check(
-          l.tear &&
-            edges.indexOf(l.tear.edge) > 0 &&
+          isRecord(l.tear) &&
+            typeof l.tear.edge === 'string' &&
+            edges.indexOf(l.tear.edge as (typeof edges)[number]) > 0 &&
+            typeof l.tear.depth === 'number' &&
             Number.isFinite(l.tear.depth) &&
             l.tear.depth >= 1 &&
             l.tear.depth <= 100,
         );
       check(
-        ids.has(l.source) &&
-          [l.focusX, l.focusY].every((x) => Number.isFinite(x) && x >= 0 && x <= 1),
+        typeof l.source === 'string' &&
+          ids.has(l.source) &&
+          [l.focusX, l.focusY].every(
+            (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 1,
+          ),
       );
       check(
-        Number.isFinite(l.zoom) &&
+        typeof l.zoom === 'number' &&
+          Number.isFinite(l.zoom) &&
           l.zoom >= 1 &&
           l.zoom <= 4 &&
+          typeof l.border === 'number' &&
           Number.isFinite(l.border) &&
           l.border >= 0 &&
           l.border <= 90,
       );
-      check([l.start, l.end].every((t) => t === undefined || Number.isFinite(t)));
+      check(
+        [l.start, l.end].every(
+          (t) => t === undefined || (typeof t === 'number' && Number.isFinite(t) && t >= 0),
+        ),
+      );
     } else if (l.kind === 'sticker') {
-      check(isSticker(l.design) && /^#[0-9a-f]{6}$/i.test(l.color));
+      check(isSticker(l.design) && typeof l.color === 'string' && /^#[0-9a-f]{6}$/i.test(l.color));
     } else {
       check(
         l.kind === 'text' &&
           typeof l.value === 'string' &&
           l.value.length <= 100 &&
+          typeof l.color === 'string' &&
           /^#[0-9a-f]{6}$/i.test(l.color),
       );
-      check(fonts.includes(l.font));
-      check(l.effect === undefined || effects.includes(l.effect));
+      check(typeof l.font === 'string' && fonts.includes(l.font as (typeof fonts)[number]));
+      check(
+        l.effect === undefined ||
+          (typeof l.effect === 'string' && effects.includes(l.effect as (typeof effects)[number])),
+      );
       check(
         l.accent === undefined ||
           (typeof l.accent === 'string' && /^#[0-9a-f]{6}$/i.test(l.accent)),
       );
-      check(l.wave === undefined || (Number.isInteger(l.wave) && l.wave >= 0 && l.wave <= 100));
       check(
-        l.cycles === undefined || (Number.isInteger(l.cycles) && l.cycles >= 1 && l.cycles <= 4),
+        l.wave === undefined ||
+          (typeof l.wave === 'number' && Number.isInteger(l.wave) && l.wave >= 0 && l.wave <= 100),
+      );
+      check(
+        l.cycles === undefined ||
+          (typeof l.cycles === 'number' &&
+            Number.isInteger(l.cycles) &&
+            l.cycles >= 1 &&
+            l.cycles <= 4),
       );
       if (l.box !== undefined)
         check(
-          l.box &&
+          isRecord(l.box) &&
             isBox(l.box.style) &&
             typeof l.box.fill === 'string' &&
             /^#[0-9a-f]{6}$/i.test(l.box.fill),
         );
     }
   }
-  return { project: p, assets };
+  return { project: p as Project, assets: assets as Asset[] };
 }
 export async function openProject(file: File) {
   const files = await entries(file);

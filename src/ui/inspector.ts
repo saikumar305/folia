@@ -112,7 +112,9 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
           message.angle = angle;
           message.box = { style: 'Speech', fill };
           e.change(() => {
-            e.project.layers[e.project.layers.indexOf(l)] = message;
+            const index = e.project.layers.indexOf(l);
+            if (index < 0) return;
+            e.project.layers[index] = message;
             e.selected = message;
           });
           panel.querySelector('textarea')?.select();

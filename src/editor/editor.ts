@@ -19,6 +19,9 @@ export class Editor {
   refresh = () => {};
   paint = () => {};
   report = (_message: string) => {};
+  missingMedia=0;
+  private clearPending=false;
+  private failed=false;
   private timer?: number;
   private writing: Promise<void> = Promise.resolve();
 
@@ -43,16 +46,40 @@ export class Editor {
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => this.flushDraft(), 300);
   }
+  clearDraftMedia(){
+    this.clearPending=true;
+    this.missingMedia=0;
+    this.persist();
+  }
   flushDraft() {
     if (this.timer === undefined) return;
     clearTimeout(this.timer);
     this.timer = undefined;
-    this.writing = save(this.project, this.images);
-    this.writing.catch(() => this.report('Draft storage unavailable. Export before leaving.'));
+    const snapshot = structuredClone(this.project);
+    const images = new Map(this.images);
+    const clear=this.clearPending;
+    this.failed=false;
+    const next=this.writing.catch(()=>{}).then(()=>save(snapshot,images,undefined,clear));
+    this.writing=next;
+    // Report background errors without converting the promise awaited by project switching to success.
+    void next.then(()=>{
+      if(this.writing===next && clear)this.clearPending=false;
+    },()=>{
+      if(this.writing===next){
+        this.failed=true;
+        this.report('Draft storage unavailable. Export before leaving.');
+      }
+    });
   }
   async finishDraft() {
-    this.flushDraft();
-    await this.writing;
+    // A second attempt to leave can retry after storage has been freed.
+    if(this.failed && this.timer===undefined)this.persist();
+    for(;;){
+      this.flushDraft();
+      const pending=this.writing;
+      await pending;
+      if(pending===this.writing && this.timer===undefined)return;
+    }
   }
   undo(redo = false) {
     const selected = this.selected;
@@ -112,7 +139,12 @@ export class Editor {
         layer.y = height(p) / 2;
         return;
       }
-      p.layers.splice(p.layers.indexOf(layer), 1);
+      const index = p.layers.indexOf(layer);
+      if (index < 0) {
+        this.selected = undefined;
+        return;
+      }
+      p.layers.splice(index, 1);
       if (action === 'remove') this.selected = undefined;
       if (action === 'front') p.layers.push(layer);
       if (action === 'back') p.layers.unshift(layer);
