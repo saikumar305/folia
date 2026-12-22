@@ -60,10 +60,22 @@ export function stickerPicker(panel: HTMLElement, e: Editor, select: (l: Layer) 
     for (const [i, design] of (Object.keys(items) as StickerId[]).entries()) {
       const color = palette[i % palette.length];
       const wide = design === 'Tape' || design === 'Underline';
-      const b = button(design, undefined, () => add({
-        kind: 'sticker', design, color, x: e.center, y,
-        w: wide ? 400 : 265, h: wide ? 140 : 265, angle: 0,
-      }), true);
+      const b = button(
+        design,
+        undefined,
+        () =>
+          add({
+            kind: 'sticker',
+            design,
+            color,
+            x: e.center,
+            y,
+            w: wide ? 400 : 265,
+            h: wide ? 140 : 265,
+            angle: 0,
+          }),
+        true,
+      );
       b.append(preview(design, color));
       group.append(b);
     }

@@ -166,10 +166,18 @@ export function sidebar(e: Editor) {
     const group = grid();
     group.classList.add('typefaces');
     for (const value of ['Heading', 'Subtitle', 'Caption']) {
-      const font = value === 'Heading' ? 'italic Georgia' : value === 'Subtitle' ? 'bold Arial' : 'Arial';
+      const font =
+        value === 'Heading' ? 'italic Georgia' : value === 'Subtitle' ? 'bold Arial' : 'Arial';
       const b = button(value, undefined, () => {
-        const layer = caption(value, e.center, height(e.project) / 2, 800,
-          value === 'Heading' ? 180 : 90, font, '#25242a');
+        const layer = caption(
+          value,
+          e.center,
+          height(e.project) / 2,
+          800,
+          value === 'Heading' ? 180 : 90,
+          font,
+          '#25242a',
+        );
         e.insert(layer);
         select(layer);
       });
@@ -211,7 +219,9 @@ export function sidebar(e: Editor) {
       const item = button(
         layer.kind === 'text'
           ? layer.value
-          : layer.kind === 'sticker' ? layer.design : (e.images.get(layer.source)?.clip ? 'Video ' : 'Photo ') + (i + 1),
+          : layer.kind === 'sticker'
+            ? layer.design
+            : (e.images.get(layer.source)?.clip ? 'Video ' : 'Photo ') + (i + 1),
         layer.kind === 'text' ? 'Type' : undefined,
         () => select(layer),
       );

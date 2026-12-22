@@ -7,14 +7,23 @@ import { parseProject } from '../src/services/project-file.ts';
 
 const frame = photo('a', 120, 120, 240, 240);
 const arrow: Sticker = {
-  kind: 'sticker', design: 'Bend up', color: '#334455', angle: 30, x: 300, y: 200, w: 150, h: 100,
+  kind: 'sticker',
+  design: 'Bend up',
+  color: '#334455',
+  angle: 30,
+  x: 300,
+  y: 200,
+  w: 150,
+  h: 100,
 };
 function read(...layers: unknown[]) {
-  return parseProject(JSON.stringify({
-    format: 'Folia/1',
-    assets: [{ id: 'a', file: 'a.jpg' }],
-    project: { ...blank(), layers },
-  })).project;
+  return parseProject(
+    JSON.stringify({
+      format: 'Folia/1',
+      assets: [{ id: 'a', file: 'a.jpg' }],
+      project: { ...blank(), layers },
+    }),
+  ).project;
 }
 
 test('original frames, shaped media and vector stickers survive import', () => {
