@@ -189,9 +189,18 @@ for (let i = 0; i < 256; i++) {
   for (let bit = 0; bit < 8; bit++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
   crcTable[i] = c >>> 0;
 }
-function crc32(bytes: Uint8Array) {
-  let crc = 0xffffffff;
+const MAX_ZIP_BYTES = 512 * 1024 * 1024;
+const CRC_CHUNK_BYTES = 1024 * 1024;
+
+function crc32Update(crc: number, bytes: Uint8Array) {
   for (let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  return crc;
+}
+export async function crc32Blob(blob: Blob, chunkSize = CRC_CHUNK_BYTES) {
+  let crc = 0xffffffff;
+  for (let pos = 0; pos < blob.size; pos += chunkSize) {
+    crc = crc32Update(crc, new Uint8Array(await blob.slice(pos, pos + chunkSize).arrayBuffer()));
+  }
   return (crc ^ 0xffffffff) >>> 0;
 }
 
@@ -217,14 +226,25 @@ export function draftFilename(title: string) {
 
 async function buildStoredZip(items: { name: string; blob: Blob }[]) {
   const encoder = new TextEncoder();
+  const encoded = items.map((item) => {
+    if (!item.blob.size) throw Error('Cannot package an empty media file.');
+    return { ...item, nameBytes: encoder.encode(item.name) };
+  });
+  // Preflight the exact archive size (headers + payloads + central directory + EOCD)
+  // before slicing or hashing any media blobs.
+  const estimated = encoded.reduce(
+    (sum, item) => sum + 30 + item.nameBytes.length + item.blob.size + 46 + item.nameBytes.length,
+    22,
+  );
+  if (estimated > MAX_ZIP_BYTES) throw Error('Draft ZIP exceeds the 512 MB Folia/1 limit.');
+
   const parts: BlobPart[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
-  for (const item of items) {
-    if (!item.blob.size) throw Error('Cannot package an empty media file.');
-    const nameBytes = encoder.encode(item.name);
-    const crc = crc32(new Uint8Array(await item.blob.arrayBuffer()));
-    const size = item.blob.size;
+  for (const item of encoded) {
+    const { nameBytes, blob } = item;
+    const crc = await crc32Blob(blob);
+    const size = blob.size;
     const local = new Uint8Array(30 + nameBytes.length);
     const lv = new DataView(local.buffer);
     lv.setUint32(0, 0x04034b50, true);
@@ -236,7 +256,7 @@ async function buildStoredZip(items: { name: string; blob: Blob }[]) {
     lv.setUint32(22, size, true);
     lv.setUint16(26, nameBytes.length, true);
     local.set(nameBytes, 30);
-    parts.push(local, item.blob);
+    parts.push(local, blob);
 
     const cd = new Uint8Array(46 + nameBytes.length);
     const cv = new DataView(cd.buffer);
@@ -263,13 +283,11 @@ async function buildStoredZip(items: { name: string; blob: Blob }[]) {
   const end = new Uint8Array(22);
   const ev = new DataView(end.buffer);
   ev.setUint32(0, 0x06054b50, true);
-  ev.setUint16(8, items.length, true);
-  ev.setUint16(10, items.length, true);
+  ev.setUint16(8, encoded.length, true);
+  ev.setUint16(10, encoded.length, true);
   ev.setUint32(12, cdSize, true);
   ev.setUint32(16, cdStart, true);
   parts.push(end);
-  const total = cdStart + cdSize + end.length;
-  if (total > 512 * 1024 * 1024) throw Error('Draft ZIP exceeds the 512 MB Folia/1 limit.');
   return new Blob(parts, { type: 'application/zip' });
 }
 
@@ -291,7 +309,7 @@ export async function exportProjectZip(project: Project, images: Images) {
     }
   }
   for (const id of images.keys()) {
-    if (id.startsWith('sample') || usedIds.has(id) || orderedIds.length >= 64) continue;
+    if (id.startsWith('sample') || usedIds.has(id)) continue;
     usedIds.add(id);
     orderedIds.push(id);
   }

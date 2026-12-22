@@ -4,6 +4,7 @@ import JSZip from 'jszip';
 import { blank, photo, caption } from '../src/core/model.ts';
 import type { Images, Poster } from '../src/services/images.ts';
 import {
+  crc32Blob,
   draftFilename,
   entries,
   exportProjectZip,
@@ -72,4 +73,43 @@ test('exportProjectZip rejects drafts referencing missing media and sanitizes fi
   await assert.rejects(exportProjectZip(p, new Map()), /could not load/i);
   assert.equal(draftFilename('  ...  '), 'folia.folia.zip');
   assert.equal(draftFilename('Summer 2026!'), 'Summer-2026.folia.zip');
+});
+
+test('exportProjectZip rejects 65 assets instead of silently dropping an unused tray item', async () => {
+  const p = blank();
+  const images: Images = new Map<string, Poster>();
+  for (let i = 0; i < 64; i++) {
+    const id = 'img-' + i;
+    p.layers.push(photo(id, 100, 100, 100, 100));
+    images.set(id, { src: pngUrl } as Poster);
+  }
+  images.set('unused-65', { src: pngUrl } as Poster);
+  await assert.rejects(exportProjectZip(p, images), /up to 64 media files/i);
+});
+
+test('crc32Blob matches across bounded chunks and size preflight rejects before reading oversized clips', async () => {
+  const payload = new Blob(['abcdefghijklmnopqrstuvwxyz0123456789']);
+  assert.equal(await crc32Blob(payload, 5), await crc32Blob(payload, 1024));
+  // Standard IEEE CRC-32 check vector for "123456789".
+  assert.equal(await crc32Blob(new Blob(['123456789']), 4), 0xcbf43926);
+
+  let readAttempted = false;
+  const oversized = {
+    size: 512 * 1024 * 1024 + 1,
+    slice() {
+      readAttempted = true;
+      throw Error('should not slice oversized clip');
+    },
+    arrayBuffer() {
+      readAttempted = true;
+      throw Error('should not buffer oversized clip');
+    },
+  } as unknown as Blob;
+  const p = blank();
+  p.layers = [photo('huge', 100, 100, 100, 100)];
+  const images: Images = new Map<string, Poster>([
+    ['huge', { src: pngUrl, clip: { file: oversized, duration: 10 } } as Poster],
+  ]);
+  await assert.rejects(exportProjectZip(p, images), /512 MB/i);
+  assert.equal(readAttempted, false);
 });
