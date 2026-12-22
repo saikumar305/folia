@@ -135,9 +135,13 @@ async function start() {
     samples(),
     Promise.allSettled(localFonts.map((font) => document.fonts.load(fontSpec(font, 32)))),
   ]);
-  const draft = await restore(images).catch(() =>
+  let missing = 0;
+  const draft = await restore(images, (count) => (missing = count)).catch(() =>
     toast('Draft unavailable. Export before leaving.'),
   );
-  controls(new Editor(draft ?? example(), images));
+  const editor = new Editor(draft ?? example(), images);
+  editor.missingMedia = missing;
+  controls(editor);
+  if (missing) toast('Some media could not load. Originals kept. Reload to retry.');
 }
 start().catch(() => toast('Could not load the editor. Please refresh.'));

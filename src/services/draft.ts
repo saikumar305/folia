@@ -52,7 +52,7 @@ function open() {
     req.onblocked = () => reject(Error('Draft storage is blocked by another tab.'));
   });
 }
-export async function restore(images: Images) {
+export async function restore(images: Images, onMissing?: (count: number) => void) {
   const db = await open();
   let loaded: { project: Project; photos: [string, string, Clip?][] } | undefined;
   try {
@@ -103,9 +103,11 @@ export async function restore(images: Images) {
   for (const item of decoded) {
     if (item.status === 'fulfilled') images.set(item.value[0], item.value[1]);
   }
+  const missing = decoded.filter((item) => item.status === 'rejected').length;
+  if (missing) onMissing?.(missing);
   return loaded.project;
 }
-export async function save(project: Project, images: Images, newKey?: string) {
+export async function save(project: Project, images: Images, newKey?: string, clearMedia = false) {
   const db = await open();
   const key = newKey ?? activeKey;
   const prefix = key + '\0';
@@ -118,13 +120,19 @@ export async function save(project: Project, images: Images, newKey?: string) {
       const tx = db.transaction(['drafts', 'media'], 'readwrite');
       const drafts = tx.objectStore('drafts');
       const media = tx.objectStore('media');
+      // Missing posters are not deletions. Only an explicit clear may remove raw media.
+      if (clearMedia) media.delete(mediaRange(key));
+      const previous = !newKey && !clearMedia ? drafts.get(key) : undefined;
       const keysReq = media.getAllKeys(mediaRange(key));
       keysReq.onsuccess = () => {
         const existing = new Set(
           keysReq.result.filter((entry): entry is string => typeof entry === 'string'),
         );
-        for (const existingKey of existing) {
-          if (!current.has(existingKey)) media.delete(existingKey);
+        // The first v2 write must migrate even undecodable v1 posters and their video blobs.
+        const legacy = previous?.result as Draft | undefined;
+        for (const [id, src, clip] of legacy?.photos ?? []) {
+          const mediaKey = prefix + id;
+          if (!current.has(mediaKey)) current.set(mediaKey, { src, clip });
         }
         for (const [mediaKey, record] of current) {
           if (!existing.has(mediaKey)) media.put(record, mediaKey);

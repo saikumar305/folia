@@ -116,7 +116,7 @@ export function sidebar(e: Editor) {
     });
     start.className = 'outline';
     panel.append(start);
-    if (own.length || e.project.music)
+    if (own.length || e.project.music || e.missingMedia)
       panel.append(
         button('Clear local project', 'Trash2', () => {
           if (!confirm('Clear the media and edits in this project only?')) return;
@@ -124,7 +124,7 @@ export function sidebar(e: Editor) {
           e.project = blank();
           e.history = new History();
           e.selected = undefined;
-          e.persist();
+          e.clearDraftMedia();
           e.refresh();
         }),
       );
