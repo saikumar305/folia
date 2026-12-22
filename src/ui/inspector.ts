@@ -1,3 +1,4 @@
+import { effectPicker } from './text-effects.ts';
 import { fonts as typefaces, fontSpec, boxes, isBox, type Typeface } from '../core/typography.ts';
 import { shapeControls } from './art-controls.ts';
 import { paperControls } from './paper-controls.ts';
@@ -77,6 +78,11 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
       field('Typeface', fonts),
       color(e, l.color, (v) => (l.color = v), l.box ? 'Text color' : 'Color'),
     );
+    slider('Wave height', l.wave ?? 0, 0, 100, (v) => (l.wave = v));
+    if (l.wave) slider('Waves', l.cycles ?? 1, 1, 4, (v) => (l.cycles = v));
+    effectPicker(panel, e, l);
+    if (l.effect && l.effect !== 'Plain')
+      panel.append(color(e, l.accent ?? '#ffffff', (v) => (l.accent = v), 'Effect color'));
     const box = l.box;
     if (box) {
       const styles = document.createElement('select');

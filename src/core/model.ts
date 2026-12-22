@@ -1,3 +1,4 @@
+import type { TextStyle } from './text-effects.ts';
 import type { Typeface, BoxStyle } from './typography.ts';
 import type { Shape, StickerId } from './art.ts';
 import type { Tear } from './paper.ts';
@@ -21,13 +22,14 @@ export type Photo = Frame & {
   shape?: Shape;
   tear?: Tear;
 };
-export type Caption = Frame & {
-  kind: 'text';
-  value: string;
-  color: string;
-  font: Typeface;
-  box?: { style: BoxStyle; fill: string };
-};
+export type Caption = Frame &
+  TextStyle & {
+    kind: 'text';
+    value: string;
+    color: string;
+    font: Typeface;
+    box?: { style: BoxStyle; fill: string };
+  };
 export type Sticker = Frame & { kind: 'sticker'; design: StickerId; color: string };
 export type Layer = Photo | Caption | Sticker;
 export type Project = {

@@ -1,3 +1,4 @@
+import { effects } from '../core/text-effects.ts';
 import { fonts, isBox } from '../core/typography.ts';
 import { isShape, isSticker } from '../core/art.ts';
 import { edges } from '../core/paper.ts';
@@ -108,6 +109,15 @@ export function parseProject(raw: string) {
           /^#[0-9a-f]{6}$/i.test(l.color),
       );
       check(fonts.includes(l.font));
+      check(l.effect === undefined || effects.includes(l.effect));
+      check(
+        l.accent === undefined ||
+          (typeof l.accent === 'string' && /^#[0-9a-f]{6}$/i.test(l.accent)),
+      );
+      check(l.wave === undefined || (Number.isInteger(l.wave) && l.wave >= 0 && l.wave <= 100));
+      check(
+        l.cycles === undefined || (Number.isInteger(l.cycles) && l.cycles >= 1 && l.cycles <= 4),
+      );
       if (l.box !== undefined)
         check(
           l.box &&

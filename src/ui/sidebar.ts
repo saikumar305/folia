@@ -1,3 +1,4 @@
+import { wavePreset } from './text-effects.ts';
 import { messages } from './messages.ts';
 import { stickerPicker } from './art-controls.ts';
 import { projectButtons } from './projects.ts';
@@ -164,6 +165,7 @@ export function sidebar(e: Editor) {
     );
   }
   function text() {
+    wavePreset(panel, e, select);
     messages(panel, e, select);
     const group = grid();
     group.classList.add('typefaces');

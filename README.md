@@ -1,4 +1,8 @@
-# Folia Studio 1.5
+# Folia Studio 1.6
+
+## Wavy text and effects
+
+Choose **Text → Wavy text** and type over the sample. For an existing caption or bubble, open **Edit** and raise **Wave height** to reveal **Waves**. Short words use fewer waves to keep letters readable. Pick an effect and its color independently. Choose **Plain** and set wave height to zero to reset both.
 
 ## Lettering and doodles
 

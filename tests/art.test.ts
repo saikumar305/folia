@@ -81,3 +81,33 @@ test('wrapping respects blank lines, long words and emoji', () => {
     ['🌱', '🌱'],
   );
 });
+
+test('wave settings and effects round trip on bubble text', () => {
+  const layer = {
+    ...caption('A lovely day', 10, 10, 300, 120),
+    box: { style: 'Cloud', fill: '#ffffff' },
+    wave: 65,
+    cycles: 2,
+    accent: '#223344',
+    effect: 'Outline',
+  };
+  assert.deepEqual(read(layer).layers, [layer]);
+  for (const invalid of [
+    { wave: 101 },
+    { wave: -1 },
+    { cycles: 1.5 },
+    { cycles: 0 },
+    { effect: 'Unknown' },
+    { accent: 'red' },
+  ])
+    assert.throws(() => read({ ...layer, ...invalid }));
+});
+test('wave preserves graphemes and keeps single letters centered', async () => {
+  const { waveLayout } = await import('../src/core/text-effects.ts');
+  const layout = waveLayout('A🌿e\u0301', 1, () => 12);
+  assert.equal(layout.glyphs.length, 3);
+  assert.equal(layout.width, 36);
+  assert.ok(layout.glyphs[0].y < 0 && layout.glyphs[2].y > 0);
+  assert.equal(waveLayout('X', 3, () => 10).glyphs[0].y, 0);
+  assert.deepEqual(waveLayout('', 2, () => 0).glyphs, []);
+});
