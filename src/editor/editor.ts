@@ -47,8 +47,13 @@ export class Editor {
     if (this.timer === undefined) return;
     clearTimeout(this.timer);
     this.timer = undefined;
-    this.writing = save(this.project, this.images);
-    this.writing.catch(() => this.report('Draft storage unavailable. Export before leaving.'));
+    const snapshot = structuredClone(this.project);
+    const images = new Map(this.images);
+    const next = this.writing
+      .catch(() => {})
+      .then(() => save(snapshot, images))
+      .catch(() => this.report('Draft storage unavailable. Export before leaving.'));
+    this.writing = next;
   }
   async finishDraft() {
     this.flushDraft();
@@ -112,7 +117,12 @@ export class Editor {
         layer.y = height(p) / 2;
         return;
       }
-      p.layers.splice(p.layers.indexOf(layer), 1);
+      const index = p.layers.indexOf(layer);
+      if (index < 0) {
+        this.selected = undefined;
+        return;
+      }
+      p.layers.splice(index, 1);
       if (action === 'remove') this.selected = undefined;
       if (action === 'front') p.layers.push(layer);
       if (action === 'back') p.layers.unshift(layer);

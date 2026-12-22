@@ -229,7 +229,10 @@ export function sidebar(e: Editor) {
         layer.kind === 'text' ? 'Type' : undefined,
         () => select(layer),
       );
-      if (layer.kind === 'photo') item.prepend(e.images.get(layer.source)!.cloneNode());
+      if (layer.kind === 'photo') {
+        const poster = e.images.get(layer.source);
+        if (poster) item.prepend(poster.cloneNode());
+      }
       panel.prepend(item);
     }
   }

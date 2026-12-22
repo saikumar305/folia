@@ -56,6 +56,7 @@ export async function movie(
   scene: Timeline,
   progress: (fraction: number) => void,
   signal: AbortSignal,
+  musicCache?: Map<Blob, Promise<AudioBuffer>>,
 ) {
   const { width, h, bitrate } = await chooseSize(p);
   const tile = canvas(width, h);
@@ -67,7 +68,7 @@ export async function movie(
   const source = new CanvasSource(tile, { codec: 'avc', bitrate, keyFrameInterval: 2 });
   output.addVideoTrack(source, { frameRate: FPS });
   try {
-    const pcm = await soundtrack(p, scene, inputs, signal).catch((error) => {
+    const pcm = await soundtrack(p, scene, inputs, signal, musicCache).catch((error) => {
       if (signal.aborted) throw error;
       throw Error('Audio could not be decoded. Try muting the clip or removing music.');
     });
