@@ -112,8 +112,9 @@ function controls(e: Editor) {
       event.preventDefault();
       e.undo(event.shiftKey);
     } else if (key === 'Escape') panel.show();
-    else if (key === 'Delete' || key === 'Backspace') e.layerAction('remove');
-    else if (e.selected && key.startsWith('Arrow')) {
+    else if ((key === 'Delete' || key === 'Backspace') && !e.selected?.locked)
+      e.layerAction('remove');
+    else if (e.selected && !e.selected.locked && key.startsWith('Arrow')) {
       event.preventDefault();
       const l = e.selected,
         d = event.shiftKey ? 10 : 1;

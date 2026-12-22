@@ -220,6 +220,8 @@ export function sidebar(e: Editor) {
   function layers() {
     if (!e.project.layers.length) note('Add media or text to create a layer.');
     for (const [i, layer] of e.project.layers.entries()) {
+      const row = document.createElement('div');
+      row.className = 'layer-row' + (layer.hidden ? ' is-hidden' : '');
       const item = button(
         layer.kind === 'text'
           ? layer.value
@@ -233,7 +235,30 @@ export function sidebar(e: Editor) {
         const poster = e.images.get(layer.source);
         if (poster) item.prepend(poster.cloneNode());
       }
-      panel.prepend(item);
+      const toggleHide = button(
+        layer.hidden ? 'Show layer' : 'Hide layer',
+        layer.hidden ? 'EyeOff' : 'Eye',
+        () =>
+          e.change(() => {
+            if (layer.hidden) delete layer.hidden;
+            else layer.hidden = true;
+          }),
+        true,
+      );
+      toggleHide.setAttribute('aria-pressed', String(Boolean(layer.hidden)));
+      const toggleLock = button(
+        layer.locked ? 'Unlock layer' : 'Lock layer',
+        layer.locked ? 'Lock' : 'Unlock',
+        () =>
+          e.change(() => {
+            if (layer.locked) delete layer.locked;
+            else layer.locked = true;
+          }),
+        true,
+      );
+      toggleLock.setAttribute('aria-pressed', String(Boolean(layer.locked)));
+      row.append(item, toggleHide, toggleLock);
+      panel.prepend(row);
     }
   }
   let previousTab: Tab | undefined;

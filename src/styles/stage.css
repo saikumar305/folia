@@ -121,6 +121,10 @@ footer {
   outline: 1px solid white;
   pointer-events: none;
 }
+#selection.locked {
+  border-style: dashed;
+  border-color: #6b7280;
+}
 #resize {
   position: absolute;
   right: -13px;

@@ -134,16 +134,68 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
     slider('Focus Y', l.focusY * 100, 0, 100, (v) => (l.focusY = v / 100));
     slider('Border', l.border, 0, 90, (v) => (l.border = v));
   }
-  slider('Width', l.w, 30, Math.max(l.w, WIDTH * e.project.count), (v) => (l.w = v));
-  slider('Height', l.h, 20, Math.max(l.h, height(e.project) * 2), (v) => (l.h = v));
-  slider('Angle', l.angle, -180, 180, (v) => (l.angle = v));
-  slider('X', l.x, 0, e.project.count * WIDTH, (v) => (l.x = v));
-  slider('Y', l.y, 0, height(e.project), (v) => (l.y = v));
-  panel.append(
-    button('Center on slide', 'AlignCenter', () => e.layerAction('center')),
-    button('Bring to front', 'BringToFront', () => e.layerAction('front')),
-    button('Send to back', 'SendToBack', () => e.layerAction('back')),
-    button('Duplicate layer', 'Copy', () => e.layerAction('duplicate')),
-    button('Delete layer', 'Trash2', () => e.layerAction('remove')),
+  slider('Opacity %', Math.round((l.opacity ?? 1) * 100), 0, 100, (v) => {
+    if (v >= 100) delete l.opacity;
+    else l.opacity = v / 100;
+  });
+  const toggles = document.createElement('div');
+  toggles.className = 'layer-toggles';
+  const flipH = button('Flip H', 'FlipHorizontal2', () =>
+    e.change(() => {
+      if (l.flipX) delete l.flipX;
+      else l.flipX = true;
+    }),
   );
+  flipH.setAttribute('aria-pressed', String(Boolean(l.flipX)));
+  flipH.disabled = Boolean(l.locked);
+  const flipV = button('Flip V', 'FlipVertical2', () =>
+    e.change(() => {
+      if (l.flipY) delete l.flipY;
+      else l.flipY = true;
+    }),
+  );
+  flipV.setAttribute('aria-pressed', String(Boolean(l.flipY)));
+  flipV.disabled = Boolean(l.locked);
+  const lock = button(l.locked ? 'Unlock' : 'Lock', l.locked ? 'Unlock' : 'Lock', () =>
+    e.change(() => {
+      if (l.locked) delete l.locked;
+      else l.locked = true;
+    }),
+  );
+  lock.setAttribute('aria-pressed', String(Boolean(l.locked)));
+  const hide = button(l.hidden ? 'Show' : 'Hide', l.hidden ? 'Eye' : 'EyeOff', () =>
+    e.change(() => {
+      if (l.hidden) delete l.hidden;
+      else l.hidden = true;
+    }),
+  );
+  hide.setAttribute('aria-pressed', String(Boolean(l.hidden)));
+  toggles.append(flipH, flipV, lock, hide);
+  panel.append(toggles);
+
+  const locked = Boolean(l.locked);
+  const appendSlider = (
+    name: string,
+    value: number,
+    min: number,
+    max: number,
+    set: (v: number) => void,
+  ) => {
+    slider(name, value, min, max, set);
+    const input = panel.lastElementChild?.querySelector('input');
+    if (input && locked) input.disabled = true;
+  };
+  appendSlider('Width', l.w, 30, Math.max(l.w, WIDTH * e.project.count), (v) => (l.w = v));
+  appendSlider('Height', l.h, 20, Math.max(l.h, height(e.project) * 2), (v) => (l.h = v));
+  appendSlider('Angle', l.angle, -180, 180, (v) => (l.angle = v));
+  appendSlider('X', l.x, 0, e.project.count * WIDTH, (v) => (l.x = v));
+  appendSlider('Y', l.y, 0, height(e.project), (v) => (l.y = v));
+
+  const center = button('Center on slide', 'AlignCenter', () => e.layerAction('center'));
+  const front = button('Bring to front', 'BringToFront', () => e.layerAction('front'));
+  const back = button('Send to back', 'SendToBack', () => e.layerAction('back'));
+  const duplicate = button('Duplicate layer', 'Copy', () => e.layerAction('duplicate'));
+  const remove = button('Delete layer', 'Trash2', () => e.layerAction('remove'));
+  for (const b of [center, front, back, remove]) b.disabled = locked;
+  panel.append(center, front, back, duplicate, remove);
 }

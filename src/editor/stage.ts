@@ -23,8 +23,10 @@ export function stage(editor: Editor) {
     const p = editor.project;
     render(canvas, p, editor.images);
     const l = editor.selected;
-    box.hidden = !l || editor.pan;
+    box.hidden = !l || editor.pan || Boolean(l.hidden);
     if (l) {
+      box.classList.toggle('locked', Boolean(l.locked));
+      get('resize').hidden = Boolean(l.locked);
       const s = editor.scale;
       Object.assign(box.style, {
         left: l.x * s + 'px',
@@ -118,10 +120,12 @@ export function stage(editor: Editor) {
       x: (e.clientX - rect.left) / editor.scale,
       y: (e.clientY - rect.top) / editor.scale,
     };
-    const handle = e.target === get('resize');
+    const handle = e.target === get('resize') && !editor.selected?.locked;
     const layer = handle
       ? editor.selected
-      : [...editor.project.layers].reverse().find((l) => hitLayer(l, start));
+      : [...editor.project.layers]
+          .reverse()
+          .find((l) => !l.hidden && !l.locked && hitLayer(l, start));
     // On touch screens a swipe scrolls until the user explicitly selects a layer.
     const touchPan = e.pointerType === 'touch' && !handle && editor.selected !== layer;
     const pan = editor.pan || !layer || touchPan;

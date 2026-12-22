@@ -87,6 +87,18 @@ export function parseProject(raw: string) {
         (l.w as number) > 0 &&
         (l.h as number) > 0,
     );
+    check(
+      l.opacity === undefined ||
+        (typeof l.opacity === 'number' &&
+          Number.isFinite(l.opacity) &&
+          l.opacity >= 0 &&
+          l.opacity <= 1),
+    );
+    check(
+      [l.flipX, l.flipY, l.locked, l.hidden].every(
+        (flag) => flag === undefined || typeof flag === 'boolean',
+      ),
+    );
     if (l.kind === 'photo') {
       check(l.shape === undefined || (isShape(l.shape) && l.tear === undefined));
       if (l.tear !== undefined)

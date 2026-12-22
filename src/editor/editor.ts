@@ -122,6 +122,7 @@ export class Editor {
     });
   }
   move(layer: Layer, x: number, y: number, snap = this.snap) {
+    if (layer.locked) return;
     this.guides = align(this.project, layer, { x, y }, snap ? 6 / this.scale : 0);
   }
   layerAction(action: 'remove' | 'duplicate' | 'front' | 'back' | 'center') {
@@ -129,13 +130,16 @@ export class Editor {
     if (!layer) return;
     const p = this.project;
     if (action === 'duplicate') {
+      const copy = structuredClone(layer);
+      delete copy.locked;
       this.insert({
-        ...structuredClone(layer),
+        ...copy,
         x: clamp(layer.x + 45, 0, p.count * WIDTH),
         y: clamp(layer.y + 45, 0, height(p)),
       });
       return;
     }
+    if (layer.locked) return;
     this.change(() => {
       if (action === 'center') {
         layer.x = (Math.min(p.count - 1, Math.floor(layer.x / WIDTH)) + 0.5) * WIDTH;

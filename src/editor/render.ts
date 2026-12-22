@@ -1,7 +1,7 @@
 import { drawText } from './lettering.ts';
 import { fitArt } from './art.ts';
 import { clipPaper } from './paper.ts';
-import { height, WIDTH, type Project, type Photo } from '../core/model.ts';
+import { clamp, height, WIDTH, type Project, type Photo } from '../core/model.ts';
 import { crop } from '../core/geometry.ts';
 import type { Images } from '../services/images.ts';
 
@@ -57,9 +57,12 @@ export function render(
   ctx.translate(-(slide ?? 0) * WIDTH, 0);
   ctx.imageSmoothingQuality = 'high';
   for (const layer of p.layers) {
+    if (layer.hidden) continue;
     ctx.save();
+    ctx.globalAlpha = clamp(layer.opacity ?? 1, 0, 1);
     ctx.translate(layer.x, layer.y);
     ctx.rotate((layer.angle * Math.PI) / 180);
+    if (layer.flipX || layer.flipY) ctx.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1);
     if (layer.kind === 'photo') {
       const image = frames?.get(layer) ?? images.get(layer.source);
       if (image) drawPhoto(ctx, layer, image);
