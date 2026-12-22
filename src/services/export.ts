@@ -19,13 +19,14 @@ export async function slides(
 ) {
   const files: File[] = [];
   const tile = canvas(WIDTH, height(p));
+  const musicCache = new Map<Blob, Promise<AudioBuffer>>();
   for (let i = 0; i < p.count; i++) {
     signal.throwIfAborted();
     const scene = timeline(p, images, i);
     if (scene.duration) {
       progress(i + 1, 0);
       const { movie } = await import('./movie.ts');
-      const data = await movie(p, images, i, scene, (f) => progress(i + 1, f), signal);
+      const data = await movie(p, images, i, scene, (f) => progress(i + 1, f), signal, musicCache);
       files.push(new File([data], filename(p.title, i, 'mp4'), { type: data.type }));
       continue;
     }
