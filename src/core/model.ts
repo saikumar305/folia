@@ -19,6 +19,8 @@ export type Photo = Frame & {
   focusX: number;
   focusY: number;
   border: number;
+  borderColor?: string;
+  shadow?: number;
   shape?: Shape;
   tear?: Tear;
 };
@@ -42,6 +44,15 @@ export type Project = {
 };
 export const height = (p: Project) => formats[p.ratio];
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
+export function shadowMetrics(shadow: number | undefined, scale: number) {
+  const level = clamp(shadow ?? 0, 0, 100) / 100;
+  if (!level) return null;
+  return {
+    blur: level * 48 * scale,
+    offsetY: level * 18 * scale,
+    color: `rgba(20, 18, 30, ${(0.12 + level * 0.28).toFixed(3)})`,
+  };
+}
 export function blank(): Project {
   return { title: 'Untitled carousel', count: 3, ratio: '4:5', background: '#ffffff', layers: [] };
 }

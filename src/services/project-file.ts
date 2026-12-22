@@ -117,6 +117,17 @@ export function parseProject(raw: string) {
           l.border <= 90,
       );
       check(
+        l.borderColor === undefined ||
+          (typeof l.borderColor === 'string' && /^#[0-9a-f]{6}$/i.test(l.borderColor)),
+      );
+      check(
+        l.shadow === undefined ||
+          (typeof l.shadow === 'number' &&
+            Number.isInteger(l.shadow) &&
+            l.shadow >= 0 &&
+            l.shadow <= 100),
+      );
+      check(
         [l.start, l.end].every(
           (t) => t === undefined || (typeof t === 'number' && Number.isFinite(t) && t >= 0),
         ),

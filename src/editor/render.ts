@@ -1,7 +1,7 @@
 import { drawText } from './lettering.ts';
 import { fitArt } from './art.ts';
 import { clipPaper } from './paper.ts';
-import { height, WIDTH, type Project, type Photo } from '../core/model.ts';
+import { height, shadowMetrics, WIDTH, type Project, type Photo } from '../core/model.ts';
 import { crop } from '../core/geometry.ts';
 import type { Images } from '../services/images.ts';
 
@@ -9,16 +9,29 @@ type Source = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | Offscree
 export type Frames = Map<Photo, Source>;
 function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: Source) {
   const border = Math.min(l.border, Math.min(l.w, l.h) / 4);
+  const borderColor = l.borderColor ?? '#ffffff';
+  const matrix = ctx.getTransform();
+  const shadow = shadowMetrics(l.shadow, Math.hypot(matrix.c, matrix.d));
+  const paintFrame = (draw: () => void) => {
+    if (shadow) {
+      ctx.save();
+      ctx.shadowBlur = shadow.blur;
+      ctx.shadowOffsetY = shadow.offsetY;
+      ctx.shadowColor = shadow.color;
+      draw();
+      ctx.restore();
+    } else draw();
+  };
   if (l.shape) {
-    if (border) {
-      ctx.fillStyle = 'white';
-      fitArt(ctx, l.shape, l.w, l.h);
+    if (border || shadow) {
+      ctx.fillStyle = border ? borderColor : '#ffffff';
+      paintFrame(() => fitArt(ctx, l.shape!, l.w, l.h));
     }
     fitArt(ctx, l.shape, l.w - 2 * border, l.h - 2 * border, true);
-  } else if (l.tear) clipPaper(ctx, l, l.tear, border);
-  else if (border) {
-    ctx.fillStyle = 'white';
-    ctx.fillRect(-l.w / 2, -l.h / 2, l.w, l.h);
+  } else if (l.tear) clipPaper(ctx, l, l.tear, border, shadow);
+  else if (border || shadow) {
+    ctx.fillStyle = border ? borderColor : '#ffffff';
+    paintFrame(() => ctx.fillRect(-l.w / 2, -l.h / 2, l.w, l.h));
   }
   const w = l.w - 2 * border,
     h = l.h - 2 * border;

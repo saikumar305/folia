@@ -133,6 +133,14 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
     slider('Focus X', l.focusX * 100, 0, 100, (v) => (l.focusX = v / 100));
     slider('Focus Y', l.focusY * 100, 0, 100, (v) => (l.focusY = v / 100));
     slider('Border', l.border, 0, 90, (v) => (l.border = v));
+    if (l.border > 0 && !l.tear)
+      panel.append(
+        color(e, l.borderColor ?? '#ffffff', (v) => (l.borderColor = v), 'Border color'),
+      );
+    slider('Shadow', l.shadow ?? 0, 0, 100, (v) => {
+      if (v <= 0) delete l.shadow;
+      else l.shadow = v;
+    });
   }
   slider('Width', l.w, 30, Math.max(l.w, WIDTH * e.project.count), (v) => (l.w = v));
   slider('Height', l.h, 20, Math.max(l.h, height(e.project) * 2), (v) => (l.h = v));
