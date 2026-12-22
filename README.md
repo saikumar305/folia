@@ -1,4 +1,4 @@
-# Folia Studio 1.3
+# Folia Studio 1.4
 
 Arrange photos and clips across Instagram carousel slides. All rendering, audio mixing and draft storage run locally.
 

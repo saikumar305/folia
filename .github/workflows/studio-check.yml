@@ -3,7 +3,7 @@ on:
   push:
     branches: [studio-shapes-check]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,5 +13,55 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: npm run format
       - run: npm test
       - run: npm run build -- --base=./
+      - name: Stage formatted source and relative production assets on check branch
+        run: |
+          touch dist/.nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src tests README.md index.html
+          git add -f dist
+          git commit -m "Stage checked Folia Studio build" || exit 1
+          git push origin HEAD:studio-shapes-check
+      - name: Exercise mobile and desktop controls in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/check" --ignore-scripts playwright-core@1.55.0
+          python3 -m http.server 4190 --bind 127.0.0.1 -d dist &
+          cd "$RUNNER_TEMP/check"
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright-core';
+          import assert from 'node:assert/strict';
+          const browser = await chromium.launch({channel:'chrome'});
+          for (const width of [390, 1366]) {
+            const page = await browser.newPage({viewport:{width,height:844},hasTouch:width<500});
+            page.setDefaultTimeout(5000);
+            const errors = [];
+            page.on('pageerror', e=>errors.push(e.message));
+            await page.goto('http://127.0.0.1:4190/');
+            const click = (name)=>page.getByRole('button',{name,exact:true}).click();
+            await click('Layers');
+            await click('Photo 1');
+            const pixels = ()=>page.locator('#canvas').evaluate(c=>c.toDataURL());
+            const before = await pixels();
+            await click('Shape · Heart');
+            assert.notEqual(await pixels(),before);
+            await click('Shape · Original');
+            assert.equal(await pixels(),before);
+            await click('Shape · Arch');
+            await click('Stickers');
+            assert.equal(await page.locator('.stickers button').count(),38);
+            const base = await pixels();
+            await click('Bend up');
+            assert.notEqual(await pixels(),base);
+            await page.waitForTimeout(700);
+            await page.reload();
+            await click('Layers');
+            await click('Bend up');
+            assert.deepEqual(errors,[]);
+            console.log('Validated width',width);
+            await page.close();
+          }
+          await browser.close();
+          JS
