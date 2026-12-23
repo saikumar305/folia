@@ -1,3 +1,4 @@
+import { categories } from '../src/core/template-parts.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, formats, photo, type Ratio } from '../src/core/model.ts';
@@ -33,4 +34,17 @@ test('repeated clips retain trims without doubling audio or mutating the source'
   frames[0].start = 3;
   assert.ok(p.layers[0].kind === 'photo');
   assert.equal(p.layers[0].start, 1);
+});
+test('gallery offers distinct designs in every category with consecutive tray slots', () => {
+  assert.equal(new Set(templates.map((t) => t.name)).size, templates.length);
+  for (const category of categories)
+    assert.ok(templates.filter((t) => t.category === category).length >= 4);
+  for (const t of templates) {
+    const frames = t.layers.filter((l) => l.kind === 'photo');
+    assert.deepEqual(
+      frames.map((f) => f.source),
+      frames.map((_, i) => String(i)),
+    );
+    assert.ok(frames.length <= 6);
+  }
 });

@@ -9,8 +9,8 @@ import { imports } from './imports.ts';
 import { History } from '../core/history.ts';
 import { sampleKeys } from '../services/images.ts';
 import { blank, caption, height, example, type Layer } from '../core/model.ts';
-import { compose, templates } from '../core/templates.ts';
-import { render } from '../editor/render.ts';
+import { templates } from '../core/templates.ts';
+import { openTemplates } from './dialogs.ts';
 import { layouts, postcards } from '../core/layouts.ts';
 import type { Editor } from '../editor/editor.ts';
 
@@ -146,36 +146,17 @@ export function sidebar(e: Editor) {
   }
   function presets() {
     const ids = userIds().length ? userIds() : sampleKeys;
-    note('Apply a layout to your media tray. This replaces the current canvas. Undo restores it.');
-    const clips = new Set(ids.filter((id) => e.images.get(id)?.clip));
-    const heading = document.createElement('h3');
-    heading.textContent = 'Templates · 3 slides';
-    panel.append(heading);
-    for (const design of templates) {
-      const preview = compose(e.project, design, ids, clips);
-      const count = preview.layers.filter((l) => l.kind === 'photo').length;
-      const item = button(design.name, undefined, () => {
-        e.change(() => {
-          e.project = preview;
-          e.selected = undefined;
-          e.pan = false;
-          e.zoom = 1;
-        });
+    const browse = button('Template gallery · ' + templates.length, 'Images', () =>
+      openTemplates(e, ids, () => {
         if (mobile.matches) show();
         get('viewport').scrollLeft = 0;
-      });
-      item.className = 'template';
-      const canvas = document.createElement('canvas');
-      canvas.width = 648;
-      canvas.height = height(preview) / 5;
-      render(canvas, preview, e.images);
-      const slots = document.createElement('small');
-      slots.textContent = count + ' frames';
-      item.prepend(canvas);
-      item.append(slots);
-      panel.append(item);
-    }
-    note('Templates repeat items if needed. Tap a frame and use Edit → Replace media to swap it.');
+      }),
+    );
+    browse.className = 'primary add';
+    panel.append(browse);
+    note(
+      'Choose a template or a classic layout for your media. Undo restores the previous canvas.',
+    );
     const basic = document.createElement('h3');
     basic.textContent = 'Classic layouts';
     panel.append(basic);

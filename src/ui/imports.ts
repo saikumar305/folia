@@ -28,13 +28,12 @@ export function imports(e: Editor, onFinish: () => void) {
       }
     }
     if (!keys.length) return;
+    const snapshot = JSON.stringify(e.project.layers);
     const demo =
       !target &&
       e.project.layers.some((l) => l.kind === 'photo' && sampleKeys.includes(l.source)) &&
       templates.find(
-        (t) =>
-          JSON.stringify(compose(e.project, t, sampleKeys, new Set()).layers) ===
-          JSON.stringify(e.project.layers),
+        (t) => JSON.stringify(compose(e.project, t, sampleKeys, new Set()).layers) === snapshot,
       );
     if (demo) {
       e.change(() => {

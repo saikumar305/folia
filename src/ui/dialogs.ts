@@ -1,3 +1,5 @@
+import type { Editor } from '../editor/editor.ts';
+import { gallery } from './template-gallery.ts';
 import { playback } from './playback.ts';
 import { galleryActions } from './android.ts';
 import { height, WIDTH, type Project } from '../core/model.ts';
@@ -23,6 +25,24 @@ function open(title: string) {
   get('dialog-title').textContent = title;
   content.replaceChildren();
   modal.showModal();
+}
+export function openTemplates(e: Editor, ids: string[], finish: () => void) {
+  modal.classList.add('templates');
+  open('Template gallery');
+  const dispose = gallery(content, e, ids, (project) => {
+    modal.close();
+    e.change(() => {
+      e.project = project;
+      e.selected = undefined;
+      e.pan = false;
+      e.zoom = 1;
+    });
+    finish();
+  });
+  cleanup = () => {
+    dispose();
+    modal.classList.remove('templates');
+  };
 }
 export function preview(p: Project, images: Images) {
   open('Swipe preview');
