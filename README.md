@@ -62,7 +62,7 @@ npm run dev
 npm run check
 ```
 
-Pull requests to `main` and pushes to `main` run Prettier, Oxlint, tests and a production build with TypeScript checks. Run `npm run check` locally or use `npm run format:check`, `npm run lint` and `npm test` individually. Use `npm run format` to apply formatting.
+Pull requests to `main` and pushes to `main` run Prettier, Oxlint, tests and a production build with TypeScript checks on Node.js 22.18.0 and 24. Run `npm run check` locally or use `npm run format:check`, `npm run lint` and `npm test` individually. Use `npm run format` to apply formatting.
 
 For GitHub Pages, run `npm run build -- --base=./` and publish the contents of `dist/` to `gh-pages` with an empty `.nojekyll`.
 
