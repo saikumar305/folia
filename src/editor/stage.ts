@@ -1,6 +1,6 @@
 import { get } from '../ui/dom.ts';
 import { WIDTH, height, clamp } from '../core/model.ts';
-import { hitLayer } from './art.ts';
+import { bindGestures } from './gestures.ts';
 import { extent } from '../core/geometry.ts';
 import { render } from './render.ts';
 import type { Editor } from './editor.ts';
@@ -24,6 +24,8 @@ export function stage(editor: Editor) {
     render(canvas, p, editor.images);
     const l = editor.selected;
     box.hidden = !l || editor.pan;
+    box.classList.toggle('crop', !!l && editor.cropping === l);
+    box.classList.toggle('photo', l?.kind === 'photo');
     if (l) {
       const s = editor.scale;
       Object.assign(box.style, {
@@ -111,66 +113,9 @@ export function stage(editor: Editor) {
   }
   new ResizeObserver(resize).observe(view);
   editor.paint = paint;
-  board.onpointerdown = (e) => {
-    if (e.button !== 0 || !e.isPrimary) return;
-    const rect = board.getBoundingClientRect();
-    const start = {
-      x: (e.clientX - rect.left) / editor.scale,
-      y: (e.clientY - rect.top) / editor.scale,
-    };
-    const handle = e.target === get('resize');
-    const layer = handle
-      ? editor.selected
-      : [...editor.project.layers].reverse().find((l) => hitLayer(l, start));
-    // On touch screens a swipe scrolls until the user explicitly selects a layer.
-    const touchPan = e.pointerType === 'touch' && !handle && editor.selected !== layer;
-    const pan = editor.pan || !layer || touchPan;
-    let moved = false;
-    if (!editor.pan && !touchPan) editor.selected = layer;
-    const scroll = { x: view.scrollLeft, y: view.scrollTop };
-    const original = layer && { ...layer };
-    board.setPointerCapture(e.pointerId);
-    editor.begin();
-    paint();
-    board.onpointermove = (event) => {
-      if (event.pointerId !== e.pointerId) return;
-      const dx = event.clientX - e.clientX,
-        dy = event.clientY - e.clientY;
-      if (!moved && Math.hypot(dx, dy) < 3) return;
-      moved = true;
-      if (pan) {
-        view.scrollTo(scroll.x - dx, scroll.y - dy);
-        return;
-      }
-      if (!layer || !original) return;
-      if (handle) {
-        const x = start.x - original.x,
-          y = start.y - original.y;
-        const factor = clamp(
-          Math.hypot(x + dx / editor.scale, y + dy / editor.scale) / Math.max(1, Math.hypot(x, y)),
-          48 / Math.max(original.w, original.h),
-          (5 * WIDTH) / Math.max(original.w, original.h),
-        );
-        layer.w = original.w * factor;
-        layer.h = original.h * factor;
-      } else
-        editor.move(
-          layer,
-          original.x + dx / editor.scale,
-          original.y + dy / editor.scale,
-          editor.snap && !event.altKey,
-        );
-      paint();
-    };
-    board.onlostpointercapture = () => {
-      if (touchPan && !editor.pan) editor.selected = moved ? undefined : layer;
-      board.onpointermove = null;
-      board.onlostpointercapture = null;
-      editor.commit();
-    };
-  };
+  bindGestures(editor, board, view);
   view.onpointerdown = (e) => {
-    if (e.target === view || e.target === get('space')) {
+    if (e.isPrimary && (e.target === view || e.target === get('space'))) {
       editor.selected = undefined;
       editor.refresh();
     }

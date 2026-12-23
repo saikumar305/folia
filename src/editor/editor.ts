@@ -1,7 +1,15 @@
 import { History } from '../core/history.ts';
 import { align } from '../core/geometry.ts';
 import { arrange, type Layout } from '../core/layouts.ts';
-import { WIDTH, photo, height, type Project, type Layer, clamp } from '../core/model.ts';
+import {
+  WIDTH,
+  photo,
+  height,
+  type Photo,
+  type Project,
+  type Layer,
+  clamp,
+} from '../core/model.ts';
 import { save } from '../services/draft.ts';
 import type { Images } from '../services/images.ts';
 
@@ -10,6 +18,7 @@ export class Editor {
   images: Images;
   history = new History();
   selected?: Layer;
+  cropping?: Photo;
   snap = true;
   pan = false;
   zoom = 1;
