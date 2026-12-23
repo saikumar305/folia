@@ -1,6 +1,6 @@
 {
   "name": "folia-carousel",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -25,6 +25,7 @@
     "@fontsource/playfair-display": "5.3.1",
     "@fontsource/space-mono": "5.3.1",
     "@mediabunny/aac-encoder": "1.66.8",
+    "gifenc": "1.0.3",
     "jszip": "3.10.2",
     "lucide": "1.94.0",
     "mediabunny": "1.66.8"

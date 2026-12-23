@@ -1,3 +1,4 @@
+import { resizeSlides } from './core/backgrounds.ts';
 import './styles/fonts.css';
 import { localFonts, fontSpec } from './core/typography.ts';
 import './styles/base.css';
@@ -57,7 +58,7 @@ function controls(e: Editor) {
   ratio.onchange = () => e.change(() => changeRatio(e.project, ratio.value as Ratio));
   get('more').onclick = () => {
     e.change(() => {
-      e.project.count++;
+      resizeSlides(e.project, e.project.count + 1);
     });
     const viewport = get('viewport');
     viewport.scrollLeft = viewport.scrollWidth;
@@ -65,7 +66,7 @@ function controls(e: Editor) {
   get('less').onclick = () =>
     e.change(() => {
       const p = e.project;
-      p.count--;
+      resizeSlides(p, p.count - 1);
       p.layers = p.layers.filter((l) => l.x < p.count * WIDTH);
       e.selected = undefined;
     });

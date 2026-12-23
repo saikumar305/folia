@@ -19,9 +19,44 @@ export function stage(editor: Editor) {
     );
   };
   view.onscroll = updateCenter;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let frame = 0;
+  let last = 0;
+  function animate(now: number) {
+    frame = 0;
+    if (reduced.matches) return;
+    const p = editor.project;
+    const moving = p.layers.filter((l) => l.kind === 'sticker' && l.motion);
+    if (!moving.length) return;
+    frame = requestAnimationFrame(animate);
+    if (now - last < 65 || get<HTMLDialogElement>('modal').open) return;
+    last = now;
+    // Clip repaints to the moving layers while preserving the stacking order.
+    const ctx = canvas.getContext('2d')!;
+    ctx.save();
+    ctx.setTransform(canvas.width / (p.count * WIDTH), 0, 0, canvas.height / height(p), 0, 0);
+    ctx.beginPath();
+    for (const layer of moving) {
+      const r = extent(layer);
+      ctx.rect(layer.x - r.x - 4, layer.y - r.y - 4, 2 * r.x + 8, 2 * r.y + 8);
+    }
+    ctx.clip();
+    render(canvas, p, editor.images, undefined, undefined, now / 1000);
+    ctx.restore();
+  }
+  reduced.onchange = () => paint();
   function paint() {
     const p = editor.project;
-    render(canvas, p, editor.images);
+    render(
+      canvas,
+      p,
+      editor.images,
+      undefined,
+      undefined,
+      reduced.matches ? 0 : performance.now() / 1000,
+    );
+    if (!frame && !reduced.matches && p.layers.some((l) => l.kind === 'sticker' && l.motion))
+      frame = requestAnimationFrame(animate);
     const l = editor.selected;
     box.hidden = !l || editor.pan;
     box.classList.toggle('crop', !!l && editor.cropping === l);

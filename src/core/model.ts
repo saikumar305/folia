@@ -1,3 +1,4 @@
+import type { Motion } from './motion.ts';
 import type { TextStyle } from './text-effects.ts';
 import type { Typeface, BoxStyle } from './typography.ts';
 import type { Shape, StickerId } from './art.ts';
@@ -30,13 +31,19 @@ export type Caption = Frame &
     font: Typeface;
     box?: { style: BoxStyle; fill: string };
   };
-export type Sticker = Frame & { kind: 'sticker'; design: StickerId; color: string };
+export type Sticker = Frame & {
+  kind: 'sticker';
+  design: StickerId;
+  color: string;
+  motion?: Motion;
+};
 export type Layer = Photo | Caption | Sticker;
 export type Project = {
   title: string;
   ratio: Ratio;
   count: number;
   background: string;
+  slideColors?: string[];
   layers: Layer[];
   music?: { id: string; name: string; file: Blob; volume: number };
 };

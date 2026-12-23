@@ -1,3 +1,4 @@
+import { isMotion, loops } from '../core/motion.ts';
 import { effects } from '../core/text-effects.ts';
 import { fonts, isBox } from '../core/typography.ts';
 import { isShape, isSticker } from '../core/art.ts';
@@ -65,6 +66,12 @@ export function parseProject(raw: string) {
       Array.isArray(p.layers) &&
       p.layers.length <= 150,
   );
+  check(
+    p.slideColors === undefined ||
+      (Array.isArray(p.slideColors) &&
+        p.slideColors.length === p.count &&
+        p.slideColors.every((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c))),
+  );
   check(Array.isArray(assets) && assets.length <= 64);
   const ids = new Set<string>();
   for (const a of assets) {
@@ -122,6 +129,7 @@ export function parseProject(raw: string) {
         ),
       );
     } else if (l.kind === 'sticker') {
+      check(l.motion === undefined || (isMotion(l.motion) && loops[l.motion].design === l.design));
       check(isSticker(l.design) && typeof l.color === 'string' && /^#[0-9a-f]{6}$/i.test(l.color));
     } else {
       check(

@@ -1,3 +1,4 @@
+import { resizeSlides, setAllColors } from './backgrounds.ts';
 import {
   photo,
   WIDTH,
@@ -29,7 +30,7 @@ export function postcards(p: Project, ids: string[]) {
   const template = example();
   changeRatio(template, p.ratio);
   p.count = template.count;
-  p.background = template.background;
+  setAllColors(p, template.background);
   const frames = template.layers
     .filter((l): l is Photo => l.kind === 'photo')
     .map((l) => ({ ...l, source: ids[Number(l.source.slice(-1))] }));
@@ -44,7 +45,7 @@ export function arrange(p: Project, ids: string[], style: Layout) {
     frames.push(photo(ids[0], (p.count * WIDTH) / 2, h / 2, p.count * WIDTH, h));
   } else {
     const perSlide = { 'Full bleed': 1, Diptych: 2, Mosaic: 3 }[style];
-    p.count = Math.min(MAX_SLIDES, Math.ceil(ids.length / perSlide));
+    resizeSlides(p, Math.min(MAX_SLIDES, Math.ceil(ids.length / perSlide)));
     for (let i = 0; i < p.count; i++) {
       const group = ids.slice(i * perSlide, (i + 1) * perSlide);
       const left = i * WIDTH;

@@ -4,7 +4,8 @@ import { shapeControls } from './art-controls.ts';
 import { paperControls } from './paper-controls.ts';
 import { clipControls } from './video-controls.ts';
 import type { Editor } from '../editor/editor.ts';
-import { button } from './dom.ts';
+import { download } from '../services/export.ts';
+import { button, toast } from './dom.ts';
 import { caption, height, WIDTH } from '../core/model.ts';
 
 function field(title: string, input: HTMLElement) {
@@ -99,6 +100,23 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
       );
     }
   } else if (l.kind === 'sticker') {
+    if (l.motion) {
+      const motion = l.motion;
+      const note = document.createElement('p');
+      note.textContent = motion + ' · Animated slides export as MP4.';
+      panel.append(note);
+      if (!window.FoliaGallery)
+        panel.append(
+          button('Save sticker GIF', 'Download', async () => {
+            try {
+              const { stickerGif } = await import('../services/sticker-gif.ts');
+              download(stickerGif(motion, l.color), motion + '.gif');
+            } catch {
+              toast('Could not create the GIF. Try again.');
+            }
+          }),
+        );
+    }
     if (l.design === 'Bubble')
       panel.append(
         button('Add text', undefined, () => {
