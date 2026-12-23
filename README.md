@@ -62,6 +62,8 @@ npm run dev
 npm run check
 ```
 
+Pull requests to `main` and pushes to `main` run Prettier, Oxlint, tests and a production build with TypeScript checks. Run `npm run check` locally or use `npm run format:check`, `npm run lint` and `npm test` individually. Use `npm run format` to apply formatting.
+
 For GitHub Pages, run `npm run build -- --base=./` and publish the contents of `dist/` to `gh-pages` with an empty `.nojekyll`.
 
 For Android, set `ANDROID_HOME` to an SDK with Platform 35 and Build Tools 35.0.0. Install JDK 17 or 21, Bash and zip, then run `npm run android`. The script signs and verifies `android/build/Folia.apk`. Keep the generated local development key at `~/.android/folia-video.p12` for subsequent installs, or supply a single-key keystore via `FOLIA_KEYSTORE` and `FOLIA_STORE_PASSWORD`. Never commit signing credentials.
