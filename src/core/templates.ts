@@ -1,6 +1,14 @@
 import { art, type Template } from './template-parts.ts';
 import { collection } from './collection.ts';
-import { blank, caption, changeRatio, photo, type Project } from './model.ts';
+import {
+  defaultTitle,
+  sampleTitle,
+  blank,
+  caption,
+  changeRatio,
+  photo,
+  type Project,
+} from './model.ts';
 
 const ink = '#18181b',
   cream = '#fff4da',
@@ -97,7 +105,8 @@ export function compose(p: Project, template: Template, ids: string[], clips: Re
   if (!ids.length) return p;
   const result = {
     ...blank(),
-    title: p.title,
+    title: designTitle(p, template.name),
+    templateName: template.name,
     music: p.music,
     background: template.background,
     layers: structuredClone(template.layers),
@@ -124,4 +133,48 @@ export function compose(p: Project, template: Template, ids: string[], clips: Re
   }
   changeRatio(result, p.ratio);
   return result;
+}
+
+function designTitle(p: Project, name: string) {
+  return p.title === defaultTitle || p.title === sampleTitle || p.title === p.templateName
+    ? name
+    : p.title;
+}
+
+// New projects carry a design name. For v1.7–1.9 drafts identify the original
+// slot sequence and decorations without comparing any user-edited captions.
+export function sampleTemplate(p: Project, samples: string[]) {
+  if (!p.layers.some((l) => l.kind === 'photo' && samples.includes(l.source))) return;
+  if (p.templateName) return templates.find((t) => t.name === p.templateName);
+  return templates.find(
+    (t) =>
+      t.layers.length === p.layers.length &&
+      t.layers.every((slot, i) => {
+        const l = p.layers[i];
+        if (l.kind === 'photo')
+          return slot.kind === 'photo' && samples[Number(slot.source)] === l.source;
+        if (l.kind === 'sticker') return slot.kind === 'sticker' && slot.design === l.design;
+        return slot.kind === 'text';
+      }),
+  );
+}
+
+export function fillTemplate(
+  p: Project,
+  design: Template,
+  samples: string[],
+  ids: string[],
+  clips: ReadonlySet<string>,
+) {
+  if (!ids.length) return;
+  p.title = designTitle(p, design.name);
+  p.templateName = design.name;
+  const used = new Set<string>();
+  for (const layer of p.layers) {
+    if (layer.kind !== 'photo' || !samples.includes(layer.source)) continue;
+    const source = ids[samples.indexOf(layer.source) % ids.length];
+    layer.source = source;
+    if (clips.has(source) && used.has(source)) layer.muted = true;
+    used.add(source);
+  }
 }

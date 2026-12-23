@@ -311,3 +311,18 @@ small svg {
   gap: 3px;
   font-size: 11px;
 }
+.photo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.photo-tools button {
+  flex: 1;
+  font-size: 13px;
+  background: #f6f6f8;
+  padding-inline: 6px;
+}
+.photo-tools button[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--accent);
+}

@@ -65,10 +65,13 @@ export class Editor {
     clearTimeout(this.timer);
     this.timer = undefined;
     const snapshot = structuredClone(this.project);
+    const recovery = this.history.recovery(this.project);
     const images = new Map(this.images);
     const clear = this.clearPending;
     this.failed = false;
-    const next = this.writing.catch(() => {}).then(() => save(snapshot, images, undefined, clear));
+    const next = this.writing
+      .catch(() => {})
+      .then(() => save(snapshot, images, undefined, clear, recovery));
     this.writing = next;
     // Report background errors without converting the promise awaited by project switching to success.
     void next.then(

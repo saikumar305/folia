@@ -2,6 +2,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
+import { History } from '../src/core/history.ts';
 import { blank, photo } from '../src/core/model.ts';
 import { restore, save, activeKey } from '../src/services/draft.ts';
 import type { Images, Poster } from '../src/services/images.ts';
@@ -176,4 +177,29 @@ test('overlapping autosaves serialize writes and snapshot project and media befo
   const reopened: Images = new Map();
   assert.equal((await restore(reopened))?.title, 'Last');
   assert.equal(reopened.size, 2);
+});
+
+test('last slide removal survives a reload as one undo step, cleared after undo', async () => {
+  const p = blank();
+  p.slideColors = ['#123456', '#000000', '#ffffff'];
+  p.layers = [photo('a', 2700, 500, 500, 500)];
+  const before = structuredClone(p);
+  const editor = new Editor(p, tray());
+  editor.change(() => {
+    p.count--;
+    p.layers = [];
+    p.slideColors?.pop();
+  });
+  await editor.finishDraft();
+  let history = new History();
+  const images: Images = new Map();
+  const loaded = await restore(images, undefined, (prior) => (history = new History(prior)));
+  assert.equal(loaded?.count, 2);
+  const reopened = new Editor(loaded!, images);
+  reopened.history = history;
+  reopened.undo();
+  assert.deepEqual(reopened.project, before);
+  assert.equal(await images.get('a')?.clip?.file.text(), 'video bytes');
+  await reopened.finishDraft();
+  await restore(new Map(), undefined, () => assert.fail('stale recovery snapshot'));
 });

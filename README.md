@@ -1,4 +1,6 @@
-# Folia Studio 1.9
+# Folia Studio 1.9.1
+
+Photo editing puts **Replace media** first. Choose **Crop**, **Shape**, **Paper**, **Size** or **Layers** for related controls. Videos also have **Clip**. Removing a slide with layers asks for confirmation. If slide removal was the last saved edit, **Undo** can restore it after reloading.
 
 ## Slide backgrounds and animated stickers
 
@@ -8,7 +10,7 @@ Choose **Stickers → Animated GIFs** for six local loops. Drag, scale, rotate a
 
 ## Templates and touch editing
 
-Open **Layouts → Template gallery** to browse 24 editable three-slide designs. Filter by Travel, Everyday, Celebrations, Love, Food or Creators. Search by name or caption. Previews use your media tray in order and repeat items when needed. You can also choose a sample template first and import media before editing it. Undo restores the previous canvas.
+Open **Layouts → Template gallery** to browse 24 editable three-slide designs. Filter by Travel, Everyday, Celebrations, Love, Food or Creators. Search by name or caption. Previews use your media tray in order and repeat items when needed. You can edit a sample template before importing media. Import fills its sample frames and keeps captions, crops, colors and custom titles. Undo restores the previous canvas.
 
 Swipe to browse, then tap a layer to select it. Drag to move, pinch to resize or twist to rotate. On photos and clips, drag the right or bottom handle to adjust one dimension. Use **Crop** to pinch and drag the image inside its frame, then tap **Done**. The hand tool pans without changing layers.
 
@@ -30,7 +32,7 @@ Choose **Stickers** for arrows, scrapbook decorations, solid shapes and classic 
 
 ## Torn paper
 
-Select a photo or clip, tap **Edit**, and choose a single edge or **All** under **Torn paper**. Adjust **Tear depth** to change the contour. Choose **Off** for straight edges. On phones the panel has its own scrolling area and the canvas fits above it. Tap **Done** to return to the full editor. In landscape, the controls can sit alongside the preview.
+Select a photo or clip, tap **Edit → Paper**, and choose a single edge or **All** under **Torn paper**. Adjust **Tear depth** to change the contour. Choose **Off** for straight edges. On phones the panel has its own scrolling area and the canvas fits above it. Tap **Done** to return to the full editor. In landscape, the controls can sit alongside the preview.
 
 ## Make a carousel
 

@@ -15,6 +15,7 @@ export type Layout = (typeof layouts)[number];
 
 // Frame boundaries change when switching layouts. Preserve clip and paper edits by source.
 function placeFrames(p: Project, frames: Photo[]) {
+  delete p.templateName;
   const previous = new Map(p.layers.filter((l) => l.kind === 'photo').map((l) => [l.source, l]));
   p.layers = frames.map((frame) => {
     const prior = previous.get(frame.source);
