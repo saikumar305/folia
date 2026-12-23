@@ -99,7 +99,7 @@ export async function movie(
         if (!frames.has(layer)) throw Error('Could not read the first video frame.');
       }
       // Shorter clips hold their last decoded frame while the other layers continue.
-      render(tile, p, images, slide, frames);
+      render(tile, p, images, slide, frames, n / FPS);
       await source.add(n / FPS, 1 / FPS);
       if (n % 4 === 0) progress((n + 1) / count);
     }

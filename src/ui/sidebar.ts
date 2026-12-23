@@ -8,7 +8,8 @@ import { color, inspector } from './inspector.ts';
 import { imports } from './imports.ts';
 import { History } from '../core/history.ts';
 import { sampleKeys } from '../services/images.ts';
-import { blank, caption, height, example, type Layer } from '../core/model.ts';
+import { slideColor, setSlideColor, setAllColors } from '../core/backgrounds.ts';
+import { WIDTH, blank, caption, height, example, type Layer } from '../core/model.ts';
 import { templates } from '../core/templates.ts';
 import { openTemplates } from './dialogs.ts';
 import { layouts, postcards } from '../core/layouts.ts';
@@ -40,7 +41,9 @@ export function sidebar(e: Editor) {
   let active: Tab | undefined = mobile.matches ? undefined : 'Media';
   const nav = get('tools');
   const toolbar = get('context');
+  let targetSlide = 0;
   function show(tab?: Tab) {
+    if (tab === 'Background') targetSlide = Math.floor((e.selected?.x ?? e.center) / WIDTH);
     active = tab;
     if (tab !== 'Edit') e.selected = undefined;
     e.refresh();
@@ -211,9 +214,40 @@ export function sidebar(e: Editor) {
     }
   }
   function background() {
-    const set = (v: string) => (e.project.background = v);
-    panel.append(color(e, e.project.background, set));
+    const p = e.project;
+    targetSlide = Math.min(targetSlide, p.count - 1);
+    const row = document.createElement('div');
+    row.className = 'slide-picker';
+    for (let i = 0; i < p.count; i++) {
+      const item = button('Slide ' + (i + 1), undefined, () => {
+        targetSlide = i;
+        const view = get('viewport');
+        const offset =
+          get('board').getBoundingClientRect().left - view.getBoundingClientRect().left;
+        view.scrollLeft += offset + (i + 0.5) * WIDTH * e.scale - view.clientWidth / 2;
+        e.refresh();
+      });
+      const dot = document.createElement('span');
+      dot.style.background = slideColor(p, i);
+      item.prepend(dot);
+      item.setAttribute('aria-pressed', String(i === targetSlide));
+      row.append(item);
+    }
+    panel.append(row);
+    row.scrollLeft =
+      (row.children[targetSlide] as HTMLElement).offsetLeft - row.clientWidth / 2 + 45;
+    const set = (v: string) => setSlideColor(p, targetSlide, v);
+    panel.append(
+      color(e, slideColor(p, targetSlide), set, 'Slide ' + (targetSlide + 1) + ' color'),
+    );
+    panel.append(
+      button('Apply color to all slides', undefined, () =>
+        e.change(() => setAllColors(p, slideColor(p, targetSlide))),
+      ),
+    );
+    note('Photos covering the whole slide hide its background.');
     const group = grid();
+    group.classList.add('swatches');
     for (const c of [
       '#ffffff',
       '#16161c',
@@ -245,7 +279,7 @@ export function sidebar(e: Editor) {
         layer.kind === 'text'
           ? layer.value
           : layer.kind === 'sticker'
-            ? layer.design
+            ? (layer.motion ?? layer.design)
             : (e.images.get(layer.source)?.clip ? 'Video ' : 'Photo ') + (i + 1),
         layer.kind === 'text' ? 'Type' : undefined,
         () => select(layer),
