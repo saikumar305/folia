@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="application-name" content="Folia Studio 1.6.0" />
+    <meta name="application-name" content="Folia Studio 1.7.0" />
     <title>Folia Studio · Carousel Editor</title>
     <link rel="icon" href="./logo.svg" />
-    <script type="module" crossorigin src="./assets/index-CE5Pr-6t.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-D2HkXt0K.css">
+    <script type="module" crossorigin src="./assets/index-DxZTV_AB.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C-wwLiyf.css">
   </head>
   <body>
     <header>
@@ -64,7 +64,14 @@
               ></canvas>
               <div id="markers"></div>
               <div id="selection" hidden>
-                <button id="resize" title="Drag to scale" aria-label="Drag to scale"></button>
+                <button data-resize="width" aria-label="Drag to change width"></button>
+                <button data-resize="height" aria-label="Drag to change height"></button>
+                <button
+                  data-resize="scale"
+                  id="resize"
+                  title="Drag to scale"
+                  aria-label="Drag to scale"
+                ></button>
               </div>
               <div id="guide-x" hidden></div>
               <div id="guide-y" hidden></div>
