@@ -313,3 +313,53 @@
     height: 24px;
   }
 }
+@media (max-height: 540px) and (orientation: landscape) {
+  body:not(.open) #space {
+    padding-block: 28px 10px;
+  }
+  body:not(.open) .bar,
+  body:not(.open) footer {
+    padding-block: 2px;
+  }
+  body:not(.open) #context {
+    position: static;
+    align-self: center;
+    transform: none;
+    flex: none;
+  }
+  body:not(.open) #context:not([hidden]) ~ footer {
+    display: none;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) and (max-width: 760px) and (min-width: 535px) {
+  body:not(.open) main {
+    flex-direction: row;
+  }
+  body:not(.open) nav {
+    width: 76px;
+    flex-direction: column;
+    padding: 0;
+    justify-content: flex-start;
+  }
+  body:not(.open) nav button {
+    width: 100%;
+    height: calc((100dvh - var(--header)) / 6);
+    min-height: 40px;
+    gap: 2px;
+  }
+}
+@media (pointer: coarse) {
+  #resize::after {
+    content: '';
+    position: absolute;
+    inset: -13px;
+    border-radius: 50%;
+  }
+  .actions button,
+  .control button {
+    min-height: 40px;
+  }
+  .actions button:not(.primary) {
+    min-width: 40px;
+  }
+}

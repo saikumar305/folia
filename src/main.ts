@@ -1,3 +1,4 @@
+import { History } from './core/history.ts';
 import { resizeSlides } from './core/backgrounds.ts';
 import './styles/fonts.css';
 import { localFonts, fontSpec } from './core/typography.ts';
@@ -13,6 +14,7 @@ import { stage } from './editor/stage.ts';
 import { restore } from './services/draft.ts';
 import { samples } from './services/images.ts';
 import {
+  defaultTitle,
   example,
   changeRatio,
   clamp,
@@ -53,8 +55,7 @@ function controls(e: Editor) {
     panel.refresh();
     resize();
   };
-  title.onchange = () =>
-    e.change(() => (e.project.title = title.value.trim() || 'Untitled carousel'));
+  title.onchange = () => e.change(() => (e.project.title = title.value.trim() || defaultTitle));
   ratio.onchange = () => e.change(() => changeRatio(e.project, ratio.value as Ratio));
   get('more').onclick = () => {
     e.change(() => {
@@ -63,13 +64,31 @@ function controls(e: Editor) {
     const viewport = get('viewport');
     viewport.scrollLeft = viewport.scrollWidth;
   };
-  get('less').onclick = () =>
+  get('less').onclick = () => {
+    const { count, layers } = e.project;
+    const remaining = layers.filter((l) => l.x < (count - 1) * WIDTH);
+    const removed = layers.length - remaining.length;
+    if (
+      removed &&
+      !confirm(
+        'Remove slide ' +
+          count +
+          ' and ' +
+          removed +
+          ' ' +
+          (removed === 1 ? 'layer' : 'layers') +
+          '?',
+      )
+    )
+      return;
     e.change(() => {
       const p = e.project;
       resizeSlides(p, p.count - 1);
-      p.layers = p.layers.filter((l) => l.x < p.count * WIDTH);
+      p.layers = remaining;
       e.selected = undefined;
     });
+    toast('Slide ' + count + ' removed. Use Undo to restore it.');
+  };
   get('preview').onclick = () => preview(e.project, e.images);
   get('export').onclick = () => exportProject(e.project, e.images);
   get('undo').onclick = () => e.undo();
@@ -137,10 +156,14 @@ async function start() {
     Promise.allSettled(localFonts.map((font) => document.fonts.load(fontSpec(font, 32)))),
   ]);
   let missing = 0;
-  const draft = await restore(images, (count) => (missing = count)).catch(() =>
-    toast('Draft unavailable. Export before leaving.'),
-  );
+  let history = new History();
+  const draft = await restore(
+    images,
+    (count) => (missing = count),
+    (prior) => (history = new History(prior)),
+  ).catch(() => toast('Draft unavailable. Export before leaving.'));
   const editor = new Editor(draft ?? example(), images);
+  editor.history = history;
   editor.missingMedia = missing;
   controls(editor);
   if (missing) toast('Some media could not load. Originals kept. Reload to retry.');

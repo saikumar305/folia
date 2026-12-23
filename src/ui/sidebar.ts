@@ -4,7 +4,7 @@ import { stickerPicker } from './art-controls.ts';
 import { projectButtons } from './projects.ts';
 import { musicControls } from './video-controls.ts';
 import { button, get, toast, type Icon } from './dom.ts';
-import { color, inspector } from './inspector.ts';
+import { color, inspector, type PhotoTool } from './inspector.ts';
 import { imports } from './imports.ts';
 import { History } from '../core/history.ts';
 import { sampleKeys } from '../services/images.ts';
@@ -291,11 +291,15 @@ export function sidebar(e: Editor) {
       panel.prepend(item);
     }
   }
+  let photoTool: PhotoTool = 'Crop';
   let previousTab: Tab | undefined;
   let previousSelection: Layer | undefined;
   function refresh() {
     if (active === 'Edit' && !e.selected) active = mobile.matches ? undefined : 'Media';
     const resetScroll = active !== previousTab || previousSelection !== e.selected;
+    if (resetScroll)
+      photoTool =
+        e.selected?.kind === 'photo' && e.images.get(e.selected.source)?.clip ? 'Clip' : 'Crop';
     previousTab = active;
     previousSelection = e.selected;
     const scroll = resetScroll ? 0 : panel.scrollTop;
@@ -327,9 +331,23 @@ export function sidebar(e: Editor) {
       Background: background,
       Layers: layers,
       Edit: () =>
-        inspector(panel, e, () => {
-          if (e.selected?.kind === 'photo') pick(e.selected);
-        }),
+        inspector(
+          panel,
+          e,
+          () => {
+            if (e.selected?.kind === 'photo') pick(e.selected);
+          },
+          photoTool,
+          (next) => {
+            photoTool = next;
+            panel.scrollTop = 0;
+            get('sidebar').scrollTop = 0;
+            refresh();
+            panel
+              .querySelector<HTMLButtonElement>('.photo-tools [aria-pressed=true]')
+              ?.focus({ preventScroll: true });
+          },
+        ),
     };
     renderers[active]();
     panel.scrollTop = scroll;

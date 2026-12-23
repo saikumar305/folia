@@ -1,8 +1,8 @@
 import { importVideo } from '../services/video.ts';
 import { get, toast } from './dom.ts';
 import { sampleKeys, importImage } from '../services/images.ts';
-import { example, type Photo } from '../core/model.ts';
-import { compose, templates } from '../core/templates.ts';
+import { defaultTitle, sampleTitle, example, type Photo } from '../core/model.ts';
+import { sampleTemplate, fillTemplate } from '../core/templates.ts';
 import { arrange } from '../core/layouts.ts';
 import type { Editor } from '../editor/editor.ts';
 
@@ -28,18 +28,13 @@ export function imports(e: Editor, onFinish: () => void) {
       }
     }
     if (!keys.length) return;
-    const snapshot = JSON.stringify(e.project.layers);
-    const demo =
-      !target &&
-      e.project.layers.some((l) => l.kind === 'photo' && sampleKeys.includes(l.source)) &&
-      templates.find(
-        (t) => JSON.stringify(compose(e.project, t, sampleKeys, new Set()).layers) === snapshot,
-      );
+    const demo = !target && sampleTemplate(e.project, sampleKeys);
     if (demo) {
       e.change(() => {
-        e.project = compose(
+        fillTemplate(
           e.project,
           demo,
+          sampleKeys,
           keys,
           new Set(keys.filter((id) => e.images.get(id)?.clip)),
         );
@@ -62,7 +57,7 @@ export function imports(e: Editor, onFinish: () => void) {
       JSON.stringify(e.project.layers) === JSON.stringify(example().layers)
     ) {
       e.change(() => {
-        e.project.title = 'Untitled carousel';
+        if (e.project.title === sampleTitle) e.project.title = defaultTitle;
         arrange(e.project, keys, 'Full bleed');
         e.selected = undefined;
       });

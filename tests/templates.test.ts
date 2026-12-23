@@ -2,7 +2,9 @@ import { categories } from '../src/core/template-parts.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, formats, photo, type Ratio } from '../src/core/model.ts';
-import { templates, compose } from '../src/core/templates.ts';
+import { sampleKeys } from '../src/services/images.ts';
+import { example } from '../src/core/model.ts';
+import { templates, compose, fillTemplate, sampleTemplate } from '../src/core/templates.ts';
 import { parseProject } from '../src/services/project-file.ts';
 
 for (const template of templates) {
@@ -47,4 +49,42 @@ test('gallery offers distinct designs in every category with consecutive tray sl
     );
     assert.ok(frames.length <= 6);
   }
+});
+
+test('sample templates keep edits when filled, including legacy drafts without metadata', () => {
+  for (const design of templates) {
+    const p = compose(example(), design, sampleKeys, new Set());
+    assert.equal(p.title, design.name);
+    delete p.templateName;
+    p.title = 'Holiday';
+    p.slideColors = ['#ffffff', '#aaaaaa', '#123456'];
+    const caption = p.layers.find((l) => l.kind === 'text')!;
+    caption.value = 'My story';
+    const first = p.layers.find((l) => l.kind === 'photo')!;
+    first.x += 12;
+    first.zoom = 1.7;
+    const original = structuredClone(p);
+    assert.equal(sampleTemplate(p, sampleKeys), design);
+    fillTemplate(p, design, sampleKeys, ['new'], new Set());
+    for (const l of original.layers) if (l.kind === 'photo') l.source = 'new';
+    assert.deepEqual(p, { ...original, templateName: design.name });
+    assert.equal(sampleTemplate(p, sampleKeys), undefined);
+  }
+  assert.equal(sampleTemplate(example(), sampleKeys), undefined);
+});
+
+test('manual replacements and added layers survive filling remaining slots', () => {
+  const design = templates[0];
+  const p = compose(blank(), design, sampleKeys, new Set());
+  const first = p.layers.find((l) => l.kind === 'photo')!;
+  first.source = 'mine';
+  p.layers.unshift(photo('overlay', 200, 200, 100, 100));
+  assert.equal(sampleTemplate(p, sampleKeys), design);
+  fillTemplate(p, design, sampleKeys, ['video'], new Set(['video']));
+  assert.equal(first.source, 'mine');
+  const frames = p.layers.filter((l) => l.kind === 'photo');
+  assert.equal(frames[0].source, 'overlay');
+  assert.equal(frames.filter((l) => l.source === 'video' && !l.muted).length, 1);
+  p.title = 'Custom';
+  assert.equal(compose(p, templates[1], sampleKeys, new Set()).title, 'Custom');
 });

@@ -49,6 +49,8 @@ export function parseProject(raw: string) {
     format === 'Folia/1' &&
       isRecord(p) &&
       !p.music &&
+      (p.templateName === undefined ||
+        (typeof p.templateName === 'string' && p.templateName.length <= 55)) &&
       typeof p.title === 'string' &&
       p.title.trim() &&
       p.title.length <= 55,

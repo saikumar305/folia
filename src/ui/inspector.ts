@@ -32,7 +32,14 @@ export function color(
   return field(label, input);
 }
 
-export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
+export type PhotoTool = 'Crop' | 'Shape' | 'Paper' | 'Size' | 'Layers' | 'Clip';
+export function inspector(
+  panel: HTMLElement,
+  e: Editor,
+  replace: () => void,
+  tool: PhotoTool,
+  choose: (tool: PhotoTool) => void,
+) {
   const l = e.selected;
   if (!l) return;
   function slider(name: string, value: number, min: number, max: number, set: (v: number) => void) {
@@ -140,23 +147,46 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
       );
     panel.append(color(e, l.color, (v) => (l.color = v)));
   } else {
-    shapeControls(panel, e, l);
     const clip = e.images.get(l.source)?.clip;
-    paperControls(panel, e, l);
-    const tear = l.tear;
-    if (tear) slider('Tear depth', tear.depth, 1, 100, (v) => (tear.depth = v));
-    if (clip) clipControls(panel, e, l, clip);
+    const tools: PhotoTool[] = ['Crop', 'Shape', 'Paper', 'Size', 'Layers'];
+    if (clip) tools.unshift('Clip');
+    if (!clip && tool === 'Clip') tool = 'Crop';
     panel.append(button('Replace media', 'Replace', replace));
-    slider('Crop %', l.zoom * 100, 100, 400, (v) => (l.zoom = v / 100));
-    slider('Focus X', l.focusX * 100, 0, 100, (v) => (l.focusX = v / 100));
-    slider('Focus Y', l.focusY * 100, 0, 100, (v) => (l.focusY = v / 100));
-    slider('Border', l.border, 0, 90, (v) => (l.border = v));
+    const bar = document.createElement('div');
+    bar.className = 'photo-tools';
+    for (const name of tools) {
+      const tab = button(name, undefined, () => choose(name));
+      tab.setAttribute('aria-pressed', String(name === tool));
+      bar.append(tab);
+    }
+    panel.append(bar);
+    if (tool === 'Clip' && clip) return clipControls(panel, e, l, clip);
+    if (tool === 'Paper') {
+      paperControls(panel, e, l);
+      const tear = l.tear;
+      if (tear) slider('Tear depth', tear.depth, 1, 100, (v) => (tear.depth = v));
+      return;
+    }
+    if (tool === 'Shape') {
+      shapeControls(panel, e, l);
+      slider('Border', l.border, 0, 90, (v) => (l.border = v));
+      return;
+    }
+    if (tool === 'Crop') {
+      slider('Crop %', l.zoom * 100, 100, 400, (v) => (l.zoom = v / 100));
+      slider('Focus X', l.focusX * 100, 0, 100, (v) => (l.focusX = v / 100));
+      slider('Focus Y', l.focusY * 100, 0, 100, (v) => (l.focusY = v / 100));
+      return;
+    }
   }
-  slider('Width', l.w, 30, Math.max(l.w, WIDTH * e.project.count), (v) => (l.w = v));
-  slider('Height', l.h, 20, Math.max(l.h, height(e.project) * 2), (v) => (l.h = v));
-  slider('Angle', l.angle, -180, 180, (v) => (l.angle = v));
-  slider('X', l.x, 0, e.project.count * WIDTH, (v) => (l.x = v));
-  slider('Y', l.y, 0, height(e.project), (v) => (l.y = v));
+  if (l.kind !== 'photo' || tool === 'Size') {
+    slider('Width', l.w, 30, Math.max(l.w, WIDTH * e.project.count), (v) => (l.w = v));
+    slider('Height', l.h, 20, Math.max(l.h, height(e.project) * 2), (v) => (l.h = v));
+    slider('Angle', l.angle, -180, 180, (v) => (l.angle = v));
+    slider('X', l.x, 0, e.project.count * WIDTH, (v) => (l.x = v));
+    slider('Y', l.y, 0, height(e.project), (v) => (l.y = v));
+    if (l.kind === 'photo') return;
+  }
   panel.append(
     button('Center on slide', 'AlignCenter', () => e.layerAction('center')),
     button('Bring to front', 'BringToFront', () => e.layerAction('front')),

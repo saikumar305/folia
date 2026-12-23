@@ -93,7 +93,9 @@ export function stage(editor: Editor) {
     const docked = compact && document.body.classList.contains('open');
     const focus =
       docked && document.body.classList.contains('editing') ? editor.selected : undefined;
-    const padding = docked ? (mobile && matchMedia('(max-height:580px)').matches ? 36 : 50) : 100;
+    // Read the actual workspace padding, including short landscape layouts.
+    const space = getComputedStyle(get('space'));
+    const padding = parseFloat(space.paddingTop) + parseFloat(space.paddingBottom);
     const available = Math.max(24, view.clientHeight - padding);
     const fit = Math.min(width / Math.min(w, WIDTH * (compact ? 1.19 : 4)), available / h);
     // A temporary fit keeps the whole selected frame in view. Preserve manual zoom
