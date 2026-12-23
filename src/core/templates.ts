@@ -1,33 +1,17 @@
-import {
-  blank,
-  caption,
-  changeRatio,
-  photo,
-  type Project,
-  type Sticker,
-  type Layer,
-} from './model.ts';
+import { art, type Template } from './template-parts.ts';
+import { collection } from './collection.ts';
+import { blank, caption, changeRatio, photo, type Project } from './model.ts';
 
-function art(
-  design: Sticker['design'],
-  color: string,
-  x: number,
-  y: number,
-  w: number,
-  h = w,
-  angle = 0,
-): Sticker {
-  return { kind: 'sticker', design, color, x, y, w, h, angle };
-}
-type Template = { name: string; background: string; layers: Layer[] };
 const ink = '#18181b',
   cream = '#fff4da',
   cherry = '#c73428',
   lime = '#ddff44',
   plum = '#61114b';
 export const templates: Template[] = [
+  ...collection,
   {
     name: 'Slow Sundays',
+    category: 'Everyday',
     background: cream,
     layers: [
       { ...photo('0', 540, 830, 870, 900), shape: 'Arch' },
@@ -45,6 +29,7 @@ export const templates: Template[] = [
   },
   {
     name: 'After Hours',
+    category: 'Celebrations',
     background: ink,
     layers: [
       photo('0', 755, 744, 1380, 840),
@@ -66,6 +51,7 @@ export const templates: Template[] = [
   },
   {
     name: 'Pocket Diary',
+    category: 'Everyday',
     background: '#f4e9cc',
     layers: [
       { ...photo('0', 540, 426, 1080, 852), tear: { edge: 'Bottom', depth: 63 } },
@@ -83,6 +69,7 @@ export const templates: Template[] = [
   },
   {
     name: 'Sugar Rush',
+    category: 'Food',
     background: '#ffbbd6',
     layers: [
       { ...photo('0', 541, 833, 962, 937), shape: 'Flower' },

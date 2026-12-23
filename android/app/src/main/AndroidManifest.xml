@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="in.saikumar.folia.studio" android:versionCode="9" android:versionName="1.7.0">
+    package="in.saikumar.folia.studio" android:versionCode="10" android:versionName="1.8.0">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
     <application
         android:allowBackup="false"

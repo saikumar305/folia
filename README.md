@@ -1,8 +1,8 @@
-# Folia Studio 1.7
+# Folia Studio 1.8
 
 ## Templates and touch editing
 
-Open **Layouts** for four three-slide templates. Slow Sundays uses editorial arches, After Hours uses a neon contact sheet, Pocket Diary uses torn paper and tape, and Sugar Rush uses playful cutouts. Previews use your media tray in order and repeat items when needed. You can also choose a sample template first and import media before editing it. Undo restores the previous canvas.
+Open **Layouts → Template gallery** to browse 24 editable three-slide designs. Filter by Travel, Everyday, Celebrations, Love, Food or Creators. Search by name or caption. Previews use your media tray in order and repeat items when needed. You can also choose a sample template first and import media before editing it. Undo restores the previous canvas.
 
 Swipe to browse, then tap a layer to select it. Drag to move, pinch to resize or twist to rotate. On photos and clips, drag the right or bottom handle to adjust one dimension. Use **Crop** to pinch and drag the image inside its frame, then tap **Done**. The hand tool pans without changing layers.
 

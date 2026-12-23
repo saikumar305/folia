@@ -1,0 +1,115 @@
+dialog.templates {
+  width: min(1080px, 96vw);
+  max-width: 96vw;
+  padding: 16px;
+  overflow: hidden;
+}
+.templates #content {
+  height: calc(90dvh - 88px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  margin-top: 8px;
+  gap: 10px;
+}
+.templates input {
+  width: 100%;
+  padding: 10px 14px;
+  background: #f5f5f8;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 16px;
+}
+.filters {
+  display: flex;
+  overflow: auto;
+  gap: 6px;
+  padding: 9px 0;
+  scrollbar-width: none;
+}
+.filters button {
+  border-radius: 22px;
+  background: #f5f5f8;
+  padding: 7px 14px;
+  flex: none;
+}
+.filters button[aria-pressed='true'] {
+  background: #27272f;
+  color: white;
+}
+.templates p {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.gallery-note strong {
+  color: #24242b;
+}
+.designs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  align-content: start;
+  grid-auto-rows: max-content;
+  gap: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
+.designs .template {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 0 0 10px;
+  text-align: left;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  border-radius: 13px;
+  text-indent: 10px;
+  font-weight: 650;
+}
+.designs .template:hover,
+.designs .template:focus-visible {
+  border-color: var(--accent);
+}
+.template canvas {
+  grid-column: 1/-1;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+}
+.template small {
+  color: var(--muted);
+  font-weight: 400;
+  text-indent: 0;
+  padding-right: 10px;
+}
+@media (max-height: 550px) {
+  .templates #content > p,
+  .gallery-note {
+    display: none;
+  }
+  .templates #content {
+    margin-top: 0;
+    gap: 0;
+  }
+  .filters {
+    padding: 4px 0;
+  }
+}
+@media (min-height: 680px) {
+  .filters {
+    flex-wrap: wrap;
+  }
+  .filters button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 550px) and (min-width: 600px) {
+  .templates #content > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .templates input {
+    width: 30%;
+  }
+}

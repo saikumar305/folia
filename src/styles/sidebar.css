@@ -278,18 +278,3 @@ small svg {
 .effects {
   gap: 6px;
 }
-#panel > button.template {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  width: 100%;
-  gap: 9px;
-}
-.template canvas {
-  grid-column: 1/-1;
-  width: 100%;
-  border-radius: 6px;
-}
-.template small {
-  color: var(--muted);
-  font-weight: 400;
-}

@@ -1,0 +1,366 @@
+import { caption, photo, type Layer, type Photo, type Caption } from './model.ts';
+import { art, type Template } from './template-parts.ts';
+
+const paper = '#fff6df',
+  navy = '#122858',
+  tomato = '#d63419',
+  lime = '#e2ff54',
+  ink = '#191818',
+  pink = '#ffc9da',
+  pine = '#123f35',
+  gold = '#ffcc54',
+  wine = '#731531',
+  blue = '#204cdb';
+
+function story(
+  category: Template['category'],
+  name: string,
+  background: string,
+  ...layers: Layer[]
+): Template {
+  return { category, name, background, layers };
+}
+function frame(
+  i: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  shape?: Photo['shape'],
+  angle = 0,
+  border = 0,
+): Photo {
+  return { ...photo(String(i), x, y, w, h, angle, border), shape };
+}
+function print(i: number, x: number, y: number, w: number, h: number, angle: number) {
+  return photo(String(i), x, y, w, h, angle, 24);
+}
+function full(i: number, slide: number) {
+  return photo(String(i), 540 + 1080 * (slide - 1), 675, 1080, 1350);
+}
+function title(
+  value: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  font: Caption['font'],
+  color: string,
+  angle = 0,
+) {
+  return { ...caption(value, x, y, w, h, font, color), angle };
+}
+function label(value: string, x: number, y: number, w: number, color: string) {
+  return caption(value, x, y, w, 56, 'Space Mono', color);
+}
+const travel: Template[] = [
+  story(
+    'Travel',
+    'Boarding Pass',
+    navy,
+    frame(0, 660, 706, 1210, 856, 'Ticket'),
+    frame(1, 1715, 705, 763, 856, 'Ticket'),
+    full(2, 3),
+    title('OUT OF OFFICE', 534, 151, 968, 234, 'Bebas Neue', paper),
+    label('ONE WAY   /   01', 453, 1240, 738, gold),
+    art('Right', gold, 1000, 1240, 179, 74),
+    label('NOW BOARDING', 1680, 151, 736, paper),
+    art('Pin', gold, 2160, 357, 196, 230),
+    {
+      ...title('arrived!', 2700, 1103, 865, 240, 'Caveat', paper, -9),
+      effect: 'Shadow',
+      accent: navy,
+    },
+  ),
+  story(
+    'Travel',
+    'Coastal Escape',
+    '#daeff8',
+    frame(0, 541, 858, 927, 864, 'Oval'),
+    photo('1', 1620, 675, 1080, 1350),
+    photo('2', 2700, 435, 946, 737),
+    print(3, 2170, 925, 546, 597, 8),
+    title('Sea breeze', 540, 217, 949, 224, 'italic Georgia', navy),
+    art('Double curl', blue, 1059, 540, 330, 210, -26),
+    title('low tide', 2777, 1018, 661, 201, 'Dancing Script', blue),
+    label('SALT  /  SUN', 2780, 1229, 650, navy),
+  ),
+  story(
+    'Travel',
+    'Road Trip',
+    gold,
+    photo('0', 982, 649, 1964, 720),
+    frame(1, 2519, 477, 909, 850, 'Rounded'),
+    print(2, 2083, 948, 612, 553, -8),
+    frame(3, 3034, 1081, 361, 446, 'Oval'),
+    title('ROAD TRIP', 507, 147, 901, 256, 'Permanent Marker', ink),
+    label('MILE 001', 316, 1174, 496, ink),
+    art('Wiggle', tomato, 972, 1188, 534, 185),
+    title('pit stop', 1551, 1158, 538, 162, 'Caveat', ink),
+    art('North east', tomato, 3050, 176, 212),
+  ),
+  story(
+    'Travel',
+    'Mountain Journal',
+    '#ebefdc',
+    { ...photo('0', 540, 474, 1080, 948), tear: { edge: 'Bottom', depth: 75 } },
+    frame(1, 1620, 727, 967, 1083, 'Arch'),
+    full(2, 3),
+    frame(3, 1077, 471, 467, 471, 'Oval', 0, 20),
+    title('Off the grid', 540, 1082, 951, 177, 'Playfair Display', pine),
+    label('FIELD NOTES   /   01', 540, 1254, 874, pine),
+    art('Falling leaf', pine, 1268, 924, 182, 336, 9),
+    {
+      ...title('the summit', 2700, 272, 883, 180, 'Caveat', paper),
+      effect: 'Shadow',
+      accent: pine,
+    },
+  ),
+];
+const everyday: Template[] = [
+  story(
+    'Everyday',
+    'Monthly Recap',
+    paper,
+    ...Array.from({ length: 6 }, (_, i) =>
+      photo(
+        String(i),
+        295 + 490 * (i % 2) + 1080 * Math.floor(i / 2),
+        i < 2 ? 728 : 663,
+        455,
+        i < 2 ? 780 : 1130,
+      ),
+    ),
+    title('MONTH IN SIX', 540, 175, 949, 242, 'Bebas Neue', blue),
+    label('CAMERA ROLL', 540, 1233, 705, blue),
+    art('Star', gold, 1083, 1001, 254, 254, 12),
+    art('Sparkle', tomato, 2160, 409, 219),
+  ),
+  story(
+    'Everyday',
+    'Best Friends',
+    '#d6c5ff',
+    print(0, 526, 543, 846, 907, -8),
+    print(1, 1554, 806, 881, 881, 8),
+    print(2, 2695, 566, 920, 915, -5),
+    art('Tape', lime, 522, 112, 351, 87, 4),
+    art('Tape', lime, 2676, 117, 346, 88, -13),
+    title('my people', 520, 1151, 919, 194, 'Permanent Marker', navy, -4),
+    art('Heart', tomato, 1023, 493, 228, 201, 16),
+    art('Loop de loop', navy, 1692, 205, 468, 191),
+    title('same chaos', 2705, 1180, 876, 166, 'Caveat', navy),
+  ),
+];
+const celebrations: Template[] = [
+  story(
+    'Celebrations',
+    'Birthday Bash',
+    pink,
+    frame(0, 523, 842, 896, 899, 'Flower'),
+    full(1, 2),
+    frame(2, 2702, 535, 959, 914, 'Arch'),
+    frame(3, 2145, 1006, 489, 528, 'Star', -9, 21),
+    {
+      ...title('Birthday!', 517, 214, 903, 260, 'Fredoka', wine, -5),
+      effect: 'Retro',
+      accent: gold,
+    },
+    art('Crown', gold, 952, 408, 309, 225, 18),
+    art('Sparkle', wine, 139, 525, 141),
+    title('make a wish', 2738, 1154, 863, 169, 'Pacifico', wine),
+  ),
+  story(
+    'Celebrations',
+    'Graduation Day',
+    navy,
+    photo('0', 540, 511, 943, 890),
+    photo('1', 1837, 675, 1514, 1350),
+    frame(2, 2809, 583, 747, 933, 'Arch', 0, 20),
+    title('CLASS OF 2026', 540, 1114, 929, 214, 'Bebas Neue', gold),
+    label('THE NEXT CHAPTER', 540, 1271, 856, paper),
+    art('Star', gold, 1092, 293, 305, 305, -10),
+    title('we did it!', 2752, 1184, 809, 163, 'Caveat', paper, -4),
+  ),
+  story(
+    'Celebrations',
+    'Festival Lights',
+    wine,
+    frame(0, 540, 770, 896, 1007, 'Arch'),
+    frame(1, 1366, 679, 497, 1097, 'Arch'),
+    frame(2, 1882, 679, 497, 1097, 'Arch'),
+    frame(3, 2700, 514, 889, 881, 'Oval'),
+    title('Festival nights', 540, 157, 971, 166, 'Playfair Display', gold),
+    ...[1080, 2160].flatMap((x) => [
+      art('Sparkle', gold, x, 445, 227),
+      art('Sparkle', paper, x, 649, 105),
+    ]),
+    title('a little magic', 2700, 1104, 923, 178, 'Dancing Script', paper),
+    label('LIGHT  +  LOVE', 2700, 1263, 684, gold),
+  ),
+];
+const love: Template[] = [
+  story(
+    'Love',
+    'Save the Date',
+    '#f5efeb',
+    frame(0, 540, 606, 864, 1024, 'Arch'),
+    photo('1', 1620, 675, 1080, 1350),
+    frame(2, 2700, 726, 879, 795, 'Oval'),
+    art('Heart', wine, 1080, 944, 167, 161, 11),
+    title('Save the date', 541, 1217, 926, 141, 'italic Georgia', wine),
+    title('You & Me', 2700, 194, 852, 211, 'Dancing Script', wine),
+    label('12   .   12   .   2027', 2700, 1236, 924, wine),
+  ),
+  story(
+    'Love',
+    'Our Anniversary',
+    wine,
+    frame(0, 550, 841, 1009, 923, 'Heart'),
+    frame(1, 1620, 376, 916, 593, 'Rounded'),
+    frame(2, 1620, 984, 916, 557, 'Rounded'),
+    full(3, 3),
+    title('Still us', 527, 201, 878, 258, 'italic Georgia', pink),
+    art('Double curl', pink, 1118, 929, 287, 212, 16),
+    {
+      ...title('always', 2700, 1019, 866, 255, 'Dancing Script', paper, -8),
+      effect: 'Shadow',
+      accent: wine,
+    },
+  ),
+  story(
+    'Love',
+    'Family Album',
+    '#e1ead6',
+    print(0, 569, 538, 879, 828, 7),
+    photo('1', 1620, 674, 1080, 1348),
+    print(2, 2676, 797, 911, 894, -6),
+    print(3, 1128, 982, 522, 508, -9),
+    art('Tape', gold, 2680, 366, 341, 88, 6),
+    title('Home', 466, 1143, 745, 249, 'Playfair Display', pine),
+    title('all together', 2700, 171, 927, 182, 'Caveat', pine, 4),
+    art('Heart', tomato, 2166, 733, 262, 226, 12),
+  ),
+  story(
+    'Love',
+    'Pet Appreciation',
+    '#ffdc77',
+    frame(0, 576, 813, 988, 956, 'Blob'),
+    photo('1', 1637, 405, 936, 695),
+    photo('2', 1637, 1037, 936, 514),
+    frame(3, 2704, 595, 976, 981, 'Flower'),
+    title('GOOD DOG', 541, 197, 931, 284, 'Bebas Neue', wine),
+    art('Crown', tomato, 1036, 477, 294, 209, 19),
+    art('Heart', wine, 2136, 998, 183, 164, -14),
+    title('best buddy', 2694, 1217, 897, 143, 'Fredoka', wine),
+  ),
+];
+const food: Template[] = [
+  story(
+    'Food',
+    'Café Crawl',
+    '#472c20',
+    frame(0, 540, 821, 907, 899, 'Oval'),
+    photo('1', 1620, 675, 1080, 1350),
+    frame(2, 2700, 550, 897, 914, 'Rounded'),
+    title('Café crawl', 540, 172, 934, 198, 'Playfair Display', paper),
+    label('FIRST CUP  /  09:00', 540, 304, 845, gold),
+    art('Sparkle', gold, 1090, 751, 255),
+    title('one more?', 2700, 1149, 912, 172, 'Caveat', paper),
+    art('Underline', gold, 2686, 1252, 504, 45),
+  ),
+  story(
+    'Food',
+    'Dinner Club',
+    paper,
+    photo('0', 769, 653, 1454, 753),
+    photo('1', 1829, 455, 594, 802),
+    photo('2', 2691, 695, 978, 1013),
+    title('Dinner Club', 542, 145, 960, 215, 'italic Georgia', tomato),
+    label('01   /   TO SHARE', 540, 1174, 819, tomato),
+    title('the main', 1717, 1137, 784, 164, 'Caveat', tomato),
+    label('03   /   DESSERT', 2700, 104, 914, tomato),
+    art('Sparkle', tomato, 2149, 920, 228),
+  ),
+  story(
+    'Food',
+    'Recipe Card',
+    '#f8edb7',
+    frame(0, 540, 516, 961, 907, 'Rounded'),
+    photo('1', 1359, 786, 503, 1000),
+    photo('2', 1883, 786, 503, 1000),
+    full(3, 3),
+    title('In my kitchen', 540, 1113, 928, 186, 'Georgia', pine),
+    label('RECIPE NO. 01', 540, 1266, 650, pine),
+    title('prep + cook', 1620, 136, 918, 179, 'Caveat', pine),
+    art('Right', tomato, 2160, 714, 244, 130),
+    {
+      ...title('served!', 2698, 1079, 810, 218, 'Permanent Marker', paper, -8),
+      effect: 'Shadow',
+      accent: pine,
+    },
+  ),
+];
+const creators: Template[] = [
+  story(
+    'Creators',
+    'Before & After',
+    ink,
+    photo('0', 540, 783, 1080, 1134),
+    photo('1', 1620, 783, 1080, 1134),
+    frame(2, 2700, 520, 922, 919, 'Oval'),
+    title('BEFORE', 540, 115, 840, 192, 'Bebas Neue', paper),
+    title('AFTER', 1620, 115, 840, 192, 'Bebas Neue', lime),
+    art('Right', lime, 1080, 747, 390, 211),
+    label('THE DETAILS', 2700, 1162, 922, lime),
+  ),
+  story(
+    'Creators',
+    'New Drop',
+    blue,
+    photo('0', 542, 770, 934, 859),
+    photo('1', 1620, 675, 1080, 1350),
+    frame(2, 2700, 510, 941, 911, 'Ticket'),
+    title('NEW DROP', 530, 172, 925, 273, 'Bebas Neue', paper),
+    label('LIMITED EDITION', 540, 1275, 853, paper),
+    art('Lightning', gold, 1110, 424, 320, 351, 12),
+    title('SHOP NOW', 2700, 1140, 921, 233, 'Bebas Neue', gold),
+  ),
+  story(
+    'Creators',
+    'Studio Process',
+    paper,
+    photo('0', 537, 473, 964, 845),
+    photo('1', 1344, 734, 456, 1111),
+    photo('2', 1863, 734, 485, 1111),
+    full(3, 3),
+    title('From scratch', 531, 1056, 939, 175, 'Playfair Display', ink),
+    label('01    /    IDEA', 533, 1243, 759, tomato),
+    label('02    /    IN PROGRESS', 1620, 91, 974, tomato),
+    art('North east', tomato, 1076, 680, 171),
+    art('North east', tomato, 2160, 680, 171),
+    {
+      ...title('FINISHED', 2700, 1094, 914, 251, 'Bebas Neue', paper),
+      effect: 'Shadow',
+      accent: ink,
+    },
+  ),
+  story(
+    'Creators',
+    'Fit Check',
+    '#d8d9dd',
+    frame(0, 561, 754, 866, 1071, 'Arch'),
+    photo('1', 1620, 675, 1080, 1350),
+    photo('2', 2698, 372, 950, 654),
+    photo('3', 2698, 956, 950, 475),
+    title('FIT CHECK', 523, 123, 933, 206, 'Bebas Neue', ink),
+    label('LOOK  /  01', 2700, 1269, 778, ink),
+    frame(4, 2170, 902, 470, 470, 'Oval', 0, 19),
+    art('Sparkle', blue, 1042, 483, 299),
+    art('Sparkle', blue, 931, 664, 101),
+  ),
+];
+// Interleave occasions so the unfiltered gallery starts with a variety of styles.
+const groups = [travel, celebrations, love, food, creators, everyday];
+export const collection = Array.from({ length: Math.max(...groups.map((g) => g.length)) }, (_, i) =>
+  groups.flatMap((g) => g.slice(i, i + 1)),
+).flat();
