@@ -9,6 +9,8 @@ import { imports } from './imports.ts';
 import { History } from '../core/history.ts';
 import { sampleKeys } from '../services/images.ts';
 import { blank, caption, height, example, type Layer } from '../core/model.ts';
+import { compose, templates } from '../core/templates.ts';
+import { render } from '../editor/render.ts';
 import { layouts, postcards } from '../core/layouts.ts';
 import type { Editor } from '../editor/editor.ts';
 
@@ -56,8 +58,14 @@ export function sidebar(e: Editor) {
     active = 'Edit';
     e.refresh();
   }
+  const crop = button('Crop', undefined, () => {
+    e.cropping = e.cropping || e.selected?.kind !== 'photo' ? undefined : e.selected;
+    e.refresh();
+    if (e.cropping) toast('Drag to reframe · Pinch to zoom');
+  });
   toolbar.append(
     button('Edit', 'SlidersHorizontal', () => show('Edit')),
+    crop,
     button('Duplicate', 'Copy', () => e.layerAction('duplicate'), true),
     button('Delete', 'Trash2', () => e.layerAction('remove'), true),
     button('Deselect', 'X', () => show(mobile.matches ? undefined : 'Media'), true),
@@ -139,6 +147,38 @@ export function sidebar(e: Editor) {
   function presets() {
     const ids = userIds().length ? userIds() : sampleKeys;
     note('Apply a layout to your media tray. This replaces the current canvas. Undo restores it.');
+    const clips = new Set(ids.filter((id) => e.images.get(id)?.clip));
+    const heading = document.createElement('h3');
+    heading.textContent = 'Templates · 3 slides';
+    panel.append(heading);
+    for (const design of templates) {
+      const preview = compose(e.project, design, ids, clips);
+      const count = preview.layers.filter((l) => l.kind === 'photo').length;
+      const item = button(design.name, undefined, () => {
+        e.change(() => {
+          e.project = preview;
+          e.selected = undefined;
+          e.pan = false;
+          e.zoom = 1;
+        });
+        if (mobile.matches) show();
+        get('viewport').scrollLeft = 0;
+      });
+      item.className = 'template';
+      const canvas = document.createElement('canvas');
+      canvas.width = 648;
+      canvas.height = height(preview) / 5;
+      render(canvas, preview, e.images);
+      const slots = document.createElement('small');
+      slots.textContent = count + ' frames';
+      item.prepend(canvas);
+      item.append(slots);
+      panel.append(item);
+    }
+    note('Templates repeat items if needed. Tap a frame and use Edit → Replace media to swap it.');
+    const basic = document.createElement('h3');
+    basic.textContent = 'Classic layouts';
+    panel.append(basic);
     const postcard = button('Postcards · 6 items', 'Images', () => {
       e.change(() => {
         postcards(e.project, ids);
@@ -246,6 +286,11 @@ export function sidebar(e: Editor) {
     const scroll = resetScroll ? 0 : panel.scrollTop;
     document.body.classList.toggle('open', !!active);
     document.body.classList.toggle('editing', active === 'Edit');
+    if (e.cropping !== e.selected || e.pan || active === 'Edit') e.cropping = undefined;
+    crop.hidden = e.selected?.kind !== 'photo';
+    crop.textContent = e.cropping ? 'Done' : 'Crop';
+    crop.setAttribute('aria-label', e.cropping ? 'Finish crop' : 'Crop');
+    crop.setAttribute('aria-pressed', String(!!e.cropping));
     toolbar.hidden = !e.selected || e.pan;
     for (const b of nav.querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.dataset.tab === active));

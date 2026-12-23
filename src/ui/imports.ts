@@ -2,6 +2,7 @@ import { importVideo } from '../services/video.ts';
 import { get, toast } from './dom.ts';
 import { sampleKeys, importImage } from '../services/images.ts';
 import { example, type Photo } from '../core/model.ts';
+import { compose, templates } from '../core/templates.ts';
 import { arrange } from '../core/layouts.ts';
 import type { Editor } from '../editor/editor.ts';
 
@@ -27,7 +28,25 @@ export function imports(e: Editor, onFinish: () => void) {
       }
     }
     if (!keys.length) return;
-    if (target && e.project.layers.includes(target)) {
+    const demo =
+      !target &&
+      e.project.layers.some((l) => l.kind === 'photo' && sampleKeys.includes(l.source)) &&
+      templates.find(
+        (t) =>
+          JSON.stringify(compose(e.project, t, sampleKeys, new Set()).layers) ===
+          JSON.stringify(e.project.layers),
+      );
+    if (demo) {
+      e.change(() => {
+        e.project = compose(
+          e.project,
+          demo,
+          keys,
+          new Set(keys.filter((id) => e.images.get(id)?.clip)),
+        );
+        e.selected = undefined;
+      });
+    } else if (target && e.project.layers.includes(target)) {
       e.change(() =>
         Object.assign(target, {
           source: keys[0],
