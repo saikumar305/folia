@@ -103,3 +103,11 @@ test('showcase designs include a media slot on every slide and editable copy', (
     }
   }
 });
+
+test('template search combines words across category, title, caption and artwork', async () => {
+  const { matchesTemplate, templateTerms } = await import('../src/core/template-search.ts');
+  const terms = templateTerms(templates.find((t) => t.name === 'Cafe Special')!);
+  assert.equal(matchesTemplate(terms, ' SHOP   café  tart cherries '), true);
+  assert.equal(matchesTemplate(terms, 'wedding café'), false);
+  assert.equal(matchesTemplate(terms, '  '), true);
+});

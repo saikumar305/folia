@@ -55,7 +55,7 @@ dialog.templates {
 .designs .template {
   display: grid;
   width: 100%;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   padding: 0 0 10px;
   text-align: left;
@@ -94,7 +94,7 @@ dialog.templates {
     padding: 4px 0;
   }
 }
-@media (min-height: 680px) {
+@media (min-height: 680px) and (min-width: 960px) {
   .filters {
     flex-wrap: wrap;
   }
@@ -111,5 +111,110 @@ dialog.templates {
   }
   .templates input {
     width: 30%;
+  }
+}
+.templates #content > div:first-child {
+  min-width: 0;
+}
+.filters button,
+.templates .detail-actions button,
+.detail-controls button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.filters button:focus-visible {
+  outline-offset: -3px;
+}
+.designs > p {
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 20px;
+}
+.designs > p button {
+  margin: 10px auto;
+  background: var(--soft);
+}
+.template-detail {
+  grid-row: 1/-1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(110px, 1fr) auto auto auto;
+  gap: 8px;
+  overflow: auto;
+  text-align: center;
+}
+.template-detail h3 {
+  font-size: 18px;
+  margin: 0;
+}
+.detail-stage {
+  contain: size;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  background: #f4f3f2;
+  border-radius: 14px;
+  padding: 12px;
+}
+.detail-stage canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  box-shadow: 0 4px 14px #17172619;
+}
+.detail-actions,
+.detail-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.detail-controls {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.detail-controls button {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.detail-actions .primary {
+  background: #bf3524;
+}
+@media (max-height: 510px) and (min-width: 570px) {
+  .template-detail {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: repeat(4, auto);
+    align-items: center;
+  }
+  .detail-stage {
+    grid-column: 1;
+    grid-row: 1/-1;
+    height: 100%;
+  }
+}
+.category-menu {
+  display: none;
+}
+@media (max-width: 959px) {
+  .templates .filters {
+    display: none;
+  }
+  .category-menu {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 8px 0;
+    padding: 0 12px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font-size: 16px;
+  }
+}
+@media (min-width: 600px) and (max-width: 959px) and (max-height: 550px) {
+  .category-menu,
+  .templates input {
+    width: 50%;
   }
 }

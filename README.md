@@ -16,7 +16,7 @@ Choose **Stickers → Animated GIFs** for six local loops. Drag, scale, rotate a
 
 ## Templates and touch editing
 
-Open **Layouts → Template gallery** to browse 36 editable three-slide designs. Filter by Travel, Everyday, Celebrations, Love, Food, Creators, Shop, Events or Portfolio. Search by name or caption. Previews use your media tray in order and repeat items when needed. You can edit a sample template before importing media. Import fills its sample frames and keeps captions, crops, colors and custom titles. Undo restores the previous canvas.
+Open **Layouts → Template gallery** to browse 36 editable three-slide designs. Filter by Travel, Everyday, Celebrations, Love, Food, Creators, Shop, Events or Portfolio. Search by name, caption or sticker. Select a design to preview its slides, then choose **Use template** to apply it or **Back** to return to your results. Previews use your media tray in order and repeat items when needed. You can edit a sample template before importing media. Import fills its sample frames and keeps captions, crops, colors and custom titles. Undo restores the previous canvas.
 
 Swipe to browse, then tap a layer to select it. Drag to move, pinch to resize or twist to rotate. On photos and clips, drag the right or bottom handle to adjust one dimension. Use **Crop** to pinch and drag the image inside its frame, then tap **Done**. The hand tool pans without changing layers.
 
