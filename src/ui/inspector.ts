@@ -62,6 +62,49 @@ export function inspector(
     input.onchange = () => e.commit();
     panel.append(label);
   }
+  slider('Opacity %', Math.round((l.opacity ?? 1) * 100), 0, 100, (v) => {
+    if (v >= 100) delete l.opacity;
+    else l.opacity = v / 100;
+  });
+  const toggles = document.createElement('div');
+  toggles.className = 'layer-toggles';
+  const flipH = button('Flip H', 'FlipHorizontal2', () =>
+    e.change(() => {
+      if (l.flipX) delete l.flipX;
+      else l.flipX = true;
+    }),
+  );
+  flipH.setAttribute('aria-pressed', String(Boolean(l.flipX)));
+  flipH.disabled = Boolean(l.locked);
+  const flipV = button('Flip V', 'FlipVertical2', () =>
+    e.change(() => {
+      if (l.flipY) delete l.flipY;
+      else l.flipY = true;
+    }),
+  );
+  flipV.setAttribute('aria-pressed', String(Boolean(l.flipY)));
+  flipV.disabled = Boolean(l.locked);
+  const lock = button(l.locked ? 'Unlock' : 'Lock', l.locked ? 'Unlock' : 'Lock', () =>
+    e.change(() => {
+      if (l.locked) delete l.locked;
+      else l.locked = true;
+    }),
+  );
+  lock.setAttribute('aria-pressed', String(Boolean(l.locked)));
+  const hide = button(l.hidden ? 'Show' : 'Hide', l.hidden ? 'Eye' : 'EyeOff', () =>
+    e.change(() => {
+      if (l.hidden) delete l.hidden;
+      else l.hidden = true;
+    }),
+  );
+  hide.setAttribute('aria-pressed', String(Boolean(l.hidden)));
+  toggles.append(flipH, flipV, lock, hide);
+  panel.append(toggles);
+
+  if (l.locked) {
+    panel.append(button('Duplicate layer', 'Copy', () => e.layerAction('duplicate')));
+    return;
+  }
   if (l.kind === 'text') {
     const input = l.box ? document.createElement('textarea') : document.createElement('input');
     input.value = l.value;

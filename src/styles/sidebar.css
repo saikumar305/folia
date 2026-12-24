@@ -326,3 +326,50 @@ small svg {
   background: var(--soft);
   border-color: var(--accent);
 }
+.layer-toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.layer-toggles button {
+  background: #f6f6f8;
+  padding: 8px 6px;
+  font-size: 13px;
+}
+.layer-toggles button[aria-pressed='true'] {
+  background: var(--soft);
+  border: 1px solid var(--accent);
+}
+.layer-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.layer-row > button:first-child {
+  flex: 1;
+  min-width: 0;
+  background: #f6f6f8;
+  justify-content: flex-start;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.layer-row > button:first-child:hover {
+  background: var(--soft);
+}
+.layer-row > button img {
+  width: 34px;
+  border-radius: 6px;
+}
+.layer-row > button:not(:first-child) {
+  flex: none;
+  padding: 6px;
+  color: var(--muted);
+}
+.layer-row > button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--soft);
+}
+.layer-row.is-hidden > button:first-child {
+  opacity: 0.48;
+}

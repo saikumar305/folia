@@ -21,11 +21,17 @@ export function bindGestures(editor: Editor, board: HTMLElement, view: HTMLEleme
     pointers.set(first.pointerId, point(first));
     let start = pose();
     let handle = first.target instanceof HTMLElement ? first.target.dataset.resize : undefined;
+    if (editor.selected?.locked) handle = undefined;
     const layer = handle
       ? editor.selected
-      : editor.cropping && hitLayer(editor.cropping, start)
+      : editor.cropping &&
+          !editor.cropping.locked &&
+          !editor.cropping.hidden &&
+          hitLayer(editor.cropping, start)
         ? editor.cropping
-        : [...editor.project.layers].reverse().find((l) => hitLayer(l, start));
+        : [...editor.project.layers]
+            .reverse()
+            .find((l) => !l.hidden && !l.locked && hitLayer(l, start));
     let navigate = first.pointerType === 'touch' && !handle && editor.selected !== layer;
     let moved = false;
     let original = layer && { ...layer };

@@ -47,7 +47,10 @@ export function transformCrop(
   const { naturalWidth: iw, naturalHeight: ih } = image;
   const fit = Math.max(w / iw, h / ih);
   const zoom = clamp(frame.zoom * ratio(from, to), 1, 4);
-  const local = (p: Point) => rotate({ x: p.x - frame.x, y: p.y - frame.y }, -frame.angle);
+  const local = (p: Point) => {
+    const d = rotate({ x: p.x - frame.x, y: p.y - frame.y }, -frame.angle);
+    return { x: frame.flipX ? -d.x : d.x, y: frame.flipY ? -d.y : d.y };
+  };
   const a = local(from),
     b = local(to);
   // Keep the source pixel under the pinch anchored, until a crop edge is reached.

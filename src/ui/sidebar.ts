@@ -261,6 +261,8 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
   function layers() {
     if (!e.project.layers.length) note('Add media or text to create a layer.');
     for (const [i, layer] of e.project.layers.entries()) {
+      const row = document.createElement('div');
+      row.className = 'layer-row' + (layer.hidden ? ' is-hidden' : '');
       const item = button(
         layer.kind === 'text'
           ? layer.value
@@ -274,7 +276,30 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
         const poster = e.images.get(layer.source);
         if (poster) item.prepend(poster.cloneNode());
       }
-      panel.prepend(item);
+      const toggleHide = button(
+        layer.hidden ? 'Show layer' : 'Hide layer',
+        layer.hidden ? 'EyeOff' : 'Eye',
+        () =>
+          e.change(() => {
+            if (layer.hidden) delete layer.hidden;
+            else layer.hidden = true;
+          }),
+        true,
+      );
+      toggleHide.setAttribute('aria-pressed', String(Boolean(layer.hidden)));
+      const toggleLock = button(
+        layer.locked ? 'Unlock layer' : 'Lock layer',
+        layer.locked ? 'Lock' : 'Unlock',
+        () =>
+          e.change(() => {
+            if (layer.locked) delete layer.locked;
+            else layer.locked = true;
+          }),
+        true,
+      );
+      toggleLock.setAttribute('aria-pressed', String(Boolean(layer.locked)));
+      row.append(item, toggleHide, toggleLock);
+      panel.prepend(row);
     }
   }
   let photoTool: PhotoTool = 'Crop';
@@ -291,8 +316,9 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     const scroll = resetScroll ? 0 : panel.scrollTop;
     document.body.classList.toggle('open', !!active);
     document.body.classList.toggle('editing', active === 'Edit');
-    if (e.cropping !== e.selected || e.pan || active === 'Edit') e.cropping = undefined;
-    crop.hidden = e.selected?.kind !== 'photo';
+    if (e.cropping !== e.selected || e.pan || active === 'Edit' || e.selected?.locked)
+      e.cropping = undefined;
+    crop.hidden = e.selected?.kind !== 'photo' || Boolean(e.selected.locked || e.selected.hidden);
     crop.textContent = e.cropping ? 'Done' : 'Crop';
     crop.setAttribute('aria-label', e.cropping ? 'Finish crop' : 'Crop');
     crop.setAttribute('aria-pressed', String(!!e.cropping));

@@ -1,5 +1,5 @@
 import { trails, stickers, type StickerId } from '../core/art.ts';
-import type { Layer, Point } from '../core/model.ts';
+import type { Frame, Layer, Point } from '../core/model.ts';
 import { contains, rotate } from '../core/geometry.ts';
 
 const paths = new Map<StickerId, Path2D>();
@@ -34,15 +34,18 @@ export function fitArt(
   ctx.setTransform(transform);
 }
 
+export function shapePoint(layer: Frame, point: Point) {
+  const local = rotate({ x: point.x - layer.x, y: point.y - layer.y }, -layer.angle);
+  const x = layer.flipX ? -local.x : local.x;
+  const y = layer.flipY ? -local.y : local.y;
+  return { x: 50 + (100 * x) / layer.w, y: 50 + (100 * y) / layer.h };
+}
+
 export function hitLayer(layer: Layer, point: Point) {
   if (!contains(layer, point)) return false;
   if (layer.kind !== 'photo' || !layer.shape) return true;
-  const local = rotate({ x: point.x - layer.x, y: point.y - layer.y }, -layer.angle);
-  return hitContext().isPointInPath(
-    artwork(layer.shape),
-    50 + (100 * local.x) / layer.w,
-    50 + (100 * local.y) / layer.h,
-  );
+  const p = shapePoint(layer, point);
+  return hitContext().isPointInPath(artwork(layer.shape), p.x, p.y);
 }
 
 let context: CanvasRenderingContext2D | undefined;

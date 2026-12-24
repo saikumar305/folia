@@ -19,6 +19,7 @@ export function timeline(p: Project, images: Images, index: number) {
   const clips: { layer: Photo; clip: Clip; start: number; end: number; seconds: number }[] = [];
   let animated = false;
   for (const layer of p.layers) {
+    if (layer.hidden) continue;
     if (layer.kind !== 'photo' && !(layer.kind === 'sticker' && layer.motion)) continue;
     const radius = extent(layer).x;
     if (layer.x + radius <= index * WIDTH || layer.x - radius >= (index + 1) * WIDTH) continue;

@@ -42,7 +42,7 @@ export function stage(editor: Editor) {
     frame = 0;
     if (reduced.matches) return;
     const p = editor.project;
-    const moving = p.layers.filter((l) => l.kind === 'sticker' && l.motion);
+    const moving = p.layers.filter((l) => l.kind === 'sticker' && l.motion && !l.hidden);
     if (!moving.length) return;
     frame = requestAnimationFrame(animate);
     if (now - last < 65 || get<HTMLDialogElement>('modal').open) return;
@@ -71,13 +71,14 @@ export function stage(editor: Editor) {
       undefined,
       reduced.matches ? 0 : performance.now() / 1000,
     );
-    if (!frame && !reduced.matches && p.layers.some((l) => l.kind === 'sticker' && l.motion))
-      frame = requestAnimationFrame(animate);
+    const moving = p.layers.some((l) => l.kind === 'sticker' && l.motion && !l.hidden);
+    if (!frame && !reduced.matches && moving) frame = requestAnimationFrame(animate);
     const l = editor.selected;
-    box.hidden = !l || editor.pan;
+    box.hidden = !l || editor.pan || Boolean(l.hidden);
     box.classList.toggle('crop', !!l && editor.cropping === l);
     box.classList.toggle('photo', l?.kind === 'photo');
     if (l) {
+      box.classList.toggle('locked', Boolean(l.locked));
       const s = editor.scale;
       Object.assign(box.style, {
         left: l.x * s + 'px',

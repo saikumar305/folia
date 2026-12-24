@@ -223,3 +223,10 @@ footer {
 [data-resize='height']::before {
   transform: rotate(90deg);
 }
+#selection.locked {
+  border-style: dashed;
+  border-color: #6b7280;
+}
+#selection.locked button {
+  display: none;
+}
