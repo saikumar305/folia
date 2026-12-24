@@ -6,7 +6,6 @@ import { musicControls } from './video-controls.ts';
 import { button, get, toast, type Icon } from './dom.ts';
 import { color, inspector, type PhotoTool } from './inspector.ts';
 import { imports } from './imports.ts';
-import { History } from '../core/history.ts';
 import { sampleKeys } from '../services/images.ts';
 import { slideColor, setSlideColor, setAllColors } from '../core/backgrounds.ts';
 import { WIDTH, blank, caption, height, example, type Layer } from '../core/model.ts';
@@ -127,18 +126,12 @@ export function sidebar(e: Editor) {
     });
     start.className = 'outline';
     panel.append(start);
-    if (own.length || e.project.music || e.missingMedia)
-      panel.append(
-        button('Clear local project', 'Trash2', () => {
-          if (!confirm('Clear the media and edits in this project only?')) return;
-          own.forEach((id) => e.images.delete(id));
-          e.project = blank();
-          e.history = new History();
-          e.selected = undefined;
-          e.clearDraftMedia();
-          e.refresh();
-        }),
-      );
+    panel.append(
+      button('Clear local project', 'Trash2', () => {
+        if (!confirm('Clear the media and edits in this project only?')) return;
+        e.clearProject();
+      }),
+    );
     const privacy = document.createElement('small');
     privacy.append(button('Privacy policy', 'LockKeyhole', openPrivacy));
     panel.append(privacy);
