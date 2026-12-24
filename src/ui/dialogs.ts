@@ -1,3 +1,4 @@
+import policy from '../../public/privacy.html?raw';
 import type { Editor } from '../editor/editor.ts';
 import { gallery } from './template-gallery.ts';
 import { playback } from './playback.ts';
@@ -154,4 +155,16 @@ export async function exportProject(p: Project, images: Images) {
         'Export failed. ' +
         (error instanceof Error ? error.message : 'Try fewer slides or smaller files.');
   }
+}
+
+export function openPrivacy() {
+  open('Privacy policy');
+  const doc = new DOMParser().parseFromString(policy, 'text/html');
+  for (const block of doc.querySelectorAll('article > h2, article > p')) {
+    const line = document.createElement(block.tagName === 'H2' ? 'h3' : 'p');
+    line.textContent = block.textContent;
+    line.style.overflowWrap = 'anywhere';
+    content.append(line);
+  }
+  modal.scrollTop = 0;
 }

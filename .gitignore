@@ -11,3 +11,4 @@ android/build/
 *.p12
 *.jks
 *.apk
+*.aab

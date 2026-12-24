@@ -11,7 +11,7 @@ import { sampleKeys } from '../services/images.ts';
 import { slideColor, setSlideColor, setAllColors } from '../core/backgrounds.ts';
 import { WIDTH, blank, caption, height, example, type Layer } from '../core/model.ts';
 import { templates } from '../core/templates.ts';
-import { openTemplates } from './dialogs.ts';
+import { openPrivacy, openTemplates } from './dialogs.ts';
 import { layouts, postcards } from '../core/layouts.ts';
 import type { Editor } from '../editor/editor.ts';
 
@@ -140,11 +140,7 @@ export function sidebar(e: Editor) {
         }),
       );
     const privacy = document.createElement('small');
-    privacy.append(
-      button('Files stay on this device', 'LockKeyhole', () =>
-        toast('Your draft stays in local storage on this device.'),
-      ),
-    );
+    privacy.append(button('Privacy policy', 'LockKeyhole', openPrivacy));
     panel.append(privacy);
   }
   function presets() {
