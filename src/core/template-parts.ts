@@ -6,6 +6,9 @@ export const categories = [
   'Love',
   'Food',
   'Creators',
+  'Shop',
+  'Events',
+  'Portfolio',
 ] as const;
 export type Template = {
   name: string;

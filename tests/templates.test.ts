@@ -88,3 +88,18 @@ test('manual replacements and added layers survive filling remaining slots', () 
   p.title = 'Custom';
   assert.equal(compose(p, templates[1], sampleKeys, new Set()).title, 'Custom');
 });
+
+test('showcase designs include a media slot on every slide and editable copy', () => {
+  for (const category of ['Shop', 'Portfolio', 'Events']) {
+    const designs = templates.filter((t) => t.category === category);
+    assert.ok(designs.length >= 4);
+    for (const t of designs) {
+      const project = compose(blank(), t, sampleKeys, new Set());
+      const slides = new Set(
+        project.layers.filter((l) => l.kind === 'photo').map((l) => Math.floor(l.x / 1080)),
+      );
+      assert.deepEqual([...slides].sort(), [0, 1, 2]);
+      assert.ok(project.layers.filter((l) => l.kind === 'text').length >= 2);
+    }
+  }
+});

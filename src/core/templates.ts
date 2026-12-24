@@ -1,3 +1,4 @@
+import { showcase } from './showcase.ts';
 import { art, type Template } from './template-parts.ts';
 import { collection } from './collection.ts';
 import {
@@ -16,6 +17,7 @@ const ink = '#18181b',
   lime = '#ddff44',
   plum = '#61114b';
 export const templates: Template[] = [
+  ...showcase,
   ...collection,
   {
     name: 'Slow Sundays',
