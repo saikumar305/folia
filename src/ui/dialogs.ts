@@ -104,7 +104,10 @@ export async function exportProject(p: Project, images: Images) {
             index,
             (n, f) => {
               status.textContent =
-                'Rendering ' + n + ' of ' + p.count +
+                'Rendering ' +
+                n +
+                ' of ' +
+                p.count +
                 (f === undefined ? '' : ' · ' + Math.round(f * 100) + '%');
             },
             controller.signal,
