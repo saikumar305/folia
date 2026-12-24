@@ -71,8 +71,8 @@ export function stage(editor: Editor) {
       undefined,
       reduced.matches ? 0 : performance.now() / 1000,
     );
-    if (!frame && !reduced.matches && p.layers.some((l) => l.kind === 'sticker' && l.motion && !l.hidden))
-      frame = requestAnimationFrame(animate);
+    const moving = p.layers.some((l) => l.kind === 'sticker' && l.motion && !l.hidden);
+    if (!frame && !reduced.matches && moving) frame = requestAnimationFrame(animate);
     const l = editor.selected;
     box.hidden = !l || editor.pan || Boolean(l.hidden);
     box.classList.toggle('crop', !!l && editor.cropping === l);
