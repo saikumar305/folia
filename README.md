@@ -10,7 +10,7 @@ Slide colors and editable layers move together. A layer crossing a seam follows 
 
 ## Slide backgrounds and animated stickers
 
-In **Background**, choose a numbered slide and pick a color. Use **Apply color to all slides** to copy it across the carousel. Move or resize full-bleed photos to reveal the background.
+In **Background**, choose a numbered slide and pick a color. Choose a gradient to edit its top and bottom colors, or select a solid swatch. Use **Apply background to all slides** to copy it across the carousel. Move or resize full-bleed photos to reveal the background.
 
 Choose **Stickers → Animated GIFs** for six local loops. Drag, scale, rotate and recolor them like any other sticker. On the web, **Save sticker GIF** downloads a transparent loop in the selected color. The carousel exports an animated still slide as a five-second MP4. Video slides keep their clip timing. Reduced motion pauses editor animations, and **Play slide** previews the exported motion. This picker uses built-in designs only.
 

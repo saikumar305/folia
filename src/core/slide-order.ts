@@ -15,6 +15,7 @@ export function moveSlide(p: Project, from: number, to: number) {
   const order = Array.from({ length: p.count }, (_, i) => i);
   order.splice(to, 0, ...order.splice(from, 1));
   if (p.slideColors) p.slideColors = order.map((i) => slideColor(p, i));
+  if (p.gradientEnds) p.gradientEnds = order.map((i) => p.gradientEnds![i]);
   const width = p.count * WIDTH;
   for (const layer of p.layers) {
     if (layer.kind === 'photo' && !layer.followsSlide && spansCarousel(layer, width)) continue;

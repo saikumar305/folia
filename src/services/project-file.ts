@@ -83,6 +83,14 @@ export function parseProject(raw: string) {
         p.slideColors.length === p.count &&
         p.slideColors.every((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c))),
   );
+  check(
+    p.gradientEnds === undefined ||
+      (Array.isArray(p.gradientEnds) &&
+        p.gradientEnds.length === p.count &&
+        p.gradientEnds.every(
+          (c) => c === null || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)),
+        )),
+  );
   if (format === 'Folia/1') check(soundtrack === undefined);
   else {
     check(isRecord(soundtrack));
