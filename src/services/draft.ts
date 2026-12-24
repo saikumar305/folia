@@ -1,4 +1,4 @@
-import type { Project } from '../core/model.ts';
+import { blank, type Project } from '../core/model.ts';
 import { sampleKeys, type Images, type Clip } from './images.ts';
 type MediaRecord = { src: string; clip?: Clip };
 type Draft = { project: Project; recovery?: Project; photos?: [string, string, Clip?][] };
@@ -160,4 +160,11 @@ export async function save(
   } finally {
     db.close();
   }
+}
+
+/** Never replace the active draft after a failed restore. */
+export async function createRecoveryDraft() {
+  const key = 'import:Recovery ' + crypto.randomUUID();
+  await save(blank(), new Map(), key);
+  return key;
 }

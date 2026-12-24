@@ -8,12 +8,12 @@ import './styles/stage.css';
 import './styles/mobile.css';
 import './styles/slides.css';
 import { slideStrip } from './ui/slide-strip.ts';
-import { get, decorate, toast } from './ui/dom.ts';
+import { button, get, decorate, toast } from './ui/dom.ts';
 import { preview, exportProject } from './ui/dialogs.ts';
 import { sidebar } from './ui/sidebar.ts';
 import { Editor } from './editor/editor.ts';
 import { stage } from './editor/stage.ts';
-import { restore } from './services/draft.ts';
+import { activate, createRecoveryDraft, restore } from './services/draft.ts';
 import { samples } from './services/images.ts';
 import {
   defaultTitle,
@@ -161,6 +161,28 @@ function controls(e: Editor) {
   };
   e.refresh();
 }
+function recoverDraft() {
+  const dialog = document.createElement('dialog');
+  const title = document.createElement('h2');
+  title.textContent = 'Draft unavailable';
+  const message = document.createElement('p');
+  message.textContent = 'Your saved draft could not be opened. No changes have been made.';
+  dialog.setAttribute('aria-label', title.textContent);
+  dialog.oncancel = (event) => event.preventDefault();
+  const retry = button('Retry opening draft', undefined, () => location.reload());
+  const fresh = button('Start a separate project', undefined, async () => {
+    fresh.disabled = true;
+    try {
+      activate(await createRecoveryDraft());
+    } catch {
+      message.textContent = 'Could not create a new project. Your original draft is untouched.';
+      fresh.disabled = false;
+    }
+  });
+  dialog.append(title, message, retry, fresh);
+  document.body.append(dialog);
+  dialog.showModal();
+}
 async function start() {
   decorate();
   const [images] = await Promise.all([
@@ -169,11 +191,17 @@ async function start() {
   ]);
   let missing = 0;
   let history = new History();
-  const draft = await restore(
-    images,
-    (count) => (missing = count),
-    (prior) => (history = new History(prior)),
-  ).catch(() => toast('Draft unavailable. Export before leaving.'));
+  let draft;
+  try {
+    draft = await restore(
+      images,
+      (count) => (missing = count),
+      (prior) => (history = new History(prior)),
+    );
+  } catch {
+    recoverDraft();
+    return;
+  }
   const editor = new Editor(draft ?? example(), images);
   editor.history = history;
   editor.missingMedia = missing;
