@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { saveToGallery } from '../src/services/gallery.ts';
+import { saveRenderedSlides, saveToGallery } from '../src/services/gallery.ts';
 
 const photos = ['first', 'second', 'last'].map(
   (name) => new File([name], name + '.jpg', { type: 'image/jpeg' }),
@@ -49,4 +49,40 @@ test('a failed write stops export and reports only completed slides', async () =
     /slide 2/,
   );
   assert.deepEqual(saved, [1]);
+});
+
+test('streamed gallery export saves each slide before rendering the next and resumes failures', async () => {
+  const events: string[] = [];
+  let fail = true;
+  const gallery = {
+    begin: () => events.push('begin'),
+    saveJpeg: (_: string, n: number) => {
+      events.push('save ' + n);
+      return n !== 2 || !fail;
+    },
+    share() {},
+  };
+  const render = async (i: number) => {
+    events.push('render ' + i);
+    return new File(['jpeg'], 'slide.jpg', { type: 'image/jpeg' });
+  };
+  const signal = new AbortController().signal;
+  const encode = async () => 'base64';
+  let saved = 0;
+  const progress = (n: number) => (saved = n);
+  await assert.rejects(saveRenderedSlides(gallery, 3, saved, render, progress, signal, encode));
+  assert.equal(saved, 1);
+  fail = false;
+  await saveRenderedSlides(gallery, 3, saved, render, progress, signal, encode);
+  assert.deepEqual(events, [
+    'begin',
+    'render 0',
+    'save 1',
+    'render 1',
+    'save 2',
+    'render 1',
+    'save 2',
+    'render 2',
+    'save 3',
+  ]);
 });

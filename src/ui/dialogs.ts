@@ -2,11 +2,11 @@ import policy from '../../public/privacy.html?raw';
 import type { Editor } from '../editor/editor.ts';
 import { gallery } from './template-gallery.ts';
 import { playback } from './playback.ts';
-import { galleryActions } from './android.ts';
+import { streamingGalleryActions } from './android.ts';
 import { height, WIDTH, type Project } from '../core/model.ts';
 import { render } from '../editor/render.ts';
 import { canvas, type Images } from '../services/images.ts';
-import { bundle, download, slides } from '../services/export.ts';
+import { bundle, download, renderSlide, slides, validateExportMedia } from '../services/export.ts';
 import { button, get } from './dom.ts';
 
 const modal = get<HTMLDialogElement>('modal');
@@ -89,6 +89,35 @@ export async function exportProject(p: Project, images: Images) {
   const controller = new AbortController();
   cleanup = () => controller.abort();
   try {
+    validateExportMedia(p, images);
+    if (window.FoliaGallery) {
+      status.textContent = 'Render and save slides one at a time. Keep Folia open.';
+      const cache = new Map<Blob, Promise<AudioBuffer>>();
+      streamingGalleryActions(
+        content,
+        status,
+        p.count,
+        (index) =>
+          renderSlide(
+            p,
+            images,
+            index,
+            (n, f) => {
+              status.textContent =
+                'Rendering ' +
+                n +
+                ' of ' +
+                p.count +
+                (f === undefined ? '' : ' · ' + Math.round(f * 100) + '%');
+            },
+            controller.signal,
+            cache,
+          ),
+        window.FoliaGallery,
+        controller.signal,
+      );
+      return;
+    }
     const files = await slides(
       p,
       images,
@@ -108,10 +137,6 @@ export async function exportProject(p: Project, images: Images) {
           ? 'MP4 video and JPEG stills'
           : 'MP4 video'
         : WIDTH + ' × ' + height(p) + ' px · JPEG') + ' · Select in numbered order in Instagram.';
-    if (window.FoliaGallery) {
-      galleryActions(content, status, files, window.FoliaGallery);
-      return;
-    }
     const list = document.createElement('div');
     list.className = 'files';
     files.forEach((f, index) => {
