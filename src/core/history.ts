@@ -1,4 +1,4 @@
-import type { Project } from './model.ts';
+import type { Layer, Project } from './model.ts';
 
 // History snapshots share immutable media through IDs and Blob references.
 export class History {
@@ -20,8 +20,25 @@ export class History {
     return this.future.length > 0;
   }
 
+  // Selection follows the same layer across reorder and undo, even for duplicate photos.
+  // Keep identities out of saved drafts and project files.
+  private identities = new WeakMap<Layer, symbol>();
+  findLayer(project: Project, layer: Layer) {
+    const id = this.identities.get(layer);
+    return project.layers.find(
+      (candidate) =>
+        candidate === layer || (id !== undefined && this.identities.get(candidate) === id),
+    );
+  }
   begin(project: Project) {
-    this.pending ??= structuredClone(project);
+    if (this.pending) return;
+    const copy = structuredClone(project);
+    project.layers.forEach((layer, i) => {
+      const id = this.identities.get(layer) ?? Symbol();
+      this.identities.set(layer, id);
+      this.identities.set(copy.layers[i], id);
+    });
+    this.pending = copy;
   }
   commit(project: Project) {
     const previous = this.pending;

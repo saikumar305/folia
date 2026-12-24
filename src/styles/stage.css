@@ -223,3 +223,27 @@ footer {
 [data-resize='height']::before {
   transform: rotate(90deg);
 }
+
+#context button[data-direction] {
+  flex-direction: column;
+  gap: 1px;
+  font-size: 10px;
+  padding: 2px 5px;
+  min-width: 42px;
+  min-height: 40px;
+}
+@media (max-width: 420px), (min-width: 761px) and (max-width: 850px) {
+  #context button {
+    min-width: 40px;
+    padding-inline: 4px;
+  }
+  #context button:first-child {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@media (max-width: 350px) {
+  #context button:first-child svg {
+    display: none;
+  }
+}

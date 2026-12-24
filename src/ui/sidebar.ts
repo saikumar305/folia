@@ -1,3 +1,4 @@
+import { layerList, orderButton, updateOrderButtons } from './layers.ts';
 import { wavePreset } from './text-effects.ts';
 import { messages } from './messages.ts';
 import { stickerPicker } from './art-controls.ts';
@@ -68,6 +69,8 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
   toolbar.append(
     button('Edit', 'SlidersHorizontal', () => show('Edit')),
     crop,
+    orderButton(e, 'front', true),
+    orderButton(e, 'back', true),
     button('Duplicate', 'Copy', () => e.layerAction('duplicate'), true),
     button('Delete', 'Trash2', () => e.layerAction('remove'), true),
     button('Deselect', 'X', () => show(mobile.matches ? undefined : 'Media'), true),
@@ -258,29 +261,12 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
       ),
     );
   }
-  function layers() {
-    if (!e.project.layers.length) note('Add media or text to create a layer.');
-    for (const [i, layer] of e.project.layers.entries()) {
-      const item = button(
-        layer.kind === 'text'
-          ? layer.value
-          : layer.kind === 'sticker'
-            ? (layer.motion ?? layer.design)
-            : (e.images.get(layer.source)?.clip ? 'Video ' : 'Photo ') + (i + 1),
-        layer.kind === 'text' ? 'Type' : undefined,
-        () => select(layer),
-      );
-      if (layer.kind === 'photo') {
-        const poster = e.images.get(layer.source);
-        if (poster) item.prepend(poster.cloneNode());
-      }
-      panel.prepend(item);
-    }
-  }
+  let stopDrag = () => {};
   let photoTool: PhotoTool = 'Crop';
   let previousTab: Tab | undefined;
   let previousSelection: Layer | undefined;
   function refresh() {
+    stopDrag();
     if (active === 'Edit' && !e.selected) active = mobile.matches ? undefined : 'Media';
     const resetScroll = active !== previousTab || previousSelection !== e.selected;
     if (resetScroll)
@@ -296,6 +282,7 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     crop.textContent = e.cropping ? 'Done' : 'Crop';
     crop.setAttribute('aria-label', e.cropping ? 'Finish crop' : 'Crop');
     crop.setAttribute('aria-pressed', String(!!e.cropping));
+    updateOrderButtons(toolbar, e);
     toolbar.hidden = !e.selected || e.pan;
     for (const b of nav.querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.dataset.tab === active));
@@ -315,7 +302,10 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
       Text: text,
       Stickers: () => stickerPicker(panel, e, select),
       Background: background,
-      Layers: layers,
+      Layers: () => {
+        if (!e.project.layers.length) note('Add media or text to create a layer.');
+        else stopDrag = layerList(panel, e, select);
+      },
       Edit: () =>
         inspector(
           panel,

@@ -108,17 +108,11 @@ export class Editor {
   }
   undo(redo = false) {
     const selected = this.selected;
-    const index = selected ? this.project.layers.indexOf(selected) : -1;
     const count = this.project.layers.length;
     this.project = this.history.step(this.project, redo);
-    const restored = this.project.layers[index];
     this.selected =
-      count === this.project.layers.length &&
-      restored &&
-      selected?.kind === restored.kind &&
-      (restored.kind !== 'photo' ||
-        (selected.kind === 'photo' && selected.source === restored.source))
-        ? restored
+      selected && count === this.project.layers.length
+        ? this.history.findLayer(this.project, selected)
         : undefined;
     this.persist();
     this.refresh();
@@ -146,10 +140,38 @@ export class Editor {
   move(layer: Layer, x: number, y: number, snap = this.snap) {
     this.guides = align(this.project, layer, { x, y }, snap ? 6 / this.scale : 0);
   }
-  layerAction(action: 'remove' | 'duplicate' | 'front' | 'back' | 'center') {
+  moveLayer(layer: Layer, to: number) {
+    const layers = this.project.layers;
+    const from = layers.indexOf(layer);
+    if (from < 0 || from === to || !Number.isInteger(to) || to < 0 || to >= layers.length) return;
+    this.change(() => {
+      layers.splice(from, 1);
+      layers.splice(to, 0, layer);
+    });
+  }
+  layerAction(
+    action: 'remove' | 'duplicate' | 'front' | 'back' | 'forward' | 'backward' | 'center',
+  ) {
     const layer = this.selected;
     if (!layer) return;
     const p = this.project;
+    const index = p.layers.indexOf(layer);
+    if (index < 0) {
+      this.selected = undefined;
+      this.cropping = undefined;
+      this.refresh();
+      return;
+    }
+    const destinations = {
+      front: p.layers.length - 1,
+      back: 0,
+      forward: index + 1,
+      backward: index - 1,
+    };
+    if (action !== 'duplicate' && action !== 'remove' && action !== 'center') {
+      this.moveLayer(layer, destinations[action]);
+      return;
+    }
     if (action === 'duplicate') {
       this.insert({
         ...structuredClone(layer),
@@ -164,15 +186,8 @@ export class Editor {
         layer.y = height(p) / 2;
         return;
       }
-      const index = p.layers.indexOf(layer);
-      if (index < 0) {
-        this.selected = undefined;
-        return;
-      }
       p.layers.splice(index, 1);
-      if (action === 'remove') this.selected = undefined;
-      if (action === 'front') p.layers.push(layer);
-      if (action === 'back') p.layers.unshift(layer);
+      this.selected = undefined;
     });
   }
 }

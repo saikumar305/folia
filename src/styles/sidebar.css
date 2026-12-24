@@ -82,9 +82,52 @@ body:not(.open) aside {
 #panel > button:not(.primary, .outline):hover {
   background: var(--soft);
 }
-#panel > button img {
+.layer-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.layer-row {
+  display: flex;
+  min-width: 0;
+  background: #f6f6f8;
+  border-radius: 12px;
+  height: 54px;
+  position: relative;
+}
+.layer-row button:first-child {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+}
+.layer-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.layer-row img {
   width: 38px;
-  border-radius: 6px;
+  height: 38px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.layer-grip {
+  color: var(--muted);
+  min-width: 44px;
+  cursor: grab;
+  touch-action: none;
+}
+.layer-row.dragging {
+  z-index: 1;
+  background: var(--soft);
+  outline: 2px solid var(--accent);
+  box-shadow: 0 5px 14px #22232a22;
+}
+.layer-row.dragging button {
+  cursor: grabbing;
+  background: transparent;
 }
 #panel p {
   font-size: 13px;
