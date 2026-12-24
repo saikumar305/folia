@@ -6,12 +6,11 @@ import { musicControls } from './video-controls.ts';
 import { button, get, toast, type Icon } from './dom.ts';
 import { color, inspector, type PhotoTool } from './inspector.ts';
 import { imports } from './imports.ts';
-import { History } from '../core/history.ts';
 import { sampleKeys } from '../services/images.ts';
 import { slideColor, setSlideColor, setAllColors } from '../core/backgrounds.ts';
 import { WIDTH, blank, caption, height, example, type Layer } from '../core/model.ts';
 import { templates } from '../core/templates.ts';
-import { openTemplates } from './dialogs.ts';
+import { openPrivacy, openTemplates } from './dialogs.ts';
 import { layouts, postcards } from '../core/layouts.ts';
 import type { Editor } from '../editor/editor.ts';
 
@@ -127,24 +126,14 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     });
     start.className = 'outline';
     panel.append(start);
-    if (own.length || e.project.music || e.missingMedia)
-      panel.append(
-        button('Clear local project', 'Trash2', () => {
-          if (!confirm('Clear the media and edits in this project only?')) return;
-          own.forEach((id) => e.images.delete(id));
-          e.project = blank();
-          e.history = new History();
-          e.selected = undefined;
-          e.clearDraftMedia();
-          e.refresh();
-        }),
-      );
-    const privacy = document.createElement('small');
-    privacy.append(
-      button('Files stay on this device', 'LockKeyhole', () =>
-        toast('Your draft stays in local storage on this device.'),
-      ),
+    panel.append(
+      button('Clear local project', 'Trash2', () => {
+        if (!confirm('Clear the media and edits in this project only?')) return;
+        e.clearProject();
+      }),
     );
+    const privacy = document.createElement('small');
+    privacy.append(button('Privacy policy', 'LockKeyhole', openPrivacy));
     panel.append(privacy);
   }
   function presets() {

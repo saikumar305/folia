@@ -13,6 +13,7 @@ export type Frame = Point & { w: number; h: number; angle: number };
 export type Photo = Frame & {
   kind: 'photo';
   source: string;
+  followsSlide?: true;
   start?: number;
   end?: number;
   muted?: boolean;
