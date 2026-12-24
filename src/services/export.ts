@@ -12,13 +12,9 @@ export function filename(title: string, index: number, extension: 'jpg' | 'mp4' 
   return stem + '-' + String(index + 1).padStart(2, '0') + '.' + extension;
 }
 export function validateExportMedia(p: Project, images: Images) {
-  const missing = new Set(
-    p.layers.filter((layer) => layer.kind === 'photo' && !images.has(layer.source)),
-  );
-  if (missing.size)
-    throw Error(
-      missing.size + ' photo or video layer(s) could not load. Reload or replace them before exporting.',
-    );
+  const missing = p.layers.filter((layer) => layer.kind === 'photo' && !images.has(layer.source));
+  if (missing.length)
+    throw Error(missing.length + ' photo or video layer(s) missing. Reload or replace them.');
 }
 export async function slides(
   p: Project,
