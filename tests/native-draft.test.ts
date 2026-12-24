@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CHUNK_SIZE } from '../src/services/gallery.ts';
+import { saveNativeDraft, type DraftDestination } from '../src/services/native-draft.ts';
+
+test('native draft writes bounded chunks and confirms only after finish', async () => {
+  const chunks: number[] = [];
+  let finished = false;
+  const destination: DraftDestination = {
+    request: () => true,
+    status: () => 'ready',
+    append: () => true,
+    finish: () => (finished = true),
+    abort: () => assert.fail('successful save must not abort'),
+  };
+  const blob = new Blob([new Uint8Array(CHUNK_SIZE + 1)]);
+  const result = await saveNativeDraft(destination, blob, 'test.folia.zip', undefined, async (b) => {
+    chunks.push(b.size);
+    return '';
+  });
+  assert.equal(result, true);
+  assert.equal(finished, true);
+  assert.deepEqual(chunks, [CHUNK_SIZE, 1]);
+});
+
+test('cancelled picker and failed write abort without confirming save', async () => {
+  let aborted = 0;
+  const destination: DraftDestination = {
+    request: () => true,
+    status: () => 'cancelled',
+    append: () => false,
+    finish: () => assert.fail('must not finish'),
+    abort: () => {
+      aborted++;
+    },
+  };
+  const blob = new Blob(['draft']);
+  assert.equal(await saveNativeDraft(destination, blob, 'test.folia.zip'), false);
+  destination.status = () => 'ready';
+  await assert.rejects(saveNativeDraft(destination, blob, 'test.folia.zip'), /write draft/);
+  assert.equal(aborted, 2);
+});
