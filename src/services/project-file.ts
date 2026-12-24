@@ -87,8 +87,13 @@ export function parseProject(raw: string) {
     check(typeof a.file === 'string' && /^[\w-]+\.(webp|jpg|png|mp4|webm|mov)$/.test(a.file));
     ids.add(a.id);
   }
+  const layerIds = new Set<string>();
   for (const l of p.layers) {
     check(isRecord(l));
+    if (l.id !== undefined) {
+      check(typeof l.id === 'string' && /^[\w-]{1,64}$/.test(l.id) && !layerIds.has(l.id));
+      layerIds.add(l.id);
+    }
     check(
       [l.x, l.y, l.w, l.h, l.angle].every(
         (x) => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) < 50000,

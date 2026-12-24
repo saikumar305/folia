@@ -1,7 +1,8 @@
 import { importVideo } from '../services/video.ts';
 import { get, toast } from './dom.ts';
 import { sampleKeys, importImage } from '../services/images.ts';
-import { defaultTitle, sampleTitle, example, type Photo } from '../core/model.ts';
+import { isUntouchedExample } from '../core/layer-ids.ts';
+import { defaultTitle, sampleTitle, type Photo } from '../core/model.ts';
 import { sampleTemplate, fillTemplate } from '../core/templates.ts';
 import { arrange } from '../core/layouts.ts';
 import type { Editor } from '../editor/editor.ts';
@@ -52,10 +53,7 @@ export function imports(e: Editor, onFinish: () => void) {
           focusY: 0.5,
         }),
       );
-    } else if (
-      !e.project.layers.length ||
-      JSON.stringify(e.project.layers) === JSON.stringify(example().layers)
-    ) {
+    } else if (!e.project.layers.length || isUntouchedExample(e.project)) {
       e.change(() => {
         if (e.project.title === sampleTitle) e.project.title = defaultTitle;
         arrange(e.project, keys, 'Full bleed');

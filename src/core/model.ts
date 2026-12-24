@@ -10,6 +10,7 @@ export type Ratio = keyof typeof formats;
 export type Point = { x: number; y: number };
 // Coordinates are in output pixels, measured from the layer's center.
 export type Frame = Point & {
+  id?: string;
   w: number;
   h: number;
   angle: number;

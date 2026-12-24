@@ -183,8 +183,8 @@ test('last slide removal survives a reload as one undo step, cleared after undo'
   const p = blank();
   p.slideColors = ['#123456', '#000000', '#ffffff'];
   p.layers = [photo('a', 2700, 500, 500, 500)];
-  const before = structuredClone(p);
   const editor = new Editor(p, tray());
+  const before = structuredClone(p);
   editor.change(() => {
     p.count--;
     p.layers = [];
