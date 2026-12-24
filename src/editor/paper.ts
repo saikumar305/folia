@@ -5,7 +5,13 @@ type Mask = { key: string; outline: Path2D; fibres: Path2D; image: Path2D };
 const masks = new WeakMap<Photo, Mask>();
 
 // Reuse the paths as a clip plays or a layer moves. Resizing rebuilds them.
-export function clipPaper(ctx: CanvasRenderingContext2D, layer: Photo, tear: Tear, border: number) {
+export function clipPaper(
+  ctx: CanvasRenderingContext2D,
+  layer: Photo,
+  tear: Tear,
+  border: number,
+  shadow?: { blur: number; offsetY: number; color: string } | null,
+) {
   const { w, h, source } = layer;
   const key = [w, h, source, border, tear.edge, tear.depth].join('/');
   let mask = masks.get(layer);
@@ -19,7 +25,14 @@ export function clipPaper(ctx: CanvasRenderingContext2D, layer: Photo, tear: Tea
     masks.set(layer, mask);
   }
   ctx.fillStyle = '#e6dfd2';
-  ctx.fill(mask.outline);
+  if (shadow) {
+    ctx.save();
+    ctx.shadowBlur = shadow.blur;
+    ctx.shadowOffsetY = shadow.offsetY;
+    ctx.shadowColor = shadow.color;
+    ctx.fill(mask.outline);
+    ctx.restore();
+  } else ctx.fill(mask.outline);
   ctx.clip(mask.outline);
   ctx.fillStyle = '#fffdf8';
   ctx.fill(mask.fibres);

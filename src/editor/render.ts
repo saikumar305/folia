@@ -3,7 +3,15 @@ import { drawLoop } from './motion.ts';
 import { drawText } from './lettering.ts';
 import { fitArt } from './art.ts';
 import { clipPaper } from './paper.ts';
-import { clamp, height, WIDTH, type Layer, type Project, type Photo } from '../core/model.ts';
+import {
+  clamp,
+  height,
+  shadowMetrics,
+  WIDTH,
+  type Layer,
+  type Project,
+  type Photo,
+} from '../core/model.ts';
 import { crop } from '../core/geometry.ts';
 import type { Images } from '../services/images.ts';
 
@@ -14,22 +22,35 @@ let layerBuffer: HTMLCanvasElement | undefined;
 export function needsComposite(layer: Layer, alpha: number) {
   if (alpha <= 0 || alpha >= 1) return false;
   if (layer.kind === 'sticker') return false;
-  if (layer.kind === 'photo') return layer.border > 0 || Boolean(layer.tear);
+  if (layer.kind === 'photo') return layer.border > 0 || Boolean(layer.tear || layer.shadow);
   return Boolean(layer.box || (layer.effect && layer.effect !== 'Plain') || (layer.wave ?? 0) > 0);
 }
 
 function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: Source) {
   const border = Math.min(l.border, Math.min(l.w, l.h) / 4);
+  const borderColor = l.borderColor ?? '#ffffff';
+  const matrix = ctx.getTransform();
+  const shadow = shadowMetrics(l.shadow, Math.hypot(matrix.c, matrix.d));
+  const paintFrame = (draw: () => void) => {
+    if (shadow) {
+      ctx.save();
+      ctx.shadowBlur = shadow.blur;
+      ctx.shadowOffsetY = shadow.offsetY;
+      ctx.shadowColor = shadow.color;
+      draw();
+      ctx.restore();
+    } else draw();
+  };
   if (l.shape) {
-    if (border) {
-      ctx.fillStyle = 'white';
-      fitArt(ctx, l.shape, l.w, l.h);
+    if (border || shadow) {
+      ctx.fillStyle = border ? borderColor : '#ffffff';
+      paintFrame(() => fitArt(ctx, l.shape!, l.w, l.h));
     }
     fitArt(ctx, l.shape, l.w - 2 * border, l.h - 2 * border, true);
-  } else if (l.tear) clipPaper(ctx, l, l.tear, border);
-  else if (border) {
-    ctx.fillStyle = 'white';
-    ctx.fillRect(-l.w / 2, -l.h / 2, l.w, l.h);
+  } else if (l.tear) clipPaper(ctx, l, l.tear, border, shadow);
+  else if (border || shadow) {
+    ctx.fillStyle = border ? borderColor : '#ffffff';
+    paintFrame(() => ctx.fillRect(-l.w / 2, -l.h / 2, l.w, l.h));
   }
   const w = l.w - 2 * border,
     h = l.h - 2 * border;
@@ -80,7 +101,12 @@ function paintComposited(
   frames: Frames | undefined,
   time: number,
 ) {
-  const pad = layer.kind === 'text' ? Math.ceil(Math.max(layer.w, layer.h) * 0.45) : 0;
+  const pad =
+    layer.kind === 'text'
+      ? Math.ceil(Math.max(layer.w, layer.h) * 0.45)
+      : layer.kind === 'photo' && layer.shadow
+        ? Math.ceil((180 * layer.shadow) / 100)
+        : 0;
   const boxW = layer.w + 2 * pad;
   const boxH = layer.h + 2 * pad;
   const matrix = ctx.getTransform();

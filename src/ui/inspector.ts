@@ -213,6 +213,14 @@ export function inspector(
     if (tool === 'Shape') {
       shapeControls(panel, e, l);
       slider('Border', l.border, 0, 90, (v) => (l.border = v));
+      if (l.border > 0 && !l.tear)
+        panel.append(
+          color(e, l.borderColor ?? '#ffffff', (v) => (l.borderColor = v), 'Border color'),
+        );
+      slider('Shadow', l.shadow ?? 0, 0, 100, (v) => {
+        if (v <= 0) delete l.shadow;
+        else l.shadow = v;
+      });
       return;
     }
     if (tool === 'Crop') {

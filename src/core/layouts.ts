@@ -20,8 +20,17 @@ function placeFrames(p: Project, frames: Photo[]) {
   p.layers = frames.map((frame) => {
     const prior = previous.get(frame.source);
     if (!prior) return frame;
-    const { start, end, muted, tear, shape } = prior;
-    return { ...frame, start, end, muted, shape, tear: tear && { ...tear } };
+    const { start, end, muted, tear, shape, borderColor, shadow } = prior;
+    return {
+      ...frame,
+      start,
+      end,
+      muted,
+      shape,
+      borderColor,
+      shadow,
+      tear: tear && { ...tear },
+    };
   });
 }
 
