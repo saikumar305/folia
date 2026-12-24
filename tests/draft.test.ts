@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { History } from '../src/core/history.ts';
-import { blank, photo } from '../src/core/model.ts';
+import { blank, caption, photo } from '../src/core/model.ts';
 import { restore, save, activeKey } from '../src/services/draft.ts';
 import type { Images, Poster } from '../src/services/images.ts';
 import { Editor } from '../src/editor/editor.ts';
@@ -202,4 +202,33 @@ test('last slide removal survives a reload as one undo step, cleared after undo'
   assert.equal(await images.get('a')?.clip?.file.text(), 'video bytes');
   await reopened.finishDraft();
   await restore(new Map(), undefined, () => assert.fail('stale recovery snapshot'));
+});
+
+test('clearing a text-only project survives reload and leaves the imported draft intact', async () => {
+  const e = new Editor(blank(), new Map());
+  e.insert(caption('Private text', 100, 100, 180, 60));
+  await e.finishDraft();
+  assert.equal((await restore(new Map()))?.layers.length, 1);
+  const other = { ...blank(), title: 'Keep this draft' };
+  await save(other, new Map(), 'import:other');
+  e.clearProject();
+  await e.finishDraft();
+  assert.deepEqual(await restore(new Map()), blank());
+  assert.equal(e.history.canUndo, false);
+  assert.equal(e.selected, undefined);
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('folia');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    const record = await new Promise<{ project: typeof other }>((resolve, reject) => {
+      const request = db.transaction('drafts').objectStore('drafts').get('import:other');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    assert.deepEqual(record.project, other);
+  } finally {
+    db.close();
+  }
 });

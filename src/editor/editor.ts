@@ -2,6 +2,7 @@ import { History } from '../core/history.ts';
 import { align } from '../core/geometry.ts';
 import { arrange, type Layout } from '../core/layouts.ts';
 import {
+  blank,
   WIDTH,
   photo,
   height,
@@ -11,7 +12,7 @@ import {
   clamp,
 } from '../core/model.ts';
 import { save } from '../services/draft.ts';
-import type { Images } from '../services/images.ts';
+import { sampleKeys, type Images } from '../services/images.ts';
 
 export class Editor {
   project: Project;
@@ -54,6 +55,15 @@ export class Editor {
   persist() {
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => this.flushDraft(), 300);
+  }
+  clearProject() {
+    for (const id of this.images.keys()) if (!sampleKeys.includes(id)) this.images.delete(id);
+    this.project = blank();
+    this.history = new History();
+    this.selected = undefined;
+    this.cropping = undefined;
+    this.clearDraftMedia();
+    this.refresh();
   }
   clearDraftMedia() {
     this.clearPending = true;

@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 root="$PWD"
 sdk="${ANDROID_HOME:?Set ANDROID_HOME to your Android SDK directory}"
-tools="${BUILD_TOOLS:-$sdk/build-tools/35.0.0}"
-platform="${ANDROID_JAR:-$sdk/platforms/android-35/android.jar}"
+tools="${BUILD_TOOLS:-$sdk/build-tools/36.0.0}"
+platform="${ANDROID_JAR:-$sdk/platforms/android-36/android.jar}"
 src="$root/android/app/src/main"
 out="$root/android/build"
 mkdir -p "$out"
@@ -21,6 +21,22 @@ if [[ -n "${ECJ_JAR:-}" ]]; then compiler=(java -jar "$ECJ_JAR"); fi
 "$tools/d8" --release --min-api 29 --lib "$platform" --output "$work" \
   "$work"/classes/in/saikumar/folia/*.class
 "$tools/aapt2" compile --dir "$src/res" -o "$work/resources.zip"
+if [[ "${1:-apk}" == bundle ]]; then
+  : "${BUNDLETOOL_JAR:?Set BUNDLETOOL_JAR to the bundletool-all JAR}"
+  module="$work/base"
+  mkdir -p "$module"/{manifest,dex}
+  "$tools/aapt2" link --proto-format -I "$platform" --manifest "$src/AndroidManifest.xml" \
+    -A "$root/dist" -o "$work/base.apk" "$work/resources.zip"
+  unzip -q "$work/base.apk" -d "$module"
+  mv "$module/AndroidManifest.xml" "$module/manifest/"
+  mv "$work/classes.dex" "$module/dex/"
+  (cd "$module" && zip -qr "$work/base.zip" .)
+  java -jar "$BUNDLETOOL_JAR" build-bundle --modules="$work/base.zip" --output="$work/Folia.aab"
+  java -jar "$BUNDLETOOL_JAR" validate --bundle="$work/Folia.aab"
+  mv "$work/Folia.aab" "$out/Folia-unsigned.aab"
+  echo "Built $out/Folia-unsigned.aab. Sign with your private upload key before submitting."
+  exit 0
+fi
 "$tools/aapt2" link -I "$platform" --manifest "$src/AndroidManifest.xml" \
   -A "$root/dist" -o "$work/unsigned.apk" "$work/resources.zip"
 (cd "$work" && zip -q -0 unsigned.apk classes.dex)

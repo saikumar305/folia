@@ -72,7 +72,7 @@ Pull requests to `main` and pushes to `main` run Prettier, Oxlint, tests and a p
 
 For GitHub Pages, run `npm run build -- --base=./` and publish the contents of `dist/` to `gh-pages` with an empty `.nojekyll`.
 
-For Android, set `ANDROID_HOME` to an SDK with Platform 35 and Build Tools 35.0.0. Install JDK 17 or 21, Bash and zip, then run `npm run android`. The script signs and verifies `android/build/Folia.apk`. Keep the generated local development key at `~/.android/folia-video.p12` for subsequent installs, or supply a single-key keystore via `FOLIA_KEYSTORE` and `FOLIA_STORE_PASSWORD`. Never commit signing credentials.
+For Android, set `ANDROID_HOME` to an SDK with Platform 36 and Build Tools 36.0.0. Install JDK 17 or 21, Bash and zip, then run `npm run android`. The script signs and verifies `android/build/Folia.apk`. Keep the generated local development key at `~/.android/folia-video.p12` for subsequent installs, or supply a single-key keystore via `FOLIA_KEYSTORE` and `FOLIA_STORE_PASSWORD`. Never commit signing credentials.
 
 | Path                    | Responsibility                                             |
 | ----------------------- | ---------------------------------------------------------- |
@@ -89,3 +89,23 @@ The bundled media dependencies and FFmpeg build information are listed in [third
 ## Local project import
 
 In Media, choose Open draft ZIP and select the intact Folia project archive. Each import uses a separate local slot. Use Open Original draft to go back. A regular carousel ZIP contains finished slides and cannot restore editable layers.
+
+## Google Play bundle
+
+Use Android SDK Platform 36, Build Tools 36.0.0, JDK 17 or 21, zip and unzip. Set `ANDROID_HOME` and point `BUNDLETOOL_JAR` to the absolute path of [bundletool-all 1.18.2](https://github.com/google/bundletool/releases/tag/1.18.2). From the repo root run:
+
+```sh
+npm ci
+npm run check
+npm run android:bundle
+```
+
+The script packages the same editor and native code as the APK, validates the bundle and writes `android/build/Folia-unsigned.aab`. Sign a copy using your own upload key. For example, with a pre-existing key named `upload`:
+
+```sh
+jarsigner -keystore "$HOME/.android/folia-play-upload.p12" \
+  -signedjar android/build/Folia-release.aab android/build/Folia-unsigned.aab upload
+jarsigner -verify android/build/Folia-release.aab
+```
+
+Keep the upload key outside the checkout and back it up securely. Never use the local APK development key for Play. Increment the manifest version code for each new upload. The offline policy in Media comes from `public/privacy.html`. Include that file in Pages deployments and check the public link before submission.
