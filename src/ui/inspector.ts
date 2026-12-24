@@ -1,3 +1,4 @@
+import { orderButton } from './layers.ts';
 import { effectPicker } from './text-effects.ts';
 import { fonts as typefaces, fontSpec, boxes, isBox, type Typeface } from '../core/typography.ts';
 import { shapeControls } from './art-controls.ts';
@@ -189,8 +190,10 @@ export function inspector(
   }
   panel.append(
     button('Center on slide', 'AlignCenter', () => e.layerAction('center')),
-    button('Bring to front', 'BringToFront', () => e.layerAction('front')),
-    button('Send to back', 'SendToBack', () => e.layerAction('back')),
+    orderButton(e, 'forward'),
+    orderButton(e, 'backward'),
+    orderButton(e, 'front'),
+    orderButton(e, 'back'),
     button('Duplicate layer', 'Copy', () => e.layerAction('duplicate')),
     button('Delete layer', 'Trash2', () => e.layerAction('remove')),
   );

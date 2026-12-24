@@ -1,6 +1,10 @@
-# Folia Studio 1.10.0
+# Folia Studio 1.11.0
 
 Photo editing puts **Replace media** first. Choose **Crop**, **Shape**, **Paper**, **Size** or **Layers** for related controls. Videos also have **Clip**. Removing a slide with layers asks for confirmation. If slide removal was the last saved edit, **Undo** can restore it after reloading.
+
+## Layer order
+
+Select a photo or another layer and choose **Front** or **Back** on the toolbar. For one step at a time, use **Move forward** or **Move backward** in Edit (under Layers for photos). Open **Layers** to drag the grip beside a layer. The first row is the front of the canvas. Use Up and Down on a focused grip, or Escape to cancel a drag. Each drop is one Undo step.
 
 ## Slide timeline
 
