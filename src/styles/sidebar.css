@@ -381,3 +381,19 @@ small svg {
   outline: 3px solid #285fc2;
   outline-offset: 2px;
 }
+.sticker-filter {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: #f6f6f8;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 16px;
+}
+.bubble-pack h3 {
+  margin: 0 0 9px;
+}
+.stickers button:is(:hover, :focus-visible) {
+  background: var(--soft);
+  border-color: var(--accent);
+}

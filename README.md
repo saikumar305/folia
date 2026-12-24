@@ -34,7 +34,7 @@ Arrange photos and clips across Instagram carousel slides. All rendering, audio 
 
 Select a photo or clip and choose **Edit → Shape**. Oval follows the frame, so set equal width and height for a circle. Use Crop and Focus to position the image. Shape and Torn paper replace one another. Original clears the shape.
 
-Choose **Stickers** for arrows, scrapbook decorations, solid shapes and classic symbols. Tap a design to add it, then adjust its color, angle and size.
+Use the **Stickers** collection menu to jump to Botanical, Getaway, Studio or other packs. Choose **All stickers** for arrows, scrapbook decorations, solid shapes and classic symbols. Tap a design to add it, then adjust its color, angle and size.
 
 ## Torn paper
 

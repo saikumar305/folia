@@ -1,3 +1,4 @@
+import { botanical, getaway, studio } from './sticker-packs.ts';
 // All paths share a 100 × 100 viewBox in the picker and the canvas.
 export const shapes = {
   Rounded: 'M18 0H82Q100 0 100 18V82Q100 100 82 100H18Q0 100 0 82V18Q0 0 18 0Z',
@@ -49,9 +50,20 @@ const scrapbook = {
   Check: 'M0 53L14 39L37 64L87 6L100 19L38 94Z',
   Cross: 'M0 17L17 0L50 33L83 0L100 17L67 50L100 83L83 100L50 67L17 100L0 83L33 50Z',
 };
-export const stickers = { ...trails, ...arrows, ...scrapbook, ...shapes };
+export const stickers = {
+  ...trails,
+  ...arrows,
+  ...scrapbook,
+  ...botanical,
+  ...getaway,
+  ...studio,
+  ...shapes,
+};
 export type StickerId = keyof typeof stickers;
 export const collections = {
+  Botanical: botanical,
+  Getaway: getaway,
+  Studio: studio,
   'Doodle arrows': trails,
   Arrows: arrows,
   Scrapbook: scrapbook,
