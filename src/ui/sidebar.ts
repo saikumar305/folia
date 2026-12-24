@@ -42,6 +42,17 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
   const nav = get('tools');
   const toolbar = get('context');
   let targetSlide = 0;
+  const expand = get('expand-panel');
+  function setExpanded(value: boolean) {
+    document.body.classList.toggle('expanded', value);
+    expand.setAttribute('aria-expanded', String(value));
+    expand.setAttribute('aria-label', value ? 'Collapse panel' : 'Expand panel');
+  }
+  expand.onclick = () => setExpanded(!document.body.classList.contains('expanded'));
+  mobile.addEventListener('change', () => {
+    setExpanded(false);
+    e.refresh();
+  });
   function show(tab?: Tab) {
     if (tab === 'Background') targetSlide = Math.floor((e.selected?.x ?? e.center) / WIDTH);
     active = tab;
@@ -82,8 +93,7 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     const add = button('Add photos & videos', 'Plus', () => pick());
     add.className = 'primary add';
     panel.append(add);
-    projectButtons(panel, e);
-    musicControls(panel, e);
+
     const own = userIds();
     const title = document.createElement('h3');
     title.textContent = own.length ? 'Your media' : 'Sample photos';
@@ -117,6 +127,11 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
         ? 'Tap a file to add it. Use Layouts to arrange your tray.'
         : 'Try the sample or add your photos and videos.',
     );
+    musicControls(panel, e);
+    const drafts = document.createElement('h3');
+    drafts.textContent = 'Projects';
+    panel.append(drafts);
+    projectButtons(panel, e);
     const start = button('Start blank', 'FilePlus2', () => {
       e.change(() => {
         e.project = blank();
@@ -127,6 +142,14 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     });
     start.className = 'outline';
     panel.append(start);
+    panel.append(
+      button('Load sample', 'Images', () =>
+        e.change(() => {
+          e.project = example();
+          e.selected = undefined;
+        }),
+      ),
+    );
     panel.append(
       button('Clear local project', 'Trash2', () => {
         if (!confirm('Clear the media and edits in this project only?')) return;
@@ -163,6 +186,8 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     });
     postcard.disabled = ids.length < 6;
     panel.append(postcard);
+    const choices = grid();
+    choices.classList.add('layout-options');
     for (const [index, name] of layouts.entries()) {
       const item = button(name, undefined, () => {
         e.apply(ids, name);
@@ -172,15 +197,13 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
       preview.className = 'preset preset-' + index;
       for (let i = 0; i < [1, 2, 3, 1][index]; i++) preview.append(document.createElement('span'));
       item.prepend(preview);
-      panel.append(item);
+      choices.append(item);
     }
     note(
       'Postcards uses the first six items. Panorama spans the first item across the current slides.',
     );
   }
   function text() {
-    wavePreset(panel, e, select);
-    messages(panel, e, select);
     const group = grid();
     group.classList.add('typefaces');
     for (const value of ['Heading', 'Subtitle', 'Caption']) {
@@ -198,10 +221,16 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
         );
         e.insert(layer);
         select(layer);
+        panel.querySelector<HTMLInputElement>('[aria-label="Caption"]')?.select();
       });
-      b.style.font = font.replace(/(Georgia|Arial)/, '26px $1');
+      b.style.font = font.replace(
+        /(Georgia|Arial)/,
+        (value === 'Heading' ? '26' : value === 'Subtitle' ? '20' : '16') + 'px $1',
+      );
       group.append(b);
     }
+    wavePreset(panel, e, select);
+    messages(panel, e, select);
   }
   function background() {
     const p = e.project;
@@ -271,14 +300,6 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     palette('Gradients', gradients);
     palette('Solid colors', solids);
     note('Full-bleed photos cover the background.');
-    panel.append(
-      button('Load sample', 'Images', () =>
-        e.change(() => {
-          e.project = example();
-          e.selected = undefined;
-        }),
-      ),
-    );
   }
   function layers() {
     if (!e.project.layers.length) note('Add media or text to create a layer.');
@@ -333,6 +354,7 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     if (resetScroll)
       photoTool =
         e.selected?.kind === 'photo' && e.images.get(e.selected.source)?.clip ? 'Clip' : 'Crop';
+    if (resetScroll || !active) setExpanded(false);
     previousTab = active;
     previousSelection = e.selected;
     const scroll = resetScroll ? 0 : panel.scrollTop;
@@ -345,13 +367,27 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     crop.setAttribute('aria-label', e.cropping ? 'Finish crop' : 'Crop');
     crop.setAttribute('aria-pressed', String(!!e.cropping));
     toolbar.hidden = !e.selected || e.pan;
+    toolbar.querySelector<HTMLButtonElement>('[aria-label="Delete"]')!.disabled = Boolean(
+      e.selected?.locked,
+    );
     for (const b of nav.querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.dataset.tab === active));
     if (!active) {
       panel.replaceChildren();
       return;
     }
-    get('heading').textContent = active;
+    panel.dataset.section = active;
+    const layer = e.selected;
+    get('heading').textContent =
+      active === 'Edit' && layer
+        ? layer.kind === 'photo'
+          ? e.images.get(layer.source)?.clip
+            ? 'Edit video'
+            : 'Edit photo'
+          : layer.kind === 'text'
+            ? 'Edit text'
+            : 'Edit sticker'
+        : active;
     get('close').setAttribute(
       'aria-label',
       active === 'Edit' && mobile.matches ? 'Done' : 'Close panel',

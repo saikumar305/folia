@@ -8,6 +8,7 @@ import './styles/stage.css';
 import './styles/mobile.css';
 import './styles/slides.css';
 import './styles/workspace.css';
+import './styles/panels.css';
 import { slideStrip } from './ui/slide-strip.ts';
 import { button, get, decorate, toast } from './ui/dom.ts';
 import { preview, exportProject } from './ui/dialogs.ts';

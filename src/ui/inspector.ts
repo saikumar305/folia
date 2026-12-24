@@ -62,10 +62,6 @@ export function inspector(
     input.onchange = () => e.commit();
     panel.append(label);
   }
-  slider('Opacity %', Math.round((l.opacity ?? 1) * 100), 0, 100, (v) => {
-    if (v >= 100) delete l.opacity;
-    else l.opacity = v / 100;
-  });
   const toggles = document.createElement('div');
   toggles.className = 'layer-toggles';
   const flipH = button('Flip H', 'FlipHorizontal2', () =>
@@ -99,9 +95,16 @@ export function inspector(
   );
   hide.setAttribute('aria-pressed', String(Boolean(l.hidden)));
   toggles.append(flipH, flipV, lock, hide);
-  panel.append(toggles);
+  const arrangement = () => {
+    panel.append(toggles);
+    slider('Opacity %', Math.round((l.opacity ?? 1) * 100), 0, 100, (v) => {
+      if (v >= 100) delete l.opacity;
+      else l.opacity = v / 100;
+    });
+  };
 
   if (l.locked) {
+    panel.append(toggles);
     panel.append(button('Duplicate layer', 'Copy', () => e.layerAction('duplicate')));
     return;
   }
@@ -129,6 +132,7 @@ export function inspector(
       field('Typeface', fonts),
       color(e, l.color, (v) => (l.color = v), l.box ? 'Text color' : 'Color'),
     );
+    arrangement();
     slider('Wave height', l.wave ?? 0, 0, 100, (v) => (l.wave = v));
     if (l.wave) slider('Waves', l.cycles ?? 1, 1, 4, (v) => (l.cycles = v));
     effectPicker(panel, e, l);
@@ -189,6 +193,7 @@ export function inspector(
         }),
       );
     panel.append(color(e, l.color, (v) => (l.color = v)));
+    arrangement();
   } else {
     const clip = e.images.get(l.source)?.clip;
     const tools: PhotoTool[] = ['Crop', 'Shape', 'Paper', 'Size', 'Layers'];
@@ -203,6 +208,7 @@ export function inspector(
       bar.append(tab);
     }
     panel.append(bar);
+    if (tool === 'Layers') arrangement();
     if (tool === 'Clip' && clip) return clipControls(panel, e, l, clip);
     if (tool === 'Paper') {
       paperControls(panel, e, l);
