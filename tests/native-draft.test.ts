@@ -14,10 +14,11 @@ test('native draft writes bounded chunks and confirms only after finish', async 
     abort: () => assert.fail('successful save must not abort'),
   };
   const blob = new Blob([new Uint8Array(CHUNK_SIZE + 1)]);
-  const result = await saveNativeDraft(destination, blob, 'test.folia.zip', undefined, async (b) => {
+  const toBase64 = async (b: Blob) => {
     chunks.push(b.size);
     return '';
-  });
+  };
+  const result = await saveNativeDraft(destination, blob, 'test.folia.zip', undefined, toBase64);
   assert.equal(result, true);
   assert.equal(finished, true);
   assert.deepEqual(chunks, [CHUNK_SIZE, 1]);

@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 
 /** Writes an editable project to a user-selected document, never shared-storage paths. */
-final class DraftWriter {
+public final class DraftWriter {
     static final int REQUEST = 43;
     private static final long MAX_BYTES = 512L * 1024 * 1024;
     private final Activity activity;
