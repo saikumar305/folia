@@ -1,6 +1,6 @@
 {
   "name": "folia-carousel",
-  "version": "1.6.0",
+  "version": "1.10.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,9 +11,12 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.ts",
-    "format": "prettier --write src tests index.html README.md",
-    "check": "prettier --check src tests index.html README.md && npm test && npm run build",
-    "android": "bash android/scripts/build.sh"
+    "format": "prettier --write src tests index.html README.md .github/workflows",
+    "check": "npm run format:check && npm run lint && npm test && npm run build",
+    "android": "bash android/scripts/build.sh",
+    "android:bundle": "bash android/scripts/build.sh bundle",
+    "format:check": "prettier --check src tests index.html README.md .github/workflows",
+    "lint": "oxlint src tests --max-warnings=0"
   },
   "dependencies": {
     "@fontsource/bebas-neue": "5.3.1",
@@ -25,6 +28,7 @@
     "@fontsource/playfair-display": "5.3.1",
     "@fontsource/space-mono": "5.3.1",
     "@mediabunny/aac-encoder": "1.66.8",
+    "gifenc": "1.0.3",
     "jszip": "3.10.2",
     "lucide": "1.94.0",
     "mediabunny": "1.66.8"
@@ -32,6 +36,7 @@
   "devDependencies": {
     "@types/node": "24.19.5",
     "fake-indexeddb": "6.2.4",
+    "oxlint": "1.99.0",
     "prettier": "3.10.3",
     "typescript": "7.1.2",
     "vite": "8.4.4"

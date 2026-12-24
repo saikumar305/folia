@@ -278,3 +278,51 @@ small svg {
 .effects {
   gap: 6px;
 }
+.slide-picker {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+  position: relative;
+  scrollbar-width: thin;
+}
+.slide-picker button {
+  flex: none;
+  background: #f6f6f8;
+  border: 1px solid var(--line);
+}
+.slide-picker button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.slide-picker span {
+  width: 17px;
+  height: 17px;
+  border: 1px solid #0002;
+  border-radius: 50%;
+}
+.grid.swatches {
+  grid-template-columns: repeat(4, 1fr);
+}
+.swatches .swatch {
+  height: 42px;
+}
+.loops button {
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+}
+.photo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.photo-tools button {
+  flex: 1;
+  font-size: 13px;
+  background: #f6f6f8;
+  padding-inline: 6px;
+}
+.photo-tools button[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--accent);
+}

@@ -1,17 +1,22 @@
+import { History } from './core/history.ts';
+import { resizeSlides } from './core/backgrounds.ts';
 import './styles/fonts.css';
 import { localFonts, fontSpec } from './core/typography.ts';
 import './styles/base.css';
 import './styles/sidebar.css';
 import './styles/stage.css';
 import './styles/mobile.css';
-import { get, decorate, toast } from './ui/dom.ts';
+import './styles/slides.css';
+import { slideStrip } from './ui/slide-strip.ts';
+import { button, get, decorate, toast } from './ui/dom.ts';
 import { preview, exportProject } from './ui/dialogs.ts';
 import { sidebar } from './ui/sidebar.ts';
 import { Editor } from './editor/editor.ts';
 import { stage } from './editor/stage.ts';
-import { restore } from './services/draft.ts';
+import { activate, createRecoveryDraft, restore } from './services/draft.ts';
 import { samples } from './services/images.ts';
 import {
+  defaultTitle,
   example,
   changeRatio,
   clamp,
@@ -24,8 +29,16 @@ import {
 function controls(e: Editor) {
   const title = get<HTMLInputElement>('title');
   const ratio = get<HTMLSelectElement>('format');
-  const panel = sidebar(e);
-  const resize = stage(e);
+  const { resize, goToSlide } = stage(e);
+  const panel = sidebar(e, goToSlide);
+  const strip = slideStrip(
+    e,
+    (index) => {
+      goToSlide(index);
+      panel.target(index);
+    },
+    () => panel.show(),
+  );
   e.report = toast;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) e.flushDraft();
@@ -51,24 +64,42 @@ function controls(e: Editor) {
     }
     panel.refresh();
     resize();
+    strip.refresh();
   };
-  title.onchange = () =>
-    e.change(() => (e.project.title = title.value.trim() || 'Untitled carousel'));
+  title.onchange = () => e.change(() => (e.project.title = title.value.trim() || defaultTitle));
   ratio.onchange = () => e.change(() => changeRatio(e.project, ratio.value as Ratio));
   get('more').onclick = () => {
     e.change(() => {
-      e.project.count++;
+      resizeSlides(e.project, e.project.count + 1);
     });
     const viewport = get('viewport');
     viewport.scrollLeft = viewport.scrollWidth;
   };
-  get('less').onclick = () =>
+  get('less').onclick = () => {
+    const { count, layers } = e.project;
+    const remaining = layers.filter((l) => l.x < (count - 1) * WIDTH);
+    const removed = layers.length - remaining.length;
+    if (
+      removed &&
+      !confirm(
+        'Remove slide ' +
+          count +
+          ' and ' +
+          removed +
+          ' ' +
+          (removed === 1 ? 'layer' : 'layers') +
+          '?',
+      )
+    )
+      return;
     e.change(() => {
       const p = e.project;
-      p.count--;
-      p.layers = p.layers.filter((l) => l.x < p.count * WIDTH);
+      resizeSlides(p, p.count - 1);
+      p.layers = remaining;
       e.selected = undefined;
     });
+    toast('Slide ' + count + ' removed. Use Undo to restore it.');
+  };
   get('preview').onclick = () => preview(e.project, e.images);
   get('export').onclick = () => exportProject(e.project, e.images);
   get('undo').onclick = () => e.undo();
@@ -98,7 +129,7 @@ function controls(e: Editor) {
     const dialog = get<HTMLDialogElement>('modal');
     if (dialog.open) dialog.close();
     else if (e.selected || document.body.classList.contains('open')) panel.show();
-    else return false;
+    else if (!strip.close()) return false;
     return true;
   };
   document.onkeydown = (event) => {
@@ -111,8 +142,9 @@ function controls(e: Editor) {
     if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === 'z') {
       event.preventDefault();
       e.undo(event.shiftKey);
-    } else if (key === 'Escape') panel.show();
-    else if (key === 'Delete' || key === 'Backspace') e.layerAction('remove');
+    } else if (key === 'Escape') {
+      if (!strip.close()) panel.show();
+    } else if (key === 'Delete' || key === 'Backspace') e.layerAction('remove');
     else if (e.selected && key.startsWith('Arrow')) {
       event.preventDefault();
       const l = e.selected,
@@ -129,6 +161,28 @@ function controls(e: Editor) {
   };
   e.refresh();
 }
+function recoverDraft() {
+  const dialog = document.createElement('dialog');
+  const title = document.createElement('h2');
+  title.textContent = 'Draft unavailable';
+  const message = document.createElement('p');
+  message.textContent = 'Your saved draft could not be opened. No changes have been made.';
+  dialog.setAttribute('aria-label', title.textContent);
+  dialog.oncancel = (event) => event.preventDefault();
+  const retry = button('Retry opening draft', undefined, () => location.reload());
+  const fresh = button('Start a separate project', undefined, async () => {
+    fresh.disabled = true;
+    try {
+      activate(await createRecoveryDraft());
+    } catch {
+      message.textContent = 'Could not create a new project. Your original draft is untouched.';
+      fresh.disabled = false;
+    }
+  });
+  dialog.append(title, message, retry, fresh);
+  document.body.append(dialog);
+  dialog.showModal();
+}
 async function start() {
   decorate();
   const [images] = await Promise.all([
@@ -136,10 +190,20 @@ async function start() {
     Promise.allSettled(localFonts.map((font) => document.fonts.load(fontSpec(font, 32)))),
   ]);
   let missing = 0;
-  const draft = await restore(images, (count) => (missing = count)).catch(() =>
-    toast('Draft unavailable. Export before leaving.'),
-  );
+  let history = new History();
+  let draft;
+  try {
+    draft = await restore(
+      images,
+      (count) => (missing = count),
+      (prior) => (history = new History(prior)),
+    );
+  } catch {
+    recoverDraft();
+    return;
+  }
   const editor = new Editor(draft ?? example(), images);
+  editor.history = history;
   editor.missingMedia = missing;
   controls(editor);
   if (missing) toast('Some media could not load. Originals kept. Reload to retry.');

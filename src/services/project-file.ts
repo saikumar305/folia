@@ -1,3 +1,4 @@
+import { isMotion, loops } from '../core/motion.ts';
 import { effects } from '../core/text-effects.ts';
 import { fonts, isBox } from '../core/typography.ts';
 import { isShape, isSticker } from '../core/art.ts';
@@ -31,7 +32,7 @@ export async function entries(file: File) {
     const start = pos + 30 + n + view.getUint16(28, true);
     check(start + size <= file.size);
     const name = decoder.decode(await file.slice(pos + 30, pos + 30 + n).arrayBuffer());
-    check(/^[a-zA-Z0-9_-]+\.(json|webp|mp4|jpg|png)$/.test(name) && !files.has(name));
+    check(/^[a-zA-Z0-9_-]+\.(json|webp|mp4|webm|mov|jpg|png)$/.test(name) && !files.has(name));
     files.set(name, file.slice(start, start + size));
     pos = start + size;
   }
@@ -48,6 +49,8 @@ export function parseProject(raw: string) {
     format === 'Folia/1' &&
       isRecord(p) &&
       !p.music &&
+      (p.templateName === undefined ||
+        (typeof p.templateName === 'string' && p.templateName.length <= 55)) &&
       typeof p.title === 'string' &&
       p.title.trim() &&
       p.title.length <= 55,
@@ -65,6 +68,12 @@ export function parseProject(raw: string) {
       Array.isArray(p.layers) &&
       p.layers.length <= 150,
   );
+  check(
+    p.slideColors === undefined ||
+      (Array.isArray(p.slideColors) &&
+        p.slideColors.length === p.count &&
+        p.slideColors.every((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c))),
+  );
   check(Array.isArray(assets) && assets.length <= 64);
   const ids = new Set<string>();
   for (const a of assets) {
@@ -75,7 +84,7 @@ export function parseProject(raw: string) {
         !a.id.startsWith('sample') &&
         !ids.has(a.id),
     );
-    check(typeof a.file === 'string' && /^[\w-]+\.(webp|jpg|png|mp4)$/.test(a.file));
+    check(typeof a.file === 'string' && /^[\w-]+\.(webp|jpg|png|mp4|webm|mov)$/.test(a.file));
     ids.add(a.id);
   }
   for (const l of p.layers) {
@@ -88,6 +97,7 @@ export function parseProject(raw: string) {
         (l.h as number) > 0,
     );
     if (l.kind === 'photo') {
+      check(l.followsSlide === undefined || l.followsSlide === true);
       check(l.shape === undefined || (isShape(l.shape) && l.tear === undefined));
       if (l.tear !== undefined)
         check(
@@ -122,6 +132,7 @@ export function parseProject(raw: string) {
         ),
       );
     } else if (l.kind === 'sticker') {
+      check(l.motion === undefined || (isMotion(l.motion) && loops[l.motion].design === l.design));
       check(isSticker(l.design) && typeof l.color === 'string' && /^#[0-9a-f]{6}$/i.test(l.color));
     } else {
       check(
@@ -171,9 +182,11 @@ export async function openProject(file: File) {
   for (const { file: name, id } of assets) {
     const blob = files.get(name);
     check(blob);
-    const video = name.endsWith('.mp4');
+    const video = /\.(mp4|webm|mov)$/.test(name);
     const type = video
-      ? 'video/mp4'
+      ? name.endsWith('.mov')
+        ? 'video/quicktime'
+        : 'video/' + name.split('.').pop()
       : name.endsWith('.jpg')
         ? 'image/jpeg'
         : 'image/' + name.split('.').pop();
@@ -291,7 +304,8 @@ async function buildStoredZip(items: { name: string; blob: Blob }[]) {
   return new Blob(parts, { type: 'application/zip' });
 }
 
-export async function exportProjectZip(project: Project, images: Images) {
+export async function exportProjectZip(project: Project, images: Images, missingMedia = 0) {
+  if (missingMedia) throw Error('Some media could not load. Reload before saving a draft ZIP.');
   const { music, ...rest } = project;
   const copy = structuredClone(rest) as Project;
   copy.title = copy.title.trim().slice(0, 55) || 'Untitled carousel';
@@ -332,7 +346,15 @@ export async function exportProjectZip(project: Project, images: Images) {
     safeIds.add(safeId);
     idMap.set(sourceId, safeId);
     if (poster.clip) {
-      const file = safeId + '.mp4';
+      const clip = poster.clip.file;
+      if (clip.size > MAX_ZIP_BYTES) throw Error('Draft ZIP exceeds the 512 MB Folia/1 limit.');
+      const header = new Uint8Array(await clip.slice(0, 12).arrayBuffer());
+      const webm =
+        header[0] === 0x1a && header[1] === 0x45 && header[2] === 0xdf && header[3] === 0xa3;
+      const mp4 = new TextDecoder().decode(header.slice(4, 8)) === 'ftyp';
+      if (!webm && !mp4) throw Error('Unsupported video container. Use MP4, MOV or WebM.');
+      const extension = webm ? '.webm' : clip.type === 'video/quicktime' ? '.mov' : '.mp4';
+      const file = safeId + extension;
       assets.push({ id: safeId, file });
       items.push({ name: file, blob: poster.clip.file });
     } else {

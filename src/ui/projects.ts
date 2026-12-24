@@ -22,7 +22,11 @@ export function projectButtons(panel: HTMLElement, e: Editor) {
       if (nativeApp) return;
       saveZip.disabled = true;
       try {
-        const { zip, name, omittedMusic } = await exportProjectZip(e.project, e.images);
+        const { zip, name, omittedMusic } = await exportProjectZip(
+          e.project,
+          e.images,
+          e.missingMedia,
+        );
         download(zip, name);
         if (omittedMusic) toast('Saved draft ZIP (background music is not included in Folia/1).');
       } catch (error) {

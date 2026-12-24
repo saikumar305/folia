@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="in.saikumar.folia.studio" android:versionCode="8" android:versionName="1.6.0">
-    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
+    package="in.saikumar.folia.studio" android:versionCode="13" android:versionName="1.10.0">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />
     <application
         android:allowBackup="false"
         android:icon="@drawable/launcher"

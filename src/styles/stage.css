@@ -185,3 +185,41 @@ footer {
     bottom: 58px;
   }
 }
+#selection.crop {
+  border: 2px dashed white;
+  outline: 1px solid #2228;
+}
+#selection.crop button,
+#selection:not(.photo) button:not(#resize) {
+  display: none;
+}
+#selection [data-resize]:not(#resize) {
+  position: absolute;
+  pointer-events: auto;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  padding: 0;
+}
+[data-resize='width'] {
+  right: -19px;
+  top: calc(50% - 18px);
+  cursor: ew-resize;
+}
+[data-resize='height'] {
+  bottom: -19px;
+  left: calc(50% - 18px);
+  cursor: ns-resize;
+}
+#selection [data-resize]:not(#resize)::before {
+  content: '';
+  width: 8px;
+  height: 24px;
+  border: 2px solid white;
+  background: var(--accent);
+  box-shadow: 0 1px 5px #1114;
+  border-radius: 8px;
+}
+[data-resize='height']::before {
+  transform: rotate(90deg);
+}

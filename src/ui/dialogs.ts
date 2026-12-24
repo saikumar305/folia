@@ -1,3 +1,6 @@
+import policy from '../../public/privacy.html?raw';
+import type { Editor } from '../editor/editor.ts';
+import { gallery } from './template-gallery.ts';
 import { playback } from './playback.ts';
 import { galleryActions } from './android.ts';
 import { height, WIDTH, type Project } from '../core/model.ts';
@@ -23,6 +26,24 @@ function open(title: string) {
   get('dialog-title').textContent = title;
   content.replaceChildren();
   modal.showModal();
+}
+export function openTemplates(e: Editor, ids: string[], finish: () => void) {
+  modal.classList.add('templates');
+  open('Template gallery');
+  const dispose = gallery(content, e, ids, (project) => {
+    modal.close();
+    e.change(() => {
+      e.project = project;
+      e.selected = undefined;
+      e.pan = false;
+      e.zoom = 1;
+    });
+    finish();
+  });
+  cleanup = () => {
+    dispose();
+    modal.classList.remove('templates');
+  };
 }
 export function preview(p: Project, images: Images) {
   open('Swipe preview');
@@ -134,4 +155,16 @@ export async function exportProject(p: Project, images: Images) {
         'Export failed. ' +
         (error instanceof Error ? error.message : 'Try fewer slides or smaller files.');
   }
+}
+
+export function openPrivacy() {
+  open('Privacy policy');
+  const doc = new DOMParser().parseFromString(policy, 'text/html');
+  for (const block of doc.querySelectorAll('article > h2, article > p')) {
+    const line = document.createElement(block.tagName === 'H2' ? 'h3' : 'p');
+    line.textContent = block.textContent;
+    line.style.overflowWrap = 'anywhere';
+    content.append(line);
+  }
+  modal.scrollTop = 0;
 }

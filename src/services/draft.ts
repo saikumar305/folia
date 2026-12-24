@@ -1,7 +1,7 @@
-import type { Project } from '../core/model.ts';
+import { blank, type Project } from '../core/model.ts';
 import { sampleKeys, type Images, type Clip } from './images.ts';
 type MediaRecord = { src: string; clip?: Clip };
-type Draft = { project: Project; photos?: [string, string, Clip?][] };
+type Draft = { project: Project; recovery?: Project; photos?: [string, string, Clip?][] };
 
 const storageKey = 'folia.activeProject';
 function readActiveKey() {
@@ -52,8 +52,13 @@ function open() {
     req.onblocked = () => reject(Error('Draft storage is blocked by another tab.'));
   });
 }
-export async function restore(images: Images, onMissing?: (count: number) => void) {
+export async function restore(
+  images: Images,
+  onMissing?: (count: number) => void,
+  onRecovery?: (p: Project) => void,
+) {
   const db = await open();
+  let recovery: Project | undefined;
   let loaded: { project: Project; photos: [string, string, Clip?][] } | undefined;
   try {
     loaded = await new Promise((resolve, reject) => {
@@ -63,6 +68,7 @@ export async function restore(images: Images, onMissing?: (count: number) => voi
       draftReq.onsuccess = () => {
         const draft = draftReq.result as Draft | undefined;
         if (!draft) return;
+        recovery = draft.recovery;
         // Support legacy v1 drafts that embedded media arrays inside the draft record.
         if (Array.isArray(draft.photos)) {
           result = { project: draft.project, photos: draft.photos };
@@ -105,9 +111,16 @@ export async function restore(images: Images, onMissing?: (count: number) => voi
   }
   const missing = decoded.filter((item) => item.status === 'rejected').length;
   if (missing) onMissing?.(missing);
+  if (recovery) onRecovery?.(recovery);
   return loaded.project;
 }
-export async function save(project: Project, images: Images, newKey?: string, clearMedia = false) {
+export async function save(
+  project: Project,
+  images: Images,
+  newKey?: string,
+  clearMedia = false,
+  recovery?: Project,
+) {
   const db = await open();
   const key = newKey ?? activeKey;
   const prefix = key + '\0';
@@ -138,7 +151,7 @@ export async function save(project: Project, images: Images, newKey?: string, cl
           if (!existing.has(mediaKey)) media.put(record, mediaKey);
         }
         if (newKey) drafts.add({ project }, key);
-        else drafts.put({ project }, key);
+        else drafts.put({ project, recovery: clearMedia ? undefined : recovery }, key);
       };
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error ?? Error('Could not save draft.'));
@@ -147,4 +160,11 @@ export async function save(project: Project, images: Images, newKey?: string, cl
   } finally {
     db.close();
   }
+}
+
+/** Never replace the active draft after a failed restore. */
+export async function createRecoveryDraft() {
+  const key = 'import:Recovery ' + crypto.randomUUID();
+  await save(blank(), new Map(), key);
+  return key;
 }

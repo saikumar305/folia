@@ -113,3 +113,15 @@ test('crc32Blob matches across bounded chunks and size preflight rejects before 
   await assert.rejects(exportProjectZip(p, images), /512 MB/i);
   assert.equal(readAttempted, false);
 });
+
+test('draft backup rejects an undecoded tray item and preserves WebM container', async () => {
+  const p = blank();
+  await assert.rejects(exportProjectZip(p, new Map(), 1), /could not load/i);
+  const bytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0]);
+  const images: Images = new Map([
+    ['clip', { src: pngUrl, clip: { file: new Blob([bytes]), duration: 1 } } as Poster],
+  ]);
+  const { zip, name } = await exportProjectZip(p, images);
+  const files = await entries(new File([zip], name));
+  assert.deepEqual(new Uint8Array(await files.get('clip.webm')!.arrayBuffer()), bytes);
+});

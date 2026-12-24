@@ -79,7 +79,7 @@ export function playback(p: Project, images: Images, viewport: HTMLElement) {
     label.textContent = duration.toFixed(1) + ' s';
     frames = new Map();
     const tile = viewport.children[index] as HTMLCanvasElement;
-    draw = () => render(tile, p, images, index, frames);
+    draw = () => render(tile, p, images, index, frames, position);
     for (const item of scene.clips) {
       const v = document.createElement('video');
       v.playsInline = true;

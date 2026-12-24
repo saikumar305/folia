@@ -1,3 +1,4 @@
+import type { Motion } from './motion.ts';
 import type { TextStyle } from './text-effects.ts';
 import type { Typeface, BoxStyle } from './typography.ts';
 import type { Shape, StickerId } from './art.ts';
@@ -12,6 +13,7 @@ export type Frame = Point & { w: number; h: number; angle: number };
 export type Photo = Frame & {
   kind: 'photo';
   source: string;
+  followsSlide?: true;
   start?: number;
   end?: number;
   muted?: boolean;
@@ -30,20 +32,29 @@ export type Caption = Frame &
     font: Typeface;
     box?: { style: BoxStyle; fill: string };
   };
-export type Sticker = Frame & { kind: 'sticker'; design: StickerId; color: string };
+export type Sticker = Frame & {
+  kind: 'sticker';
+  design: StickerId;
+  color: string;
+  motion?: Motion;
+};
 export type Layer = Photo | Caption | Sticker;
 export type Project = {
   title: string;
+  templateName?: string;
   ratio: Ratio;
   count: number;
   background: string;
+  slideColors?: string[];
   layers: Layer[];
   music?: { id: string; name: string; file: Blob; volume: number };
 };
 export const height = (p: Project) => formats[p.ratio];
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
+export const defaultTitle = 'Untitled carousel';
+export const sampleTitle = 'Amalfi Summer';
 export function blank(): Project {
-  return { title: 'Untitled carousel', count: 3, ratio: '4:5', background: '#ffffff', layers: [] };
+  return { title: defaultTitle, count: 3, ratio: '4:5', background: '#ffffff', layers: [] };
 }
 export function photo(
   source: string,
@@ -82,7 +93,7 @@ export function example(): Project {
   sun.angle = 12;
   return {
     ...blank(),
-    title: 'Amalfi Summer',
+    title: sampleTitle,
     background: '#fff8ec',
     layers: [
       photo('sample0', 554, 675, 1108, 1350),
