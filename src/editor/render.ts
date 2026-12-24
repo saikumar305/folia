@@ -12,7 +12,7 @@ import {
   type Project,
   type Photo,
 } from '../core/model.ts';
-import { crop } from '../core/geometry.ts';
+import { crop, extent } from '../core/geometry.ts';
 import type { Images } from '../services/images.ts';
 
 type Source = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | OffscreenCanvas;
@@ -133,6 +133,15 @@ function paintComposited(
   ctx.drawImage(surface, 0, 0, pw, ph, -boxW / 2, -boxH / 2, boxW, boxH);
 }
 
+/** Conservative horizontal bounds for tile rendering; text effects may overflow their frame. */
+export function intersectsSlide(layer: Layer, slide: number) {
+  if (layer.kind === 'text') return true;
+  const padding =
+    layer.kind === 'photo' ? ((layer.shadow ?? 0) * 180) / 100 : Math.max(layer.w, layer.h) * 0.2;
+  const radius = extent(layer).x + padding;
+  return layer.x + radius >= slide * WIDTH && layer.x - radius <= (slide + 1) * WIDTH;
+}
+
 // Preview and export use identical transforms. Render just one tile on export.
 export function render(
   surface: HTMLCanvasElement,
@@ -154,7 +163,7 @@ export function render(
   ctx.translate(-(slide ?? 0) * WIDTH, 0);
   ctx.imageSmoothingQuality = 'high';
   for (const layer of p.layers) {
-    if (layer.hidden) continue;
+    if (layer.hidden || (slide !== undefined && !intersectsSlide(layer, slide))) continue;
     const alpha = clamp(layer.opacity ?? 1, 0, 1);
     if (alpha <= 0) continue;
     ctx.save();
