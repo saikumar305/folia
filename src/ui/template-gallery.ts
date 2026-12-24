@@ -7,7 +7,8 @@ import { render } from '../editor/render.ts';
 import { sampleKeys } from '../services/images.ts';
 import { button } from './dom.ts';
 
-const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
+import { templateTerms, matchesTemplate } from '../core/template-search.ts';
+import { templatePreview } from './template-preview.ts';
 
 export function gallery(
   host: HTMLElement,
@@ -24,6 +25,13 @@ export function gallery(
   search.setAttribute('aria-label', 'Search templates');
   const filters = document.createElement('div');
   filters.className = 'filters';
+  const categoryMenu = document.createElement('select');
+  categoryMenu.setAttribute('aria-label', 'Template category');
+  categoryMenu.className = 'category-menu';
+  categoryMenu.onchange = () => {
+    selected = categoryMenu.value;
+    update();
+  };
   const grid = document.createElement('div');
   grid.className = 'designs';
   const notice = document.createElement('p');
@@ -36,13 +44,37 @@ export function gallery(
     sampleKeys.includes(ids[0]) ? 'Sample photos' : 'Your media',
   );
   const help = document.createElement('p');
-  help.textContent =
-    'Tap to replace the canvas. Media repeats to fill frames. Undo restores your work.';
-  controls.append(search, filters, notice);
+  help.textContent = 'Select a design to preview each slide before applying it.';
+  controls.append(search, filters, categoryMenu, notice);
   host.append(controls, grid, help);
   const empty = document.createElement('p');
   empty.textContent = 'No matches. Try another category or search term.';
+  const reset = button('Clear filters', undefined, () => {
+    search.value = '';
+    selected = 'All';
+    update();
+    search.focus();
+  });
+  empty.append(reset);
   grid.append(empty);
+  function inspect(t: Template, card: HTMLButtonElement) {
+    const scroll = grid.scrollTop;
+    const detail = templatePreview(
+      project(t),
+      editor.images,
+      ids.length,
+      () => {
+        detail.remove();
+        controls.hidden = grid.hidden = help.hidden = false;
+        grid.scrollTop = scroll;
+        card.focus({ preventScroll: true });
+      },
+      choose,
+    );
+    controls.hidden = grid.hidden = help.hidden = true;
+    host.append(detail);
+    detail.querySelector('button')?.focus({ preventScroll: true });
+  }
   // Only paint previews near the viewport. Leave full-size media in the editor.
   const designs = new Map<HTMLCanvasElement, Template>();
   const observer = new IntersectionObserver(
@@ -61,7 +93,7 @@ export function gallery(
     { root: grid, rootMargin: '160px' },
   );
   const cards = templates.map((t) => {
-    const card = button(t.name, undefined, () => choose(project(t)));
+    const card = button(t.name, undefined, () => inspect(t, card));
     card.className = 'template';
     const preview = document.createElement('canvas');
     preview.style.aspectRatio = '3240 / ' + height(editor.project);
@@ -71,30 +103,31 @@ export function gallery(
     meta.textContent = t.category + ' · ' + frames + ' frames';
     card.prepend(preview);
     card.append(meta);
-    card.setAttribute('aria-label', t.name + ', ' + meta.textContent);
+    card.setAttribute('aria-label', 'Preview ' + t.name + ', ' + meta.textContent);
     grid.append(card);
     designs.set(preview, t);
     observer.observe(preview);
-    const terms = normalize(
-      [t.name, t.category, ...t.layers.map((l) => (l.kind === 'text' ? l.value : ''))].join(' '),
-    );
+    const terms = templateTerms(t);
     return { t, card, terms };
   });
   let selected = 'All';
   function update() {
     let total = 0;
-    const query = normalize(search.value);
+    const query = search.value;
     for (const { t, card, terms } of cards) {
-      card.hidden = (selected !== 'All' && selected !== t.category) || !terms.includes(query);
+      card.hidden =
+        (selected !== 'All' && selected !== t.category) || !matchesTemplate(terms, query);
       if (!card.hidden) total++;
     }
     for (const b of filters.querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.textContent === selected));
+    categoryMenu.value = selected;
     empty.hidden = total !== 0;
     count.textContent = total + (total === 1 ? ' template' : ' templates');
     grid.scrollTop = 0;
   }
   for (const category of ['All', ...categories]) {
+    categoryMenu.add(new Option(category === 'All' ? 'All categories' : category, category));
     const chip = button(category, undefined, () => {
       selected = category;
       update();
