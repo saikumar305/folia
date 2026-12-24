@@ -1,3 +1,4 @@
+import { ensureLayerIds } from '../core/layer-ids.ts';
 import { History } from '../core/history.ts';
 import { align } from '../core/geometry.ts';
 import { arrange, type Layout } from '../core/layouts.ts';
@@ -37,12 +38,15 @@ export class Editor {
 
   constructor(project: Project, images: Images) {
     this.project = project;
+    ensureLayerIds(project);
     this.images = images;
   }
   begin() {
+    ensureLayerIds(this.project);
     this.history.begin(this.project);
   }
   commit() {
+    ensureLayerIds(this.project);
     if (this.history.commit(this.project)) this.persist();
     this.guides = {};
     this.refresh();
@@ -107,19 +111,11 @@ export class Editor {
     }
   }
   undo(redo = false) {
-    const selected = this.selected;
-    const index = selected ? this.project.layers.indexOf(selected) : -1;
-    const count = this.project.layers.length;
+    const id = this.selected?.id;
     this.project = this.history.step(this.project, redo);
-    const restored = this.project.layers[index];
-    this.selected =
-      count === this.project.layers.length &&
-      restored &&
-      selected?.kind === restored.kind &&
-      (restored.kind !== 'photo' ||
-        (selected.kind === 'photo' && selected.source === restored.source))
-        ? restored
-        : undefined;
+    ensureLayerIds(this.project);
+    this.selected = id ? this.project.layers.find((layer) => layer.id === id) : undefined;
+    this.cropping = undefined;
     this.persist();
     this.refresh();
   }
@@ -154,6 +150,7 @@ export class Editor {
     if (action === 'duplicate') {
       const copy = structuredClone(layer);
       delete copy.locked;
+      delete copy.id;
       this.insert({
         ...copy,
         x: clamp(layer.x + 45, 0, p.count * WIDTH),
