@@ -136,7 +136,8 @@ function paintComposited(
 /** Conservative horizontal bounds for tile rendering; text effects may overflow their frame. */
 export function intersectsSlide(layer: Layer, slide: number) {
   if (layer.kind === 'text') return true;
-  const padding = layer.kind === 'photo' ? ((layer.shadow ?? 0) * 180) / 100 : 0;
+  const padding =
+    layer.kind === 'photo' ? ((layer.shadow ?? 0) * 180) / 100 : Math.max(layer.w, layer.h) * 0.2;
   const radius = extent(layer).x + padding;
   return layer.x + radius >= slide * WIDTH && layer.x - radius <= (slide + 1) * WIDTH;
 }
