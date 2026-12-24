@@ -44,3 +44,6 @@ jobs:
       - name: Type-check and build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build -- --base=./
+      - name: Exercise responsive editor in Chrome
+        if: matrix.node == '24'
+        run: npm run test:ui
