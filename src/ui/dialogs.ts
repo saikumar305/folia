@@ -118,61 +118,80 @@ export async function exportProject(p: Project, images: Images) {
       );
       return;
     }
-    const files = await slides(
-      p,
-      images,
-      (n, f) =>
-        (status.textContent =
-          'Rendering ' +
-          n +
-          ' of ' +
-          p.count +
-          (f === undefined ? '' : ' · ' + Math.round(100 * f) + '% · Keep Folia open')),
-      controller.signal,
-    );
-    if (!modal.open || !status.isConnected) return;
-    status.textContent =
-      (files.some((file) => file.type === 'video/mp4')
-        ? files.some((file) => file.type === 'image/jpeg')
-          ? 'MP4 video and JPEG stills'
-          : 'MP4 video'
-        : WIDTH + ' × ' + height(p) + ' px · JPEG') + ' · Select in numbered order in Instagram.';
+    status.textContent = 'Download individual slides to minimize memory, or render a full ZIP.';
     const list = document.createElement('div');
     list.className = 'files';
-    files.forEach((f, index) => {
-      const b = button(
-        'Slide ' + (index + 1) + (f.type === 'video/mp4' ? ' · MP4' : ' · JPG'),
-        'Download',
-        () => download(f, f.name),
-      );
-      list.append(b);
-    });
-    content.append(list);
-    if (files.length > 1) {
-      const zip = button('Download all (.zip)', 'Download', async () => {
-        zip.disabled = true;
-        try {
-          download(await bundle(files), 'folia-carousel.zip');
-        } catch {
-          status.textContent = 'ZIP failed. Save the slides individually.';
-        } finally {
-          zip.disabled = false;
-        }
-      });
-      zip.className = 'primary';
-      content.append(zip);
+    const actions: HTMLButtonElement[] = [];
+    const progress = (n: number, f?: number) => {
+      status.textContent =
+        'Rendering ' +
+        n +
+        ' of ' +
+        p.count +
+        (f === undefined ? '' : ' · ' + Math.round(100 * f) + '% · Keep Folia open');
+    };
+    async function run(task: () => Promise<void>) {
+      actions.forEach((item) => (item.disabled = true));
+      try {
+        await task();
+      } catch (error) {
+        if (!controller.signal.aborted)
+          status.textContent =
+            'Export failed. ' + (error instanceof Error ? error.message : 'Try fewer slides.');
+      } finally {
+        actions.forEach((item) => (item.disabled = false));
+      }
     }
-    if (navigator.canShare?.({ files })) {
-      content.append(
-        button('Share media', 'Share2', async () => {
-          try {
-            await navigator.share({ files });
-          } catch (e) {
-            if ((e as Error).name !== 'AbortError')
-              status.textContent = 'Sharing unavailable. Download the photos instead.';
-          }
+    for (let i = 0; i < p.count; i++) {
+      const item = button('Download slide ' + (i + 1), 'Download', () =>
+        void run(async () => {
+          const file = await renderSlide(p, images, i, progress, controller.signal);
+          controller.signal.throwIfAborted();
+          download(file, file.name);
+          status.textContent = 'Slide ' + (i + 1) + ' rendered.';
         }),
       );
+      actions.push(item);
+      list.append(item);
+    }
+    content.append(list);
+    if (p.count > 1) {
+      const zip = button('Render all (.zip)', 'Download', () =>
+        void run(async () => {
+          const files = await slides(p, images, progress, controller.signal);
+          controller.signal.throwIfAborted();
+          const archive = await bundle(files);
+          controller.signal.throwIfAborted();
+          download(archive, 'folia-carousel.zip');
+          status.textContent = 'All slides rendered.';
+        }),
+      );
+      zip.className = 'primary';
+      actions.push(zip);
+      content.append(zip);
+    }
+    if (navigator.share) {
+      const prepare = button('Prepare media to share', 'Share2', () =>
+        void run(async () => {
+          const files = await slides(p, images, progress, controller.signal);
+          controller.signal.throwIfAborted();
+          if (!navigator.canShare?.({ files })) throw Error('Sharing unavailable. Download instead.');
+          const share = button('Share rendered media', 'Share2', async () => {
+            try {
+              await navigator.share({ files });
+            } catch (error) {
+              if ((error as Error).name !== 'AbortError')
+                status.textContent = 'Sharing unavailable. Download the slides instead.';
+            }
+          });
+          actions.push(share);
+          prepare.hidden = true;
+          content.append(share);
+          status.textContent = 'Ready to share.';
+        }),
+      );
+      actions.push(prepare);
+      content.append(prepare);
     }
   } catch (error) {
     if (!controller.signal.aborted)

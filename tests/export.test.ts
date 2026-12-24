@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, photo, caption } from '../src/core/model.ts';
-import { validateExportMedia } from '../src/services/export.ts';
+import { renderSlide, validateExportMedia } from '../src/services/export.ts';
 import type { Images, Poster } from '../src/services/images.ts';
 
 test('export rejects missing photos before rendering and accepts restored media', () => {
@@ -11,4 +11,19 @@ test('export rejects missing photos before rendering and accepts restored media'
   assert.throws(() => validateExportMedia(p, images), /1 photo or video/);
   images.set('missing', {} as Poster);
   assert.doesNotThrow(() => validateExportMedia(p, images));
+});
+
+test('individual export fails before rendering when cancelled', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(
+    renderSlide(
+      blank(),
+      new Map(),
+      0,
+      () => assert.fail('rendered cancelled slide'),
+      controller.signal,
+    ),
+    { name: 'AbortError' },
+  );
 });
