@@ -55,7 +55,6 @@ const icons = {
   Undo2,
   Redo2,
   Eye,
-  EyeOff,
   Download,
   Magnet,
   Maximize,
@@ -71,10 +70,6 @@ const icons = {
   ChevronDown,
   Images,
   LockKeyhole,
-  Lock,
-  Unlock,
-  FlipHorizontal2,
-  FlipVertical2,
   Pencil,
   BringToFront,
   SendToBack,
@@ -87,6 +82,11 @@ const icons = {
   Volume2,
   VolumeX,
   Play,
+  EyeOff,
+  Lock,
+  Unlock,
+  FlipHorizontal2,
+  FlipVertical2,
 } satisfies Record<string, IconNode>;
 export type Icon = keyof typeof icons;
 export const get = <T extends HTMLElement = HTMLElement>(id: string) =>

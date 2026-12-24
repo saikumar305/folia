@@ -5,6 +5,14 @@ export class History {
   private past: Project[] = [];
   private future: Project[] = [];
   private pending?: Project;
+  constructor(recovery?: Project) {
+    if (recovery) this.past.push(recovery);
+  }
+  // Keep just the most recent slide reduction recoverable across a reload.
+  recovery(current: Project) {
+    const prior = this.past.at(-1);
+    return prior && prior.count > current.count ? prior : undefined;
+  }
   get canUndo() {
     return this.past.length > 0;
   }

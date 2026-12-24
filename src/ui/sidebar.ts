@@ -4,11 +4,13 @@ import { stickerPicker } from './art-controls.ts';
 import { projectButtons } from './projects.ts';
 import { musicControls } from './video-controls.ts';
 import { button, get, toast, type Icon } from './dom.ts';
-import { color, inspector } from './inspector.ts';
+import { color, inspector, type PhotoTool } from './inspector.ts';
 import { imports } from './imports.ts';
-import { History } from '../core/history.ts';
 import { sampleKeys } from '../services/images.ts';
-import { blank, caption, height, example, type Layer } from '../core/model.ts';
+import { slideColor, setSlideColor, setAllColors } from '../core/backgrounds.ts';
+import { WIDTH, blank, caption, height, example, type Layer } from '../core/model.ts';
+import { templates } from '../core/templates.ts';
+import { openPrivacy, openTemplates } from './dialogs.ts';
 import { layouts, postcards } from '../core/layouts.ts';
 import type { Editor } from '../editor/editor.ts';
 
@@ -34,11 +36,13 @@ function grid() {
   panel.append(group);
   return group;
 }
-export function sidebar(e: Editor) {
+export function sidebar(e: Editor, goToSlide: (index: number) => void) {
   let active: Tab | undefined = mobile.matches ? undefined : 'Media';
   const nav = get('tools');
   const toolbar = get('context');
+  let targetSlide = 0;
   function show(tab?: Tab) {
+    if (tab === 'Background') targetSlide = Math.floor((e.selected?.x ?? e.center) / WIDTH);
     active = tab;
     if (tab !== 'Edit') e.selected = undefined;
     e.refresh();
@@ -56,8 +60,14 @@ export function sidebar(e: Editor) {
     active = 'Edit';
     e.refresh();
   }
+  const crop = button('Crop', undefined, () => {
+    e.cropping = e.cropping || e.selected?.kind !== 'photo' ? undefined : e.selected;
+    e.refresh();
+    if (e.cropping) toast('Drag to reframe · Pinch to zoom');
+  });
   toolbar.append(
     button('Edit', 'SlidersHorizontal', () => show('Edit')),
+    crop,
     button('Duplicate', 'Copy', () => e.layerAction('duplicate'), true),
     button('Delete', 'Trash2', () => e.layerAction('remove'), true),
     button('Deselect', 'X', () => show(mobile.matches ? undefined : 'Media'), true),
@@ -116,29 +126,32 @@ export function sidebar(e: Editor) {
     });
     start.className = 'outline';
     panel.append(start);
-    if (own.length || e.project.music || e.missingMedia)
-      panel.append(
-        button('Clear local project', 'Trash2', () => {
-          if (!confirm('Clear the media and edits in this project only?')) return;
-          own.forEach((id) => e.images.delete(id));
-          e.project = blank();
-          e.history = new History();
-          e.selected = undefined;
-          e.clearDraftMedia();
-          e.refresh();
-        }),
-      );
-    const privacy = document.createElement('small');
-    privacy.append(
-      button('Files stay on this device', 'LockKeyhole', () =>
-        toast('Your draft stays in local storage on this device.'),
-      ),
+    panel.append(
+      button('Clear local project', 'Trash2', () => {
+        if (!confirm('Clear the media and edits in this project only?')) return;
+        e.clearProject();
+      }),
     );
+    const privacy = document.createElement('small');
+    privacy.append(button('Privacy policy', 'LockKeyhole', openPrivacy));
     panel.append(privacy);
   }
   function presets() {
     const ids = userIds().length ? userIds() : sampleKeys;
-    note('Apply a layout to your media tray. This replaces the current canvas. Undo restores it.');
+    const browse = button('Template gallery · ' + templates.length, 'Images', () =>
+      openTemplates(e, ids, () => {
+        if (mobile.matches) show();
+        get('viewport').scrollLeft = 0;
+      }),
+    );
+    browse.className = 'primary add';
+    panel.append(browse);
+    note(
+      'Choose a template or a classic layout for your media. Undo restores the previous canvas.',
+    );
+    const basic = document.createElement('h3');
+    basic.textContent = 'Classic layouts';
+    panel.append(basic);
     const postcard = button('Postcards · 6 items', 'Images', () => {
       e.change(() => {
         postcards(e.project, ids);
@@ -190,9 +203,37 @@ export function sidebar(e: Editor) {
     }
   }
   function background() {
-    const set = (v: string) => (e.project.background = v);
-    panel.append(color(e, e.project.background, set));
+    const p = e.project;
+    targetSlide = Math.min(targetSlide, p.count - 1);
+    const row = document.createElement('div');
+    row.className = 'slide-picker';
+    for (let i = 0; i < p.count; i++) {
+      const item = button('Slide ' + (i + 1), undefined, () => {
+        targetSlide = i;
+        goToSlide(i);
+        e.refresh();
+      });
+      const dot = document.createElement('span');
+      dot.style.background = slideColor(p, i);
+      item.prepend(dot);
+      item.setAttribute('aria-pressed', String(i === targetSlide));
+      row.append(item);
+    }
+    panel.append(row);
+    row.scrollLeft =
+      (row.children[targetSlide] as HTMLElement).offsetLeft - row.clientWidth / 2 + 45;
+    const set = (v: string) => setSlideColor(p, targetSlide, v);
+    panel.append(
+      color(e, slideColor(p, targetSlide), set, 'Slide ' + (targetSlide + 1) + ' color'),
+    );
+    panel.append(
+      button('Apply color to all slides', undefined, () =>
+        e.change(() => setAllColors(p, slideColor(p, targetSlide))),
+      ),
+    );
+    note('Photos covering the whole slide hide its background.');
     const group = grid();
+    group.classList.add('swatches');
     for (const c of [
       '#ffffff',
       '#16161c',
@@ -226,7 +267,7 @@ export function sidebar(e: Editor) {
         layer.kind === 'text'
           ? layer.value
           : layer.kind === 'sticker'
-            ? layer.design
+            ? (layer.motion ?? layer.design)
             : (e.images.get(layer.source)?.clip ? 'Video ' : 'Photo ') + (i + 1),
         layer.kind === 'text' ? 'Type' : undefined,
         () => select(layer),
@@ -261,16 +302,26 @@ export function sidebar(e: Editor) {
       panel.prepend(row);
     }
   }
+  let photoTool: PhotoTool = 'Crop';
   let previousTab: Tab | undefined;
   let previousSelection: Layer | undefined;
   function refresh() {
     if (active === 'Edit' && !e.selected) active = mobile.matches ? undefined : 'Media';
     const resetScroll = active !== previousTab || previousSelection !== e.selected;
+    if (resetScroll)
+      photoTool =
+        e.selected?.kind === 'photo' && e.images.get(e.selected.source)?.clip ? 'Clip' : 'Crop';
     previousTab = active;
     previousSelection = e.selected;
     const scroll = resetScroll ? 0 : panel.scrollTop;
     document.body.classList.toggle('open', !!active);
     document.body.classList.toggle('editing', active === 'Edit');
+    if (e.cropping !== e.selected || e.pan || active === 'Edit' || e.selected?.locked)
+      e.cropping = undefined;
+    crop.hidden = e.selected?.kind !== 'photo' || Boolean(e.selected.locked || e.selected.hidden);
+    crop.textContent = e.cropping ? 'Done' : 'Crop';
+    crop.setAttribute('aria-label', e.cropping ? 'Finish crop' : 'Crop');
+    crop.setAttribute('aria-pressed', String(!!e.cropping));
     toolbar.hidden = !e.selected || e.pan;
     for (const b of nav.querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.dataset.tab === active));
@@ -292,13 +343,33 @@ export function sidebar(e: Editor) {
       Background: background,
       Layers: layers,
       Edit: () =>
-        inspector(panel, e, () => {
-          if (e.selected?.kind === 'photo') pick(e.selected);
-        }),
+        inspector(
+          panel,
+          e,
+          () => {
+            if (e.selected?.kind === 'photo') pick(e.selected);
+          },
+          photoTool,
+          (next) => {
+            photoTool = next;
+            panel.scrollTop = 0;
+            get('sidebar').scrollTop = 0;
+            refresh();
+            panel
+              .querySelector<HTMLButtonElement>('.photo-tools [aria-pressed=true]')
+              ?.focus({ preventScroll: true });
+          },
+        ),
     };
     renderers[active]();
     panel.scrollTop = scroll;
     if (resetScroll) get('sidebar').scrollTop = 0;
   }
-  return { refresh, show };
+  return {
+    refresh,
+    show,
+    target(index: number) {
+      targetSlide = index;
+    },
+  };
 }

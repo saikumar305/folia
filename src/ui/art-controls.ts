@@ -1,3 +1,4 @@
+import { loopPicker } from './loop-picker.ts';
 import { messages } from './messages.ts';
 import { collections, shapes, type Shape, type StickerId } from '../core/art.ts';
 import { caption, height, type Photo, type Layer } from '../core/model.ts';
@@ -54,6 +55,7 @@ export function stickerPicker(panel: HTMLElement, e: Editor, select: (l: Layer) 
     e.insert(layer);
     select(layer);
   }
+  loopPicker(section(panel, 'Animated GIFs', 'grid stickers loops'), e, add);
   const y = height(e.project) / 2;
   for (const [name, items] of Object.entries(collections)) {
     const group = section(panel, name, 'grid stickers');

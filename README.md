@@ -1,4 +1,24 @@
-# Folia Studio 1.6
+# Folia Studio 1.10.0
+
+Photo editing puts **Replace media** first. Choose **Crop**, **Shape**, **Paper**, **Size** or **Layers** for related controls. Videos also have **Clip**. Removing a slide with layers asks for confirmation. If slide removal was the last saved edit, **Undo** can restore it after reloading.
+
+## Slide timeline
+
+Tap the slide count above the canvas to open the timeline. Tap a thumbnail to jump to it. Swipe to browse, or hold and drag a thumbnail to reorder. On desktop, drag directly. The arrows move the active slide one place. Undo and Redo work for the whole move.
+
+Slide colors and editable layers move together. A layer crossing a seam follows its center, so check its new neighbors before exporting. Unrotated photos already spanning the entire carousel stay fixed. Moving a wide photo into the middle keeps it attached to its slide.
+
+## Slide backgrounds and animated stickers
+
+In **Background**, choose a numbered slide and pick a color. Use **Apply color to all slides** to copy it across the carousel. Move or resize full-bleed photos to reveal the background.
+
+Choose **Stickers → Animated GIFs** for six local loops. Drag, scale, rotate and recolor them like any other sticker. On the web, **Save sticker GIF** downloads a transparent loop in the selected color. The carousel exports an animated still slide as a five-second MP4. Video slides keep their clip timing. Reduced motion pauses editor animations, and **Play slide** previews the exported motion. This picker uses built-in designs only.
+
+## Templates and touch editing
+
+Open **Layouts → Template gallery** to browse 24 editable three-slide designs. Filter by Travel, Everyday, Celebrations, Love, Food or Creators. Search by name or caption. Previews use your media tray in order and repeat items when needed. You can edit a sample template before importing media. Import fills its sample frames and keeps captions, crops, colors and custom titles. Undo restores the previous canvas.
+
+Swipe to browse, then tap a layer to select it. Drag to move, pinch to resize or twist to rotate. On photos and clips, drag the right or bottom handle to adjust one dimension. Use **Crop** to pinch and drag the image inside its frame, then tap **Done**. The hand tool pans without changing layers.
 
 ## Wavy text and effects
 
@@ -18,7 +38,7 @@ Choose **Stickers** for arrows, scrapbook decorations, solid shapes and classic 
 
 ## Torn paper
 
-Select a photo or clip, tap **Edit**, and choose a single edge or **All** under **Torn paper**. Adjust **Tear depth** to change the contour. Choose **Off** for straight edges. On phones the panel has its own scrolling area and the canvas fits above it. Tap **Done** to return to the full editor. In landscape, the controls can sit alongside the preview.
+Select a photo or clip, tap **Edit → Paper**, and choose a single edge or **All** under **Torn paper**. Adjust **Tear depth** to change the contour. Choose **Off** for straight edges. On phones the panel has its own scrolling area and the canvas fits above it. Tap **Done** to return to the full editor. In landscape, the controls can sit alongside the preview.
 
 ## Make a carousel
 
@@ -48,9 +68,11 @@ npm run dev
 npm run check
 ```
 
+Pull requests to `main` and pushes to `main` run Prettier, Oxlint, tests and a production build with TypeScript checks on Node.js 22.18.0 and 24. Run `npm run check` locally or use `npm run format:check`, `npm run lint` and `npm test` individually. Use `npm run format` to apply formatting.
+
 For GitHub Pages, run `npm run build -- --base=./` and publish the contents of `dist/` to `gh-pages` with an empty `.nojekyll`.
 
-For Android, set `ANDROID_HOME` to an SDK with Platform 35 and Build Tools 35.0.0. Install JDK 17 or 21, Bash and zip, then run `npm run android`. The script signs and verifies `android/build/Folia.apk`. Keep the generated local development key at `~/.android/folia-video.p12` for subsequent installs, or supply a single-key keystore via `FOLIA_KEYSTORE` and `FOLIA_STORE_PASSWORD`. Never commit signing credentials.
+For Android, set `ANDROID_HOME` to an SDK with Platform 36 and Build Tools 36.0.0. Install JDK 17 or 21, Bash and zip, then run `npm run android`. The script signs and verifies `android/build/Folia.apk`. Keep the generated local development key at `~/.android/folia-video.p12` for subsequent installs, or supply a single-key keystore via `FOLIA_KEYSTORE` and `FOLIA_STORE_PASSWORD`. Never commit signing credentials.
 
 | Path                    | Responsibility                                             |
 | ----------------------- | ---------------------------------------------------------- |
@@ -67,3 +89,23 @@ The bundled media dependencies and FFmpeg build information are listed in [third
 ## Local project import
 
 In Media, choose Open draft ZIP and select the intact Folia project archive. Each import uses a separate local slot. Use Open Original draft to go back. A regular carousel ZIP contains finished slides and cannot restore editable layers.
+
+## Google Play bundle
+
+Use Android SDK Platform 36, Build Tools 36.0.0, JDK 17 or 21, zip and unzip. Set `ANDROID_HOME` and point `BUNDLETOOL_JAR` to the absolute path of [bundletool-all 1.18.2](https://github.com/google/bundletool/releases/tag/1.18.2). From the repo root run:
+
+```sh
+npm ci
+npm run check
+npm run android:bundle
+```
+
+The script packages the same editor and native code as the APK, validates the bundle and writes `android/build/Folia-unsigned.aab`. Sign a copy using your own upload key. For example, with a pre-existing key named `upload`:
+
+```sh
+jarsigner -keystore "$HOME/.android/folia-play-upload.p12" \
+  -signedjar android/build/Folia-release.aab android/build/Folia-unsigned.aab upload
+jarsigner -verify android/build/Folia-release.aab
+```
+
+Keep the upload key outside the checkout and back it up securely. Never use the local APK development key for Play. Increment the manifest version code for each new upload. The offline policy in Media comes from `public/privacy.html`. Include that file in Pages deployments and check the public link before submission.

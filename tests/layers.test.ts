@@ -137,6 +137,7 @@ test('translucent multi-pass layers composite once on an offscreen surface inste
     globalAlpha: 1,
     fillStyle: '',
     imageSmoothingQuality: 'high',
+    resetTransform() {},
     setTransform() {},
     getTransform: () => ({ a: 1, b: 0, c: 0, d: 1 }),
     save() {},

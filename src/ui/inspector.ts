@@ -4,7 +4,8 @@ import { shapeControls } from './art-controls.ts';
 import { paperControls } from './paper-controls.ts';
 import { clipControls } from './video-controls.ts';
 import type { Editor } from '../editor/editor.ts';
-import { button } from './dom.ts';
+import { download } from '../services/export.ts';
+import { button, toast } from './dom.ts';
 import { caption, height, WIDTH } from '../core/model.ts';
 
 function field(title: string, input: HTMLElement) {
@@ -31,7 +32,14 @@ export function color(
   return field(label, input);
 }
 
-export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
+export type PhotoTool = 'Crop' | 'Shape' | 'Paper' | 'Size' | 'Layers' | 'Clip';
+export function inspector(
+  panel: HTMLElement,
+  e: Editor,
+  replace: () => void,
+  tool: PhotoTool,
+  choose: (tool: PhotoTool) => void,
+) {
   const l = e.selected;
   if (!l) return;
   function slider(name: string, value: number, min: number, max: number, set: (v: number) => void) {
@@ -53,6 +61,49 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
     };
     input.onchange = () => e.commit();
     panel.append(label);
+  }
+  slider('Opacity %', Math.round((l.opacity ?? 1) * 100), 0, 100, (v) => {
+    if (v >= 100) delete l.opacity;
+    else l.opacity = v / 100;
+  });
+  const toggles = document.createElement('div');
+  toggles.className = 'layer-toggles';
+  const flipH = button('Flip H', 'FlipHorizontal2', () =>
+    e.change(() => {
+      if (l.flipX) delete l.flipX;
+      else l.flipX = true;
+    }),
+  );
+  flipH.setAttribute('aria-pressed', String(Boolean(l.flipX)));
+  flipH.disabled = Boolean(l.locked);
+  const flipV = button('Flip V', 'FlipVertical2', () =>
+    e.change(() => {
+      if (l.flipY) delete l.flipY;
+      else l.flipY = true;
+    }),
+  );
+  flipV.setAttribute('aria-pressed', String(Boolean(l.flipY)));
+  flipV.disabled = Boolean(l.locked);
+  const lock = button(l.locked ? 'Unlock' : 'Lock', l.locked ? 'Unlock' : 'Lock', () =>
+    e.change(() => {
+      if (l.locked) delete l.locked;
+      else l.locked = true;
+    }),
+  );
+  lock.setAttribute('aria-pressed', String(Boolean(l.locked)));
+  const hide = button(l.hidden ? 'Show' : 'Hide', l.hidden ? 'Eye' : 'EyeOff', () =>
+    e.change(() => {
+      if (l.hidden) delete l.hidden;
+      else l.hidden = true;
+    }),
+  );
+  hide.setAttribute('aria-pressed', String(Boolean(l.hidden)));
+  toggles.append(flipH, flipV, lock, hide);
+  panel.append(toggles);
+
+  if (l.locked) {
+    panel.append(button('Duplicate layer', 'Copy', () => e.layerAction('duplicate')));
+    return;
   }
   if (l.kind === 'text') {
     const input = l.box ? document.createElement('textarea') : document.createElement('input');
@@ -99,6 +150,23 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
       );
     }
   } else if (l.kind === 'sticker') {
+    if (l.motion) {
+      const motion = l.motion;
+      const note = document.createElement('p');
+      note.textContent = motion + ' · Animated slides export as MP4.';
+      panel.append(note);
+      if (!window.FoliaGallery)
+        panel.append(
+          button('Save sticker GIF', 'Download', async () => {
+            try {
+              const { stickerGif } = await import('../services/sticker-gif.ts');
+              download(stickerGif(motion, l.color), motion + '.gif');
+            } catch {
+              toast('Could not create the GIF. Try again.');
+            }
+          }),
+        );
+    }
     if (l.design === 'Bubble')
       panel.append(
         button('Add text', undefined, () => {
@@ -122,80 +190,51 @@ export function inspector(panel: HTMLElement, e: Editor, replace: () => void) {
       );
     panel.append(color(e, l.color, (v) => (l.color = v)));
   } else {
-    shapeControls(panel, e, l);
     const clip = e.images.get(l.source)?.clip;
-    paperControls(panel, e, l);
-    const tear = l.tear;
-    if (tear) slider('Tear depth', tear.depth, 1, 100, (v) => (tear.depth = v));
-    if (clip) clipControls(panel, e, l, clip);
+    const tools: PhotoTool[] = ['Crop', 'Shape', 'Paper', 'Size', 'Layers'];
+    if (clip) tools.unshift('Clip');
+    if (!clip && tool === 'Clip') tool = 'Crop';
     panel.append(button('Replace media', 'Replace', replace));
-    slider('Crop %', l.zoom * 100, 100, 400, (v) => (l.zoom = v / 100));
-    slider('Focus X', l.focusX * 100, 0, 100, (v) => (l.focusX = v / 100));
-    slider('Focus Y', l.focusY * 100, 0, 100, (v) => (l.focusY = v / 100));
-    slider('Border', l.border, 0, 90, (v) => (l.border = v));
+    const bar = document.createElement('div');
+    bar.className = 'photo-tools';
+    for (const name of tools) {
+      const tab = button(name, undefined, () => choose(name));
+      tab.setAttribute('aria-pressed', String(name === tool));
+      bar.append(tab);
+    }
+    panel.append(bar);
+    if (tool === 'Clip' && clip) return clipControls(panel, e, l, clip);
+    if (tool === 'Paper') {
+      paperControls(panel, e, l);
+      const tear = l.tear;
+      if (tear) slider('Tear depth', tear.depth, 1, 100, (v) => (tear.depth = v));
+      return;
+    }
+    if (tool === 'Shape') {
+      shapeControls(panel, e, l);
+      slider('Border', l.border, 0, 90, (v) => (l.border = v));
+      return;
+    }
+    if (tool === 'Crop') {
+      slider('Crop %', l.zoom * 100, 100, 400, (v) => (l.zoom = v / 100));
+      slider('Focus X', l.focusX * 100, 0, 100, (v) => (l.focusX = v / 100));
+      slider('Focus Y', l.focusY * 100, 0, 100, (v) => (l.focusY = v / 100));
+      return;
+    }
   }
-  slider('Opacity %', Math.round((l.opacity ?? 1) * 100), 0, 100, (v) => {
-    if (v >= 100) delete l.opacity;
-    else l.opacity = v / 100;
-  });
-  const toggles = document.createElement('div');
-  toggles.className = 'layer-toggles';
-  const flipH = button('Flip H', 'FlipHorizontal2', () =>
-    e.change(() => {
-      if (l.flipX) delete l.flipX;
-      else l.flipX = true;
-    }),
+  if (l.kind !== 'photo' || tool === 'Size') {
+    slider('Width', l.w, 30, Math.max(l.w, WIDTH * e.project.count), (v) => (l.w = v));
+    slider('Height', l.h, 20, Math.max(l.h, height(e.project) * 2), (v) => (l.h = v));
+    slider('Angle', l.angle, -180, 180, (v) => (l.angle = v));
+    slider('X', l.x, 0, e.project.count * WIDTH, (v) => (l.x = v));
+    slider('Y', l.y, 0, height(e.project), (v) => (l.y = v));
+    if (l.kind === 'photo') return;
+  }
+  panel.append(
+    button('Center on slide', 'AlignCenter', () => e.layerAction('center')),
+    button('Bring to front', 'BringToFront', () => e.layerAction('front')),
+    button('Send to back', 'SendToBack', () => e.layerAction('back')),
+    button('Duplicate layer', 'Copy', () => e.layerAction('duplicate')),
+    button('Delete layer', 'Trash2', () => e.layerAction('remove')),
   );
-  flipH.setAttribute('aria-pressed', String(Boolean(l.flipX)));
-  flipH.disabled = Boolean(l.locked);
-  const flipV = button('Flip V', 'FlipVertical2', () =>
-    e.change(() => {
-      if (l.flipY) delete l.flipY;
-      else l.flipY = true;
-    }),
-  );
-  flipV.setAttribute('aria-pressed', String(Boolean(l.flipY)));
-  flipV.disabled = Boolean(l.locked);
-  const lock = button(l.locked ? 'Unlock' : 'Lock', l.locked ? 'Unlock' : 'Lock', () =>
-    e.change(() => {
-      if (l.locked) delete l.locked;
-      else l.locked = true;
-    }),
-  );
-  lock.setAttribute('aria-pressed', String(Boolean(l.locked)));
-  const hide = button(l.hidden ? 'Show' : 'Hide', l.hidden ? 'Eye' : 'EyeOff', () =>
-    e.change(() => {
-      if (l.hidden) delete l.hidden;
-      else l.hidden = true;
-    }),
-  );
-  hide.setAttribute('aria-pressed', String(Boolean(l.hidden)));
-  toggles.append(flipH, flipV, lock, hide);
-  panel.append(toggles);
-
-  const locked = Boolean(l.locked);
-  const appendSlider = (
-    name: string,
-    value: number,
-    min: number,
-    max: number,
-    set: (v: number) => void,
-  ) => {
-    slider(name, value, min, max, set);
-    const input = panel.lastElementChild?.querySelector('input');
-    if (input && locked) input.disabled = true;
-  };
-  appendSlider('Width', l.w, 30, Math.max(l.w, WIDTH * e.project.count), (v) => (l.w = v));
-  appendSlider('Height', l.h, 20, Math.max(l.h, height(e.project) * 2), (v) => (l.h = v));
-  appendSlider('Angle', l.angle, -180, 180, (v) => (l.angle = v));
-  appendSlider('X', l.x, 0, e.project.count * WIDTH, (v) => (l.x = v));
-  appendSlider('Y', l.y, 0, height(e.project), (v) => (l.y = v));
-
-  const center = button('Center on slide', 'AlignCenter', () => e.layerAction('center'));
-  const front = button('Bring to front', 'BringToFront', () => e.layerAction('front'));
-  const back = button('Send to back', 'SendToBack', () => e.layerAction('back'));
-  const duplicate = button('Duplicate layer', 'Copy', () => e.layerAction('duplicate'));
-  const remove = button('Delete layer', 'Trash2', () => e.layerAction('remove'));
-  for (const b of [center, front, back, remove]) b.disabled = locked;
-  panel.append(center, front, back, duplicate, remove);
 }

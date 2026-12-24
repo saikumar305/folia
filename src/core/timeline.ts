@@ -17,15 +17,25 @@ export function trim(layer: Photo, duration: number) {
 }
 export function timeline(p: Project, images: Images, index: number) {
   const clips: { layer: Photo; clip: Clip; start: number; end: number; seconds: number }[] = [];
+  let animated = false;
   for (const layer of p.layers) {
-    if (layer.kind !== 'photo' || layer.hidden) continue;
-    const clip = images.get(layer.source)?.clip;
-    if (!clip) continue;
+    if (layer.hidden) continue;
+    if (layer.kind !== 'photo' && !(layer.kind === 'sticker' && layer.motion)) continue;
     const radius = extent(layer).x;
     if (layer.x + radius <= index * WIDTH || layer.x - radius >= (index + 1) * WIDTH) continue;
+    if (layer.kind === 'sticker') {
+      animated = true;
+      continue;
+    }
+    const clip = images.get(layer.source)?.clip;
+    if (!clip) continue;
     clips.push({ layer, clip, ...trim(layer, clip.duration) });
   }
-  const duration = clips.length ? Math.max(...clips.map((c) => c.seconds)) : p.music ? 5 : 0;
+  const duration = clips.length
+    ? Math.max(...clips.map((c) => c.seconds))
+    : p.music || animated
+      ? 5
+      : 0;
   return { clips, duration };
 }
 export type Timeline = ReturnType<typeof timeline>;

@@ -1,3 +1,5 @@
+import { slideColor } from '../core/backgrounds.ts';
+import { drawLoop } from './motion.ts';
 import { drawText } from './lettering.ts';
 import { fitArt } from './art.ts';
 import { clipPaper } from './paper.ts';
@@ -51,13 +53,20 @@ function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: Source) {
   ctx.drawImage(image, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
 }
 
-function paintLayer(ctx: CanvasRenderingContext2D, layer: Layer, images: Images, frames?: Frames) {
+function paintLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  images: Images,
+  frames: Frames | undefined,
+  time: number,
+) {
   if (layer.kind === 'photo') {
     const image = frames?.get(layer) ?? images.get(layer.source);
     if (image) drawPhoto(ctx, layer, image);
   } else if (layer.kind === 'sticker') {
     ctx.fillStyle = layer.color;
-    fitArt(ctx, layer.design, layer.w, layer.h);
+    if (layer.motion) drawLoop(ctx, layer.motion, layer.w, layer.h, time);
+    else fitArt(ctx, layer.design, layer.w, layer.h);
   } else drawText(ctx, layer);
 }
 
@@ -68,7 +77,8 @@ function paintComposited(
   layer: Layer,
   alpha: number,
   images: Images,
-  frames?: Frames,
+  frames: Frames | undefined,
+  time: number,
 ) {
   const pad = layer.kind === 'text' ? Math.ceil(Math.max(layer.w, layer.h) * 0.45) : 0;
   const boxW = layer.w + 2 * pad;
@@ -91,7 +101,7 @@ function paintComposited(
   sctx.globalAlpha = 1;
   sctx.imageSmoothingQuality = 'high';
   sctx.setTransform(pw / boxW, 0, 0, ph / boxH, pw / 2, ph / 2);
-  paintLayer(sctx, layer, images, frames);
+  paintLayer(sctx, layer, images, frames, time);
   sctx.restore();
   ctx.globalAlpha = alpha;
   ctx.drawImage(surface, 0, 0, pw, ph, -boxW / 2, -boxH / 2, boxW, boxH);
@@ -104,12 +114,17 @@ export function render(
   images: Images,
   slide?: number,
   frames?: Frames,
+  time = 0,
 ) {
   const ctx = surface.getContext('2d')!;
   const columns = slide === undefined ? p.count : 1;
+  ctx.resetTransform();
+  for (let i = 0; i < columns; i++) {
+    const left = Math.round((i * surface.width) / columns);
+    ctx.fillStyle = slideColor(p, slide ?? i);
+    ctx.fillRect(left, 0, Math.round(((i + 1) * surface.width) / columns) - left, surface.height);
+  }
   ctx.setTransform(surface.width / (columns * WIDTH), 0, 0, surface.height / height(p), 0, 0);
-  ctx.fillStyle = p.background;
-  ctx.fillRect(0, 0, columns * WIDTH, height(p));
   ctx.translate(-(slide ?? 0) * WIDTH, 0);
   ctx.imageSmoothingQuality = 'high';
   for (const layer of p.layers) {
@@ -121,10 +136,10 @@ export function render(
     ctx.rotate((layer.angle * Math.PI) / 180);
     if (layer.flipX || layer.flipY) ctx.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1);
     if (needsComposite(layer, alpha)) {
-      paintComposited(ctx, layer, alpha, images, frames);
+      paintComposited(ctx, layer, alpha, images, frames, time);
     } else {
       ctx.globalAlpha = alpha;
-      paintLayer(ctx, layer, images, frames);
+      paintLayer(ctx, layer, images, frames, time);
     }
     ctx.restore();
   }
