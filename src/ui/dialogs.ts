@@ -170,12 +170,13 @@ export async function exportProject(p: Project, images: Images) {
       actions.push(zip);
       content.append(zip);
     }
-    if (navigator.share) {
+    if (typeof navigator.share === 'function') {
       const prepare = button('Prepare media to share', 'Share2', () =>
         void run(async () => {
           const files = await slides(p, images, progress, controller.signal);
           controller.signal.throwIfAborted();
-          if (!navigator.canShare?.({ files })) throw Error('Sharing unavailable. Download instead.');
+          if (!navigator.canShare?.({ files }))
+            throw Error('Sharing unavailable. Download instead.');
           const share = button('Share rendered media', 'Share2', async () => {
             try {
               await navigator.share({ files });
