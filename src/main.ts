@@ -6,6 +6,8 @@ import './styles/base.css';
 import './styles/sidebar.css';
 import './styles/stage.css';
 import './styles/mobile.css';
+import './styles/slides.css';
+import { slideStrip } from './ui/slide-strip.ts';
 import { get, decorate, toast } from './ui/dom.ts';
 import { preview, exportProject } from './ui/dialogs.ts';
 import { sidebar } from './ui/sidebar.ts';
@@ -27,8 +29,16 @@ import {
 function controls(e: Editor) {
   const title = get<HTMLInputElement>('title');
   const ratio = get<HTMLSelectElement>('format');
-  const panel = sidebar(e);
-  const resize = stage(e);
+  const { resize, goToSlide } = stage(e);
+  const panel = sidebar(e, goToSlide);
+  const strip = slideStrip(
+    e,
+    (index) => {
+      goToSlide(index);
+      panel.target(index);
+    },
+    () => panel.show(),
+  );
   e.report = toast;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) e.flushDraft();
@@ -54,6 +64,7 @@ function controls(e: Editor) {
     }
     panel.refresh();
     resize();
+    strip.refresh();
   };
   title.onchange = () => e.change(() => (e.project.title = title.value.trim() || defaultTitle));
   ratio.onchange = () => e.change(() => changeRatio(e.project, ratio.value as Ratio));
@@ -118,7 +129,7 @@ function controls(e: Editor) {
     const dialog = get<HTMLDialogElement>('modal');
     if (dialog.open) dialog.close();
     else if (e.selected || document.body.classList.contains('open')) panel.show();
-    else return false;
+    else if (!strip.close()) return false;
     return true;
   };
   document.onkeydown = (event) => {
@@ -131,8 +142,9 @@ function controls(e: Editor) {
     if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === 'z') {
       event.preventDefault();
       e.undo(event.shiftKey);
-    } else if (key === 'Escape') panel.show();
-    else if (key === 'Delete' || key === 'Backspace') e.layerAction('remove');
+    } else if (key === 'Escape') {
+      if (!strip.close()) panel.show();
+    } else if (key === 'Delete' || key === 'Backspace') e.layerAction('remove');
     else if (e.selected && key.startsWith('Arrow')) {
       event.preventDefault();
       const l = e.selected,

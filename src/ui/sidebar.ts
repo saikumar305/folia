@@ -37,7 +37,7 @@ function grid() {
   panel.append(group);
   return group;
 }
-export function sidebar(e: Editor) {
+export function sidebar(e: Editor, goToSlide: (index: number) => void) {
   let active: Tab | undefined = mobile.matches ? undefined : 'Media';
   const nav = get('tools');
   const toolbar = get('context');
@@ -221,10 +221,7 @@ export function sidebar(e: Editor) {
     for (let i = 0; i < p.count; i++) {
       const item = button('Slide ' + (i + 1), undefined, () => {
         targetSlide = i;
-        const view = get('viewport');
-        const offset =
-          get('board').getBoundingClientRect().left - view.getBoundingClientRect().left;
-        view.scrollLeft += offset + (i + 0.5) * WIDTH * e.scale - view.clientWidth / 2;
+        goToSlide(i);
         e.refresh();
       });
       const dot = document.createElement('span');
@@ -353,5 +350,11 @@ export function sidebar(e: Editor) {
     panel.scrollTop = scroll;
     if (resetScroll) get('sidebar').scrollTop = 0;
   }
-  return { refresh, show };
+  return {
+    refresh,
+    show,
+    target(index: number) {
+      targetSlide = index;
+    },
+  };
 }
