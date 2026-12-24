@@ -14,6 +14,7 @@ public final class MainActivity extends Activity {
     private WebView editor;
     private PhotoPicker picker;
     private Gallery gallery;
+    private DraftWriter draftWriter;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -41,6 +42,8 @@ public final class MainActivity extends Activity {
         editor.setWebChromeClient(picker);
         gallery = new Gallery(this);
         editor.addJavascriptInterface(gallery, "FoliaGallery");
+        draftWriter = new DraftWriter(this);
+        editor.addJavascriptInterface(draftWriter, "FoliaDraft");
         editor.loadUrl(LocalEditor.ORIGIN + "/index.html");
 
         if (Build.VERSION.SDK_INT >= 33) {
@@ -53,6 +56,7 @@ public final class MainActivity extends Activity {
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == PhotoPicker.REQUEST) picker.finish(result == RESULT_OK ? data : null);
+        if (request == DraftWriter.REQUEST) draftWriter.selected(result == RESULT_OK ? data : null);
     }
 
     @Override
@@ -70,6 +74,8 @@ public final class MainActivity extends Activity {
     protected void onDestroy() {
         picker.finish(null);
         gallery.finishVideo(false);
+        draftWriter.abort();
+        editor.removeJavascriptInterface("FoliaDraft");
         editor.removeJavascriptInterface("FoliaGallery");
         ((FrameLayout) editor.getParent()).removeView(editor);
         editor.destroy();

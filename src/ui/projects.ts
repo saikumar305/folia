@@ -1,10 +1,12 @@
 import { button, toast } from './dom.ts';
 import { activeKey, activate, draftNames, save } from '../services/draft.ts';
 import { download } from '../services/export.ts';
+import { saveNativeDraft } from '../services/native-draft.ts';
 import { exportProjectZip, openProject } from '../services/project-file.ts';
 import type { Editor } from '../editor/editor.ts';
 
 const names = draftNames().catch(() => [] as string[]);
+let saving = false;
 export function projectButtons(panel: HTMLElement, e: Editor) {
   const group = document.createElement('div');
   group.style.cssText = 'display:grid;gap:6px';
@@ -14,32 +16,37 @@ export function projectButtons(panel: HTMLElement, e: Editor) {
   input.accept = 'application/zip,.zip,.folia';
   input.hidden = true;
   const open = button('Open draft ZIP', 'FilePlus2', () => input.click());
-  const nativeApp = Boolean(window.FoliaGallery);
-  const saveZip = button(
-    nativeApp ? 'Save draft ZIP (browser only)' : 'Save draft ZIP',
-    'Download',
-    async () => {
-      if (nativeApp) return;
-      saveZip.disabled = true;
-      try {
-        const { zip, name, omittedMusic } = await exportProjectZip(
-          e.project,
-          e.images,
-          e.missingMedia,
-        );
-        download(zip, name);
-        if (omittedMusic) toast('Saved draft ZIP (background music is not included in Folia/1).');
-      } catch (error) {
-        toast(error instanceof Error ? error.message : 'Could not save draft ZIP.');
-      } finally {
-        saveZip.disabled = false;
-      }
-    },
-  );
-  if (nativeApp) {
+  const saveZip = button('Save draft ZIP', 'Download', async () => {
+    if (saving) return;
+    saving = true;
     saveZip.disabled = true;
-    saveZip.title = 'Draft ZIP export is not available in the Android app yet.';
-  }
+    const progress = document.createElement('dialog');
+    progress.textContent = 'Preparing editable draft…';
+    progress.oncancel = (event) => event.preventDefault();
+    document.body.append(progress);
+    progress.showModal();
+    try {
+      const { zip, name, omittedMusic } = await exportProjectZip(
+        e.project,
+        e.images,
+        e.missingMedia,
+      );
+      if (window.FoliaDraft) {
+        progress.textContent = 'Choose where to save your draft.';
+        if (!(await saveNativeDraft(window.FoliaDraft, zip, name))) return;
+      } else if (window.FoliaGallery) {
+        throw Error('Update Folia to save editable drafts on Android.');
+      } else download(zip, name);
+      toast(omittedMusic ? 'Draft saved. Background music is not included.' : 'Draft saved.');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not save draft ZIP.');
+    } finally {
+      progress.close();
+      progress.remove();
+      saving = false;
+      saveZip.disabled = false;
+    }
+  });
   const busy = document.createElement('dialog');
   busy.oncancel = (event) => event.preventDefault();
   async function run(task: () => Promise<string>) {
