@@ -9,7 +9,7 @@ const names = draftNames().catch(() => [] as string[]);
 let saving = false;
 export function projectButtons(panel: HTMLElement, e: Editor) {
   const group = document.createElement('div');
-  group.style.cssText = 'display:grid;gap:6px';
+  group.className = 'draft-actions';
   panel.append(group);
   const input = document.createElement('input');
   input.type = 'file';

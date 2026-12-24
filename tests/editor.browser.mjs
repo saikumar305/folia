@@ -51,6 +51,32 @@ try {
     await page.locator('#count').getByText('4 slides').waitFor();
     await click('Undo');
     assert.equal(await page.locator('#count').textContent(), '3 slides');
+    await click('Media');
+    await shot('media');
+    if (width <= 760) {
+      await click('Expand panel');
+      assert.equal(await button('Collapse panel').getAttribute('aria-expanded'), 'true');
+      await click('Collapse panel');
+    }
+    await click('Add media 1');
+    await click('Edit');
+    await shot('photo');
+    await click('Shape');
+    await click('Shape · Oval');
+    await page.locator('.photo-tools').getByText('Layers').click();
+    await click('Lock');
+    assert.ok(await button('Unlock').isVisible());
+    await click('Unlock');
+    await page.locator('#close').click();
+    await click('Text');
+    await click('Heading');
+    await page.getByLabel('Caption', { exact: true }).fill('A new chapter');
+    await page.getByLabel('Caption', { exact: true }).blur();
+    await shot('text');
+    await page.locator('#close').click();
+    await click('Layers');
+    assert.ok(await button('A new chapter').isVisible());
+    await page.locator('#close').click();
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Passed', width, height);
