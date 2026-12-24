@@ -3,7 +3,7 @@ import { fonts, boxes } from '../src/core/typography.ts';
 import { caption } from '../src/core/model.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shapes, stickers } from '../src/core/art.ts';
+import { collections, shapes, stickers } from '../src/core/art.ts';
 import { blank, photo, type Sticker } from '../src/core/model.ts';
 import { arrange } from '../src/core/layouts.ts';
 import { parseProject } from '../src/services/project-file.ts';
@@ -129,4 +129,10 @@ test('parser rejects malformed non-object payloads and negative trim times clean
   }
   assert.throws(() => read({ ...frame, start: -1 }), /Folia project ZIP/);
   assert.throws(() => read({ ...frame, end: -0.5 }), /Folia project ZIP/);
+});
+
+test('every sticker appears in exactly one collection with a unique path', () => {
+  const ids = Object.values(collections).flatMap((pack) => Object.keys(pack));
+  assert.deepEqual(ids.sort(), Object.keys(stickers).sort());
+  assert.equal(new Set(Object.values(stickers)).size, ids.length);
 });

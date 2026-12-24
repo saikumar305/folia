@@ -25,7 +25,7 @@ export function messages(panel: HTMLElement, e: Editor, select: (l: Layer) => vo
       layer.box = { style, fill };
       e.insert(layer);
       select(layer);
-      const input = panel.querySelector('textarea');
+      const input = document.querySelector<HTMLTextAreaElement>('#panel textarea');
       input?.focus({ preventScroll: true });
       input?.select();
     });

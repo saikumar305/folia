@@ -55,6 +55,18 @@ export function stickerPicker(panel: HTMLElement, e: Editor, select: (l: Layer) 
     e.insert(layer);
     select(layer);
   }
+  const picker = document.createElement('select');
+  picker.setAttribute('aria-label', 'Sticker collection');
+  picker.className = 'sticker-filter';
+  const names = [
+    'All stickers',
+    'Animated GIFs',
+    ...Object.keys(collections),
+    'Text bubbles',
+    'Classics',
+  ];
+  for (const name of names) picker.add(new Option(name, name));
+  panel.append(picker);
   loopPicker(section(panel, 'Animated GIFs', 'grid stickers loops'), e, add);
   const y = height(e.project) / 2;
   for (const [name, items] of Object.entries(collections)) {
@@ -84,8 +96,11 @@ export function stickerPicker(panel: HTMLElement, e: Editor, select: (l: Layer) 
       b.append(preview(design, color));
       group.append(b);
     }
-    if (doodle) messages(panel, e, select);
   }
+  const bubbles = document.createElement('div');
+  bubbles.className = 'bubble-pack';
+  panel.append(bubbles);
+  messages(bubbles, e, select);
   const group = section(panel, 'Classics', 'grid stickers');
   for (const symbol of ['☼', '✿', '♡', '★', '✧', '☺', '♫', '✈', '❀']) {
     const b = button(symbol, undefined, () =>
@@ -94,4 +109,11 @@ export function stickerPicker(panel: HTMLElement, e: Editor, select: (l: Layer) 
     b.style.font = '26px Arial';
     group.append(b);
   }
+
+  const packs = panel.querySelectorAll<HTMLElement>('fieldset,.bubble-pack');
+  picker.onchange = () => {
+    for (const pack of packs)
+      pack.hidden =
+        picker.selectedIndex !== 0 && pack.querySelector('legend,h3')?.textContent !== picker.value;
+  };
 }

@@ -33,10 +33,11 @@ export function loopPicker(group: HTMLElement, e: Editor, add: (layer: Sticker) 
   function tick() {
     if (!group.isConnected) return;
     const time = reduced.matches ? 0 : performance.now() / 1000;
-    for (const { motion, ctx } of tiles) {
-      ctx.clearRect(-50, -50, 100, 100);
-      drawLoop(ctx, motion, 100, 100, time);
-    }
+    if (!group.closest('[hidden]'))
+      for (const { motion, ctx } of tiles) {
+        ctx.clearRect(-50, -50, 100, 100);
+        drawLoop(ctx, motion, 100, 100, time);
+      }
     if (!reduced.matches) window.setTimeout(tick, 80);
   }
   tick();
