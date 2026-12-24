@@ -26,7 +26,7 @@ export function projectButtons(panel: HTMLElement, e: Editor) {
     document.body.append(progress);
     progress.showModal();
     try {
-      const { zip, name, omittedMusic } = await exportProjectZip(
+      const { zip, name } = await exportProjectZip(
         e.project,
         e.images,
         e.missingMedia,
@@ -37,7 +37,7 @@ export function projectButtons(panel: HTMLElement, e: Editor) {
       } else if (window.FoliaGallery) {
         throw Error('Update Folia to save editable drafts on Android.');
       } else download(zip, name);
-      toast(omittedMusic ? 'Draft saved. Background music is not included.' : 'Draft saved.');
+      toast('Draft saved.');
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Could not save draft ZIP.');
     } finally {
