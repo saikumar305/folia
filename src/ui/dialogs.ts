@@ -1,3 +1,5 @@
+import '../styles/output.css';
+import { timeline } from '../core/timeline.ts';
 import policy from '../../public/privacy.html?raw';
 import type { Editor } from '../editor/editor.ts';
 import { gallery } from './template-gallery.ts';
@@ -25,7 +27,9 @@ function open(title: string) {
     .forEach((player) => (player as HTMLMediaElement).pause());
   get('dialog-title').textContent = title;
   content.replaceChildren();
-  modal.showModal();
+  modal.onkeydown = null;
+  modal.scrollTop = 0;
+  if (!modal.open) modal.showModal();
 }
 export function openTemplates(e: Editor, ids: string[], finish: () => void) {
   modal.classList.add('templates');
@@ -46,20 +50,29 @@ export function openTemplates(e: Editor, ids: string[], finish: () => void) {
   };
 }
 export function preview(p: Project, images: Images) {
-  open('Swipe preview');
+  open('Preview');
+  modal.classList.add('preview-dialog');
   const viewport = document.createElement('div');
   viewport.className = 'swipe';
   const page = document.createElement('span');
+  page.setAttribute('aria-live', 'polite');
   const previous = button('Previous slide', 'ChevronLeft', () => go(-1), true);
   const next = button('Next slide', 'ChevronRight', () => go(1), true);
   const controls = document.createElement('div');
   controls.className = 'row controls';
   controls.append(previous, page, next);
   function go(direction: number) {
-    viewport.scrollBy({ left: direction * viewport.clientWidth, behavior: 'smooth' });
+    viewport.scrollBy({
+      left: direction * viewport.clientWidth,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
   }
   const player = playback(p, images, viewport);
-  cleanup = player.stop;
+  cleanup = () => {
+    viewport.onscroll = null;
+    player.stop();
+    modal.classList.remove('preview-dialog');
+  };
   function update() {
     const n = Math.round(viewport.scrollLeft / viewport.clientWidth) + 1;
     if (n >= 1 && n <= p.count) player.select(n - 1);
@@ -74,7 +87,17 @@ export function preview(p: Project, images: Images) {
   }
   viewport.style.width = 'min(100%, ' + (65 * WIDTH) / height(p) + 'dvh)';
   viewport.onscroll = update;
-  content.append(viewport, controls, player.row);
+  const proceed = button('Export carousel', 'Download', () => {
+    cleanup();
+    cleanup = () => {};
+    void exportProject(p, images);
+    get('dismiss').focus();
+  });
+  proceed.className = 'primary';
+  const actions = document.createElement('div');
+  actions.className = 'preview-actions';
+  actions.append(controls, player.row, proceed);
+  content.append(viewport, actions);
   update();
   modal.onkeydown = (e) => {
     if (e.key === 'ArrowLeft') go(-1);
@@ -83,11 +106,27 @@ export function preview(p: Project, images: Images) {
 }
 export async function exportProject(p: Project, images: Images) {
   open('Export carousel');
-  modal.onkeydown = null;
+  modal.classList.add('export-dialog');
   const status = document.createElement('p');
-  content.append(status);
+  status.setAttribute('role', 'status');
+  const summary = document.createElement('strong');
+  summary.className = 'output-summary';
+  summary.textContent =
+    p.count +
+    (p.count === 1 ? ' slide' : ' slides') +
+    ' · ' +
+    p.ratio +
+    ' · ' +
+    WIDTH +
+    ' × ' +
+    height(p) +
+    ' px';
+  content.append(summary, status);
   const controller = new AbortController();
-  cleanup = () => controller.abort();
+  cleanup = () => {
+    modal.classList.remove('export-dialog');
+    controller.abort();
+  };
   try {
     validateExportMedia(p, images);
     if (window.FoliaGallery) {
@@ -118,7 +157,7 @@ export async function exportProject(p: Project, images: Images) {
       );
       return;
     }
-    status.textContent = 'Download individual slides to minimize memory, or render a full ZIP.';
+    status.textContent = 'Download one slide at a time to use less memory.';
     const list = document.createElement('div');
     list.className = 'files';
     const actions: HTMLButtonElement[] = [];
@@ -151,12 +190,29 @@ export async function exportProject(p: Project, images: Images) {
           status.textContent = 'Slide ' + (i + 1) + ' rendered.';
         });
       });
+      const thumb = canvas(108, height(p) / 10);
+      thumb.setAttribute('aria-hidden', 'true');
+      const board = get<HTMLCanvasElement>('canvas');
+      const slice = board.width / p.count;
+      thumb
+        .getContext('2d')!
+        .drawImage(board, i * slice, 0, slice, board.height, 0, 0, thumb.width, thumb.height);
+      const seconds = timeline(p, images, i).duration;
+      const fileType = seconds ? 'MP4 · ' + seconds.toFixed(1) + ' s' : 'JPEG';
+      const meta = document.createElement('span');
+      meta.textContent = 'Slide ' + (i + 1);
+      const format = document.createElement('small');
+      format.textContent = fileType;
+      meta.append(format);
+      const icon = item.querySelector('svg')!;
+      item.replaceChildren(thumb, meta, icon);
+      item.setAttribute('aria-description', fileType);
       actions.push(item);
       list.append(item);
     }
-    content.append(list);
+
     if (p.count > 1) {
-      const zip = button('Render all (.zip)', 'Download', () => {
+      const zip = button('Download all (.zip)', 'Download', () => {
         void run(async () => {
           const files = await slides(p, images, progress, controller.signal);
           controller.signal.throwIfAborted();
@@ -194,6 +250,7 @@ export async function exportProject(p: Project, images: Images) {
       actions.push(prepare);
       content.append(prepare);
     }
+    content.append(list);
   } catch (error) {
     if (!controller.signal.aborted)
       status.textContent =
