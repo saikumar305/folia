@@ -58,3 +58,27 @@ export async function saveToGallery(
     onProgress(index + 1);
   }
 }
+
+/** Render and publish one slide at a time; resume from the first unsaved index. */
+export async function saveRenderedSlides(
+  gallery: Gallery,
+  count: number,
+  start: number,
+  render: (index: number) => Promise<File>,
+  onProgress: (saved: number) => void,
+  signal: AbortSignal,
+  encode = asBase64,
+) {
+  if (start === 0) gallery.begin();
+  for (let i = start; i < count; i++) {
+    signal.throwIfAborted();
+    const file = await render(i);
+    signal.throwIfAborted();
+    const ok =
+      file.type === 'video/mp4'
+        ? await saveVideo(gallery, file, i + 1, encode)
+        : file.type === 'image/jpeg' && gallery.saveJpeg(await encode(file), i + 1);
+    if (!ok) throw Error('Could not save slide ' + (i + 1));
+    onProgress(i + 1);
+  }
+}
