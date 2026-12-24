@@ -79,3 +79,20 @@ test('invalid and unchanged targets leave the draft intact', () => {
     assert.deepEqual(p, original);
   }
 });
+
+test('a wide photo follows its slide back after a save in the middle position', () => {
+  const project = blank();
+  project.layers = [photo('wide', WIDTH / 2, 675, WIDTH * 3, 1350)];
+  const original = structuredClone(project);
+  moveSlide(project, 0, 1);
+  assert.equal(project.layers[0].x, WIDTH * 1.5);
+  const restored = parseProject(
+    JSON.stringify({
+      format: 'Folia/1',
+      project,
+      assets: [{ id: 'wide', file: 'wide.jpg' }],
+    }),
+  ).project;
+  moveSlide(restored, 1, 0);
+  assert.deepEqual(restored.layers, original.layers);
+});

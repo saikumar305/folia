@@ -6,7 +6,7 @@ Photo editing puts **Replace media** first. Choose **Crop**, **Shape**, **Paper*
 
 Tap the slide count above the canvas to open the timeline. Tap a thumbnail to jump to it. Swipe to browse, or hold and drag a thumbnail to reorder. On desktop, drag directly. The arrows move the active slide one place. Undo and Redo work for the whole move.
 
-Slide colors and editable layers move together. A layer crossing a seam follows its center, so check its new neighbors before exporting. Unrotated photos spanning the entire carousel stay fixed.
+Slide colors and editable layers move together. A layer crossing a seam follows its center, so check its new neighbors before exporting. Unrotated photos already spanning the entire carousel stay fixed. Moving a wide photo into the middle keeps it attached to its slide.
 
 ## Slide backgrounds and animated stickers
 
