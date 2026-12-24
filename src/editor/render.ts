@@ -1,12 +1,23 @@
+import { slideColor } from '../core/backgrounds.ts';
+import { drawLoop } from './motion.ts';
 import { drawText } from './lettering.ts';
 import { fitArt } from './art.ts';
 import { clipPaper } from './paper.ts';
-import { height, shadowMetrics, WIDTH, type Project, type Photo } from '../core/model.ts';
+import { clamp, height, shadowMetrics, WIDTH, type Layer, type Project, type Photo } from '../core/model.ts';
 import { crop } from '../core/geometry.ts';
 import type { Images } from '../services/images.ts';
 
 type Source = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | OffscreenCanvas;
 export type Frames = Map<Photo, Source>;
+let layerBuffer: HTMLCanvasElement | undefined;
+
+export function needsComposite(layer: Layer, alpha: number) {
+  if (alpha <= 0 || alpha >= 1) return false;
+  if (layer.kind === 'sticker') return false;
+  if (layer.kind === 'photo') return layer.border > 0 || Boolean(layer.tear || layer.shadow);
+  return Boolean(layer.box || (layer.effect && layer.effect !== 'Plain') || (layer.wave ?? 0) > 0);
+}
+
 function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: Source) {
   const border = Math.min(l.border, Math.min(l.w, l.h) / 4);
   const borderColor = l.borderColor ?? '#ffffff';
@@ -54,6 +65,65 @@ function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: Source) {
   );
   ctx.drawImage(image, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
 }
+function paintLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  images: Images,
+  frames: Frames | undefined,
+  time: number,
+) {
+  if (layer.kind === 'photo') {
+    const image = frames?.get(layer) ?? images.get(layer.source);
+    if (image) drawPhoto(ctx, layer, image);
+  } else if (layer.kind === 'sticker') {
+    ctx.fillStyle = layer.color;
+    if (layer.motion) drawLoop(ctx, layer.motion, layer.w, layer.h, time);
+    else fitArt(ctx, layer.design, layer.w, layer.h);
+  } else drawText(ctx, layer);
+}
+
+// Composite multi-pass layers at full opacity onto a reusable layer-sized surface
+// so bordered photos, torn paper, bubbles, and text effects apply alpha only once.
+function paintComposited(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  alpha: number,
+  images: Images,
+  frames: Frames | undefined,
+  time: number,
+) {
+  const pad =
+    layer.kind === 'text'
+      ? Math.ceil(Math.max(layer.w, layer.h) * 0.45)
+      : layer.kind === 'photo' && layer.shadow
+        ? Math.ceil((180 * layer.shadow) / 100)
+        : 0;
+  const boxW = layer.w + 2 * pad;
+  const boxH = layer.h + 2 * pad;
+  const matrix = ctx.getTransform();
+  const scaleX = Math.max(0.01, Math.hypot(matrix.a, matrix.b));
+  const scaleY = Math.max(0.01, Math.hypot(matrix.c, matrix.d));
+  const rawW = boxW * scaleX;
+  const rawH = boxH * scaleY;
+  const fit = Math.min(1, 4096 / Math.max(1, rawW), 4096 / Math.max(1, rawH));
+  const pw = Math.max(1, Math.ceil(rawW * fit));
+  const ph = Math.max(1, Math.ceil(rawH * fit));
+  const surface = (layerBuffer ??= document.createElement('canvas'));
+  if (surface.width !== pw) surface.width = pw;
+  if (surface.height !== ph) surface.height = ph;
+  const sctx = surface.getContext('2d')!;
+  sctx.setTransform(1, 0, 0, 1, 0, 0);
+  sctx.clearRect(0, 0, pw, ph);
+  sctx.save();
+  sctx.globalAlpha = 1;
+  sctx.imageSmoothingQuality = 'high';
+  sctx.setTransform(pw / boxW, 0, 0, ph / boxH, pw / 2, ph / 2);
+  paintLayer(sctx, layer, images, frames, time);
+  sctx.restore();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(surface, 0, 0, pw, ph, -boxW / 2, -boxH / 2, boxW, boxH);
+}
+
 // Preview and export use identical transforms. Render just one tile on export.
 export function render(
   surface: HTMLCanvasElement,
@@ -61,25 +131,33 @@ export function render(
   images: Images,
   slide?: number,
   frames?: Frames,
+  time = 0,
 ) {
   const ctx = surface.getContext('2d')!;
   const columns = slide === undefined ? p.count : 1;
+  ctx.resetTransform();
+  for (let i = 0; i < columns; i++) {
+    const left = Math.round((i * surface.width) / columns);
+    ctx.fillStyle = slideColor(p, slide ?? i);
+    ctx.fillRect(left, 0, Math.round(((i + 1) * surface.width) / columns) - left, surface.height);
+  }
   ctx.setTransform(surface.width / (columns * WIDTH), 0, 0, surface.height / height(p), 0, 0);
-  ctx.fillStyle = p.background;
-  ctx.fillRect(0, 0, columns * WIDTH, height(p));
   ctx.translate(-(slide ?? 0) * WIDTH, 0);
   ctx.imageSmoothingQuality = 'high';
   for (const layer of p.layers) {
+    if (layer.hidden) continue;
+    const alpha = clamp(layer.opacity ?? 1, 0, 1);
+    if (alpha <= 0) continue;
     ctx.save();
     ctx.translate(layer.x, layer.y);
     ctx.rotate((layer.angle * Math.PI) / 180);
-    if (layer.kind === 'photo') {
-      const image = frames?.get(layer) ?? images.get(layer.source);
-      if (image) drawPhoto(ctx, layer, image);
-    } else if (layer.kind === 'sticker') {
-      ctx.fillStyle = layer.color;
-      fitArt(ctx, layer.design, layer.w, layer.h);
-    } else drawText(ctx, layer);
+    if (layer.flipX || layer.flipY) ctx.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1);
+    if (needsComposite(layer, alpha)) {
+      paintComposited(ctx, layer, alpha, images, frames, time);
+    } else {
+      ctx.globalAlpha = alpha;
+      paintLayer(ctx, layer, images, frames, time);
+    }
     ctx.restore();
   }
 }

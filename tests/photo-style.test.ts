@@ -50,3 +50,8 @@ test('switching layouts preserves borderColor and shadow on matching media', () 
   assert.equal(layer.borderColor, '#ffe4c4');
   assert.equal(layer.shadow, 60);
 });
+
+test('translucent shadowed images require a single compositing pass', async () => {
+  const { needsComposite } = await import('../src/editor/render.ts');
+  assert.equal(needsComposite({ ...photo('a', 10, 10, 100, 100), shadow: 30 }, 0.5), true);
+});

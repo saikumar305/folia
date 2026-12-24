@@ -38,6 +38,11 @@ import {
   Volume2,
   VolumeX,
   Play,
+  EyeOff,
+  Lock,
+  Unlock,
+  FlipHorizontal2,
+  FlipVertical2,
 } from 'lucide';
 const icons = {
   Plus,
@@ -77,6 +82,11 @@ const icons = {
   Volume2,
   VolumeX,
   Play,
+  EyeOff,
+  Lock,
+  Unlock,
+  FlipHorizontal2,
+  FlipVertical2,
 } satisfies Record<string, IconNode>;
 export type Icon = keyof typeof icons;
 export const get = <T extends HTMLElement = HTMLElement>(id: string) =>
