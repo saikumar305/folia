@@ -11,12 +11,22 @@ export function filename(title: string, index: number, extension: 'jpg' | 'mp4' 
       .replace(/^-|-$/g, '') || 'folia';
   return stem + '-' + String(index + 1).padStart(2, '0') + '.' + extension;
 }
+export function validateExportMedia(p: Project, images: Images) {
+  const missing = new Set(
+    p.layers.filter((layer) => layer.kind === 'photo' && !images.has(layer.source)),
+  );
+  if (missing.size)
+    throw Error(
+      missing.size + ' photo or video layer(s) could not load. Reload or replace them before exporting.',
+    );
+}
 export async function slides(
   p: Project,
   images: Images,
   progress: (n: number, fraction?: number) => void,
   signal = new AbortController().signal,
 ) {
+  validateExportMedia(p, images);
   const files: File[] = [];
   const tile = canvas(WIDTH, height(p));
   const musicCache = new Map<Blob, Promise<AudioBuffer>>();
