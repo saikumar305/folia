@@ -1,6 +1,12 @@
-# Folia Studio 1.9.1
+# Folia Studio 1.10.0
 
 Photo editing puts **Replace media** first. Choose **Crop**, **Shape**, **Paper**, **Size** or **Layers** for related controls. Videos also have **Clip**. Removing a slide with layers asks for confirmation. If slide removal was the last saved edit, **Undo** can restore it after reloading.
+
+## Slide timeline
+
+Tap the slide count above the canvas to open the timeline. Tap a thumbnail to jump to it. Swipe to browse, or hold and drag a thumbnail to reorder. On desktop, drag directly. The arrows move the active slide one place. Undo and Redo work for the whole move.
+
+Slide colors and editable layers move together. A layer crossing a seam follows its center, so check its new neighbors before exporting. Unrotated photos spanning the entire carousel stay fixed.
 
 ## Slide backgrounds and animated stickers
 
@@ -61,6 +67,8 @@ npm ci
 npm run dev
 npm run check
 ```
+
+Pull requests to `main` and pushes to `main` run Prettier, Oxlint, tests and a production build with TypeScript checks on Node.js 22.18.0 and 24. Run `npm run check` locally or use `npm run format:check`, `npm run lint` and `npm test` individually. Use `npm run format` to apply formatting.
 
 For GitHub Pages, run `npm run build -- --base=./` and publish the contents of `dist/` to `gh-pages` with an empty `.nojekyll`.
 
