@@ -3,7 +3,15 @@ import { drawLoop } from './motion.ts';
 import { drawText } from './lettering.ts';
 import { fitArt } from './art.ts';
 import { clipPaper } from './paper.ts';
-import { clamp, height, shadowMetrics, WIDTH, type Layer, type Project, type Photo } from '../core/model.ts';
+import {
+  clamp,
+  height,
+  shadowMetrics,
+  WIDTH,
+  type Layer,
+  type Project,
+  type Photo,
+} from '../core/model.ts';
 import { crop } from '../core/geometry.ts';
 import type { Images } from '../services/images.ts';
 
@@ -65,6 +73,7 @@ function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: Source) {
   );
   ctx.drawImage(image, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
 }
+
 function paintLayer(
   ctx: CanvasRenderingContext2D,
   layer: Layer,
