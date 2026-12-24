@@ -8,6 +8,7 @@ import {
   draftFilename,
   entries,
   exportProjectZip,
+  openProject,
   parseProject,
 } from '../src/services/project-file.ts';
 
@@ -32,9 +33,8 @@ test('draft ZIP round-trips through both Folia entries() and JSZip with sample r
     ['unused-img', { src: pngUrl } as Poster],
   ]);
 
-  const { zip, name, omittedMusic } = await exportProjectZip(p, images);
+  const { zip, name } = await exportProjectZip(p, images);
   assert.equal(name, 'Trip-India.folia.zip');
-  assert.equal(omittedMusic, true);
 
   // Verify Folia's direct flat-stored ZIP reader accepts the archive.
   const file = new File([zip], name, { type: 'application/zip' });
@@ -43,7 +43,8 @@ test('draft ZIP round-trips through both Folia entries() and JSZip with sample r
   assert.ok(manifestBlob);
   const parsed = parseProject(await manifestBlob.text());
   assert.equal(parsed.project.title, 'Trip / India');
-  assert.equal(parsed.project.music, undefined);
+  assert.equal(parsed.soundtrack?.name, 'song.mp3');
+  assert.equal(await unpacked.get('soundtrack.audio')?.text(), 'music');
   assert.deepEqual(
     parsed.assets.map((a) => a.file),
     ['demo-0.png', 'vid-1.mp4', 'unused-img.png'],
@@ -61,6 +62,7 @@ test('draft ZIP round-trips through both Folia entries() and JSZip with sample r
   assert.deepEqual(Object.keys(standard.files).sort(), [
     'demo-0.png',
     'project.json',
+    'soundtrack.audio',
     'unused-img.png',
     'vid-1.mp4',
   ]);
@@ -124,4 +126,21 @@ test('draft backup rejects an undecoded tray item and preserves WebM container',
   const { zip, name } = await exportProjectZip(p, images);
   const files = await entries(new File([zip], name));
   assert.deepEqual(new Uint8Array(await files.get('clip.webm')!.arrayBuffer()), bytes);
+});
+
+test('editable backup restores original soundtrack bytes, name, MIME and volume', async () => {
+  const p = blank();
+  p.music = {
+    id: 'local-music',
+    name: 'track.m4a',
+    volume: 0.25,
+    file: new Blob(['audio bytes'], { type: 'audio/mp4' }),
+  };
+  const { zip, name } = await exportProjectZip(p, new Map());
+  const restored = await openProject(new File([zip], name));
+  assert.equal(restored.project.music?.id, p.music.id);
+  assert.equal(restored.project.music?.name, p.music.name);
+  assert.equal(restored.project.music?.volume, p.music.volume);
+  assert.equal(restored.project.music?.file.type, p.music.file.type);
+  assert.equal(await restored.project.music?.file.text(), 'audio bytes');
 });

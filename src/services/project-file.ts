@@ -8,6 +8,13 @@ import { importImage, type Images } from './images.ts';
 import { importVideo } from './video.ts';
 
 type Asset = { id: string; file: string };
+type Soundtrack = {
+  id: string;
+  name: string;
+  volume: number;
+  file: 'soundtrack.audio';
+  mime: string;
+};
 const invalid = 'Choose an intact Folia project ZIP. Leave it zipped.';
 function check(ok: unknown): asserts ok {
   if (!ok) throw Error(invalid);
@@ -24,7 +31,7 @@ export async function entries(file: File) {
     const view = new DataView(await file.slice(pos, pos + 30).arrayBuffer());
     const sig = view.getUint32(0, true);
     if (sig === 0x02014b50) return files;
-    check(sig === 0x04034b50 && files.size < 65);
+    check(sig === 0x04034b50 && files.size < 66);
     check((view.getUint16(6, true) & 9) === 0 && view.getUint16(8, true) === 0);
     const size = view.getUint32(18, true),
       n = view.getUint16(26, true);
@@ -32,7 +39,9 @@ export async function entries(file: File) {
     const start = pos + 30 + n + view.getUint16(28, true);
     check(start + size <= file.size);
     const name = decoder.decode(await file.slice(pos + 30, pos + 30 + n).arrayBuffer());
-    check(/^[a-zA-Z0-9_-]+\.(json|webp|mp4|webm|mov|jpg|png)$/.test(name) && !files.has(name));
+    check(
+      /^[a-zA-Z0-9_-]+\.(json|webp|mp4|webm|mov|jpg|png|audio)$/.test(name) && !files.has(name),
+    );
     files.set(name, file.slice(start, start + size));
     pos = start + size;
   }
@@ -44,9 +53,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function parseProject(raw: string) {
   const parsed: unknown = JSON.parse(raw);
   check(isRecord(parsed));
-  const { format, project: p, assets } = parsed;
+  const { format, project: p, assets, soundtrack } = parsed;
   check(
-    format === 'Folia/1' &&
+    (format === 'Folia/1' || format === 'Folia/2') &&
       isRecord(p) &&
       !p.music &&
       (p.templateName === undefined ||
@@ -74,6 +83,25 @@ export function parseProject(raw: string) {
         p.slideColors.length === p.count &&
         p.slideColors.every((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c))),
   );
+  if (format === 'Folia/1') check(soundtrack === undefined);
+  else {
+    check(isRecord(soundtrack));
+    check(
+      typeof soundtrack.id === 'string' &&
+        soundtrack.id.length > 0 &&
+        soundtrack.id.length <= 64 &&
+        typeof soundtrack.name === 'string' &&
+        soundtrack.name.length > 0 &&
+        soundtrack.name.length <= 255 &&
+        typeof soundtrack.volume === 'number' &&
+        Number.isFinite(soundtrack.volume) &&
+        soundtrack.volume >= 0 &&
+        soundtrack.volume <= 1 &&
+        soundtrack.file === 'soundtrack.audio' &&
+        typeof soundtrack.mime === 'string' &&
+        /^(audio\/[\w.+-]+|application\/octet-stream)?$/.test(soundtrack.mime),
+    );
+  }
   check(Array.isArray(assets) && assets.length <= 64);
   const ids = new Set<string>();
   for (const a of assets) {
@@ -199,13 +227,27 @@ export function parseProject(raw: string) {
         );
     }
   }
-  return { project: p as Project, assets: assets as Asset[] };
+  return {
+    project: p as Project,
+    assets: assets as Asset[],
+    soundtrack: soundtrack as Soundtrack | undefined,
+  };
 }
 export async function openProject(file: File) {
   const files = await entries(file);
   const manifest = files.get('project.json');
   check(manifest && manifest.size <= 128 * 1024);
-  const { project, assets } = parseProject(await manifest.text());
+  const { project, assets, soundtrack } = parseProject(await manifest.text());
+  if (soundtrack) {
+    const audio = files.get(soundtrack.file);
+    check(audio);
+    project.music = {
+      id: soundtrack.id,
+      name: soundtrack.name,
+      volume: soundtrack.volume,
+      file: new File([audio], soundtrack.name, { type: soundtrack.mime }),
+    };
+  }
   const images: Images = new Map();
   for (const { file: name, id } of assets) {
     const blob = files.get(name);
@@ -277,7 +319,7 @@ async function buildStoredZip(items: { name: string; blob: Blob }[]) {
     (sum, item) => sum + 30 + item.nameBytes.length + item.blob.size + 46 + item.nameBytes.length,
     22,
   );
-  if (estimated > MAX_ZIP_BYTES) throw Error('Draft ZIP exceeds the 512 MB Folia/1 limit.');
+  if (estimated > MAX_ZIP_BYTES) throw Error('Draft ZIP exceeds the 512 MB limit.');
 
   const parts: BlobPart[] = [];
   const central: Uint8Array[] = [];
@@ -355,7 +397,7 @@ export async function exportProjectZip(project: Project, images: Images, missing
     usedIds.add(id);
     orderedIds.push(id);
   }
-  if (orderedIds.length > 64) throw Error('Folia/1 drafts support up to 64 media files.');
+  if (orderedIds.length > 64) throw Error('Folia drafts support up to 64 media files.');
 
   const idMap = new Map<string, string>();
   const safeIds = new Set<string>();
@@ -396,12 +438,24 @@ export async function exportProjectZip(project: Project, images: Images, missing
     if (layer.kind === 'photo') layer.source = idMap.get(layer.source) ?? layer.source;
   }
 
-  const manifest = new Blob([JSON.stringify({ format: 'Folia/1', project: copy, assets })], {
-    type: 'application/json',
-  });
+  let soundtrack: Soundtrack | undefined;
+  if (music) {
+    soundtrack = {
+      id: music.id,
+      name: music.name,
+      volume: music.volume,
+      file: 'soundtrack.audio',
+      mime: music.file.type,
+    };
+    items.push({ name: soundtrack.file, blob: music.file });
+  }
+  const manifest = new Blob(
+    [JSON.stringify({ format: music ? 'Folia/2' : 'Folia/1', project: copy, assets, soundtrack })],
+    { type: 'application/json' },
+  );
   if (manifest.size > 128 * 1024) throw Error('Project metadata exceeds the 128 KB limit.');
   // Validate the serialized manifest through the same parser used on import.
   parseProject(await manifest.text());
   const zip = await buildStoredZip([{ name: 'project.json', blob: manifest }, ...items]);
-  return { zip, name: draftFilename(copy.title), omittedMusic: Boolean(music) };
+  return { zip, name: draftFilename(copy.title) };
 }

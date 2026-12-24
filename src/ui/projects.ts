@@ -26,18 +26,14 @@ export function projectButtons(panel: HTMLElement, e: Editor) {
     document.body.append(progress);
     progress.showModal();
     try {
-      const { zip, name, omittedMusic } = await exportProjectZip(
-        e.project,
-        e.images,
-        e.missingMedia,
-      );
+      const { zip, name } = await exportProjectZip(e.project, e.images, e.missingMedia);
       if (window.FoliaDraft) {
         progress.textContent = 'Choose where to save your draft.';
         if (!(await saveNativeDraft(window.FoliaDraft, zip, name))) return;
       } else if (window.FoliaGallery) {
         throw Error('Update Folia to save editable drafts on Android.');
       } else download(zip, name);
-      toast(omittedMusic ? 'Draft saved. Background music is not included.' : 'Draft saved.');
+      toast('Draft saved.');
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Could not save draft ZIP.');
     } finally {
