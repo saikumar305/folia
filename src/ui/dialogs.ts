@@ -143,20 +143,20 @@ export async function exportProject(p: Project, images: Images) {
       }
     }
     for (let i = 0; i < p.count; i++) {
-      const item = button('Download slide ' + (i + 1), 'Download', () =>
+      const item = button('Download slide ' + (i + 1), 'Download', () => {
         void run(async () => {
           const file = await renderSlide(p, images, i, progress, controller.signal);
           controller.signal.throwIfAborted();
           download(file, file.name);
           status.textContent = 'Slide ' + (i + 1) + ' rendered.';
-        }),
-      );
+        });
+      });
       actions.push(item);
       list.append(item);
     }
     content.append(list);
     if (p.count > 1) {
-      const zip = button('Render all (.zip)', 'Download', () =>
+      const zip = button('Render all (.zip)', 'Download', () => {
         void run(async () => {
           const files = await slides(p, images, progress, controller.signal);
           controller.signal.throwIfAborted();
@@ -164,14 +164,14 @@ export async function exportProject(p: Project, images: Images) {
           controller.signal.throwIfAborted();
           download(archive, 'folia-carousel.zip');
           status.textContent = 'All slides rendered.';
-        }),
-      );
+        });
+      });
       zip.className = 'primary';
       actions.push(zip);
       content.append(zip);
     }
     if (typeof navigator.share === 'function') {
-      const prepare = button('Prepare media to share', 'Share2', () =>
+      const prepare = button('Prepare media to share', 'Share2', () => {
         void run(async () => {
           const files = await slides(p, images, progress, controller.signal);
           controller.signal.throwIfAborted();
@@ -189,8 +189,8 @@ export async function exportProject(p: Project, images: Images) {
           prepare.hidden = true;
           content.append(share);
           status.textContent = 'Ready to share.';
-        }),
-      );
+        });
+      });
       actions.push(prepare);
       content.append(prepare);
     }
