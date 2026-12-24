@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="application-name" content="Folia Studio 1.9.1" />
+    <meta name="application-name" content="Folia Studio 1.10.0" />
     <title>Folia Studio · Carousel Editor</title>
     <link rel="icon" href="./logo.svg" />
     <script type="module" src="./src/main.ts"></script>
@@ -47,7 +47,15 @@
             ></label>
             <span class="divider"></span>
             <button id="less" aria-label="Remove last slide"><i data-icon="Minus"></i></button>
-            <span id="count"></span>
+            <button
+              id="timeline-toggle"
+              aria-controls="timeline"
+              aria-expanded="false"
+              title="Slide timeline"
+              aria-label="Slide timeline"
+            >
+              <span id="count"></span><i data-icon="ChevronDown"></i>
+            </button>
             <button id="more" aria-label="Add slide"><i data-icon="Plus"></i></button>
           </div>
           <button id="snap" class="control" aria-label="Snap to guides">
@@ -78,6 +86,21 @@
           </div>
         </div>
         <div id="context" class="row control" hidden></div>
+        <section id="timeline" aria-label="Slide timeline" hidden>
+          <div class="row">
+            <strong>Timeline</strong
+            ><span id="slide-tip" aria-live="polite">Hold and drag to reorder</span>
+          </div>
+          <div class="row">
+            <button id="move-left" aria-label="Move slide left" title="Move slide left">
+              <i data-icon="ChevronLeft"></i>
+            </button>
+            <div id="slide-strip"></div>
+            <button id="move-right" aria-label="Move slide right" title="Move slide right">
+              <i data-icon="ChevronRight"></i>
+            </button>
+          </div>
+        </section>
         <footer>
           <div class="row control modes">
             <button id="pointer" title="Select" aria-label="Select">

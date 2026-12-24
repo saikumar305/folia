@@ -97,6 +97,7 @@ export function parseProject(raw: string) {
         (l.h as number) > 0,
     );
     if (l.kind === 'photo') {
+      check(l.followsSlide === undefined || l.followsSlide === true);
       check(l.shape === undefined || (isShape(l.shape) && l.tear === undefined));
       if (l.tear !== undefined)
         check(

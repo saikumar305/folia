@@ -10,7 +10,23 @@ export function stage(editor: Editor) {
     board = get('board'),
     box = get('selection');
   const canvas = get<HTMLCanvasElement>('canvas');
+  let focused: number | undefined;
+  let scrollPosition = 0;
+  function goToSlide(index: number) {
+    focused = index;
+    editor.center = (index + 0.5) * WIDTH;
+    const offset = board.getBoundingClientRect().left - view.getBoundingClientRect().left;
+    view.scrollLeft += offset + editor.center * editor.scale - view.clientWidth / 2;
+    scrollPosition = view.scrollLeft;
+  }
   const updateCenter = () => {
+    if (
+      focused !== undefined &&
+      focused < editor.project.count &&
+      view.scrollLeft === scrollPosition
+    )
+      return;
+    focused = undefined;
     const rect = board.getBoundingClientRect();
     editor.center = clamp(
       (view.getBoundingClientRect().left + view.clientWidth / 2 - rect.left) / editor.scale,
@@ -145,6 +161,8 @@ export function stage(editor: Editor) {
     lastHeight = view.clientHeight;
     get('percent').textContent = Math.round(scale * 100) + '%';
     board.classList.toggle('pan', editor.pan);
+    if (focus) focused = undefined;
+    if (resized && focused !== undefined && focused < p.count) goToSlide(focused);
     updateCenter();
     paint();
   }
@@ -157,5 +175,5 @@ export function stage(editor: Editor) {
       editor.refresh();
     }
   };
-  return resize;
+  return { resize, goToSlide };
 }

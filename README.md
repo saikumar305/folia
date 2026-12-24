@@ -1,6 +1,12 @@
-# Folia Studio 1.9.1
+# Folia Studio 1.10.0
 
 Photo editing puts **Replace media** first. Choose **Crop**, **Shape**, **Paper**, **Size** or **Layers** for related controls. Videos also have **Clip**. Removing a slide with layers asks for confirmation. If slide removal was the last saved edit, **Undo** can restore it after reloading.
+
+## Slide timeline
+
+Tap the slide count above the canvas to open the timeline. Tap a thumbnail to jump to it. Swipe to browse, or hold and drag a thumbnail to reorder. On desktop, drag directly. The arrows move the active slide one place. Undo and Redo work for the whole move.
+
+Slide colors and editable layers move together. A layer crossing a seam follows its center, so check its new neighbors before exporting. Unrotated photos already spanning the entire carousel stay fixed. Moving a wide photo into the middle keeps it attached to its slide.
 
 ## Slide backgrounds and animated stickers
 
