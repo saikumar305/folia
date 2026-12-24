@@ -4,7 +4,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { History } from '../src/core/history.ts';
 import { blank, caption, photo } from '../src/core/model.ts';
-import { restore, save, activeKey } from '../src/services/draft.ts';
+import { restore, save, activeKey, createRecoveryDraft } from '../src/services/draft.ts';
 import type { Images, Poster } from '../src/services/images.ts';
 import { Editor } from '../src/editor/editor.ts';
 
@@ -231,4 +231,18 @@ test('clearing a text-only project survives reload and leaves the imported draft
   } finally {
     db.close();
   }
+});
+
+test('recovery creates a separate draft without overwriting the active one', async (t) => {
+  const original = { ...blank(), title: 'Existing draft' };
+  await save(original, tray());
+  const broken = t.mock.method(indexedDB, 'open', () => {
+    throw new DOMException('storage unavailable', 'UnknownError');
+  });
+  await assert.rejects(restore(new Map()), /storage unavailable/);
+  await assert.rejects(createRecoveryDraft(), /storage unavailable/);
+  broken.mock.restore();
+  const key = await createRecoveryDraft();
+  assert.notEqual(key, activeKey);
+  assert.deepEqual(await restore(new Map()), original);
 });
