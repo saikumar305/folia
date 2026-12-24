@@ -70,7 +70,7 @@ npm run check
 
 Pull requests to `main` and pushes to `main` run Prettier, Oxlint, tests and a production build with TypeScript checks on Node.js 22.18.0 and 24. Run `npm run check` locally or use `npm run format:check`, `npm run lint` and `npm test` individually. Use `npm run format` to apply formatting.
 
-For GitHub Pages, run `npm run build -- --base=./` and publish the contents of `dist/` to `gh-pages` with an empty `.nojekyll`.
+GitHub Pages uses GitHub Actions as its publishing source. The Deploy Pages workflow runs after successful push CI on `main`, builds the tested commit with `npm run build -- --base=./`, and publishes `dist/`. Failed CI and outdated commits are skipped. The live [`version.txt`](https://saikumar305.github.io/folia/version.txt) records the deployed commit SHA. No manual pushes to `gh-pages` are needed.
 
 For Android, set `ANDROID_HOME` to an SDK with Platform 36 and Build Tools 36.0.0. Install JDK 17 or 21, Bash and zip, then run `npm run android`. The script signs and verifies `android/build/Folia.apk`. Keep the generated local development key at `~/.android/folia-video.p12` for subsequent installs, or supply a single-key keystore via `FOLIA_KEYSTORE` and `FOLIA_STORE_PASSWORD`. Never commit signing credentials.
 
