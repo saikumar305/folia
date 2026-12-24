@@ -26,11 +26,7 @@ export function projectButtons(panel: HTMLElement, e: Editor) {
     document.body.append(progress);
     progress.showModal();
     try {
-      const { zip, name } = await exportProjectZip(
-        e.project,
-        e.images,
-        e.missingMedia,
-      );
+      const { zip, name } = await exportProjectZip(e.project, e.images, e.missingMedia);
       if (window.FoliaDraft) {
         progress.textContent = 'Choose where to save your draft.';
         if (!(await saveNativeDraft(window.FoliaDraft, zip, name))) return;

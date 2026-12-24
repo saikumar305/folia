@@ -39,7 +39,9 @@ export async function entries(file: File) {
     const start = pos + 30 + n + view.getUint16(28, true);
     check(start + size <= file.size);
     const name = decoder.decode(await file.slice(pos + 30, pos + 30 + n).arrayBuffer());
-    check(/^[a-zA-Z0-9_-]+\.(json|webp|mp4|webm|mov|jpg|png|audio)$/.test(name) && !files.has(name));
+    check(
+      /^[a-zA-Z0-9_-]+\.(json|webp|mp4|webm|mov|jpg|png|audio)$/.test(name) && !files.has(name),
+    );
     files.set(name, file.slice(start, start + size));
     pos = start + size;
   }
