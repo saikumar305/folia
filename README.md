@@ -46,7 +46,7 @@ Select a photo or clip, tap **Edit → Paper**, and choose a single edge or **Al
 2. Choose a layout. **Diptych** stacks two items. **Postcards** uses six. For **Panorama**, set the slide count first and put a wide clip first in the tray.
 3. Tap a layer, then drag to move it or pull the corner to resize. **Edit** controls cropping, rotation, start and end times, and clip mute.
 4. Optionally use **Media → Add music**. The track starts on each slide, loops if needed and turns stills into five-second videos.
-5. Choose **Preview → Play slide**. Swipe to inspect other slides.
+5. Choose **Preview** and swipe to inspect each slide. Use **Play slide** for motion and **Export carousel** to continue directly to export.
 6. Choose **Export** and keep the app open. On Android, tap **Save to Gallery**, then **Share saved media**. In Instagram select the numbered slides in order.
 
 ## Files and limits
@@ -109,3 +109,9 @@ jarsigner -verify android/build/Folia-release.aab
 ```
 
 Keep the upload key outside the checkout and back it up securely. Never use the local APK development key for Play. Increment the manifest version code for each new upload. The offline policy in Media comes from `public/privacy.html`. Include that file in Pages deployments and check the public link before submission.
+
+## Editor navigation
+
+Use the arrows beside the slide position to step through the carousel, or open the slide timeline from the slide count. On portrait phones, use the chevron next to the panel title to expand or collapse it. **Media** contains the media tray, music and project actions. Find opacity, flipping, visibility and locking for photos under **Edit → Layers**.
+
+Run `npm run build` followed by `npm run test:ui` to exercise the production editor in Chrome. Set `CHROME_PATH` to use a local Chromium executable. CI runs these checks on Node 24 at four viewport sizes.
