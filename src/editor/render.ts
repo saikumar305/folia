@@ -156,7 +156,15 @@ export function render(
   ctx.resetTransform();
   for (let i = 0; i < columns; i++) {
     const left = Math.round((i * surface.width) / columns);
-    ctx.fillStyle = slideColor(p, slide ?? i);
+    const index = slide ?? i;
+    const base = slideColor(p, index);
+    const end = p.gradientEnds?.[index];
+    if (end) {
+      const gradient = ctx.createLinearGradient(0, 0, 0, surface.height);
+      gradient.addColorStop(0, base);
+      gradient.addColorStop(1, end);
+      ctx.fillStyle = gradient;
+    } else ctx.fillStyle = base;
     ctx.fillRect(left, 0, Math.round(((i + 1) * surface.width) / columns) - left, surface.height);
   }
   ctx.setTransform(surface.width / (columns * WIDTH), 0, 0, surface.height / height(p), 0, 0);

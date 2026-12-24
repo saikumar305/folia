@@ -7,6 +7,7 @@ import { button, get, toast, type Icon } from './dom.ts';
 import { color, inspector, type PhotoTool } from './inspector.ts';
 import { imports } from './imports.ts';
 import { sampleKeys } from '../services/images.ts';
+import { solids, gradients } from '../core/palettes.ts';
 import { slideColor, setSlideColor, setAllColors } from '../core/backgrounds.ts';
 import { WIDTH, blank, caption, height, example, type Layer } from '../core/model.ts';
 import { templates } from '../core/templates.ts';
@@ -214,7 +215,10 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
         e.refresh();
       });
       const dot = document.createElement('span');
-      dot.style.background = slideColor(p, i);
+      const end = p.gradientEnds?.[i];
+      dot.style.background = end
+        ? 'linear-gradient(' + slideColor(p, i) + ',' + end + ')'
+        : slideColor(p, i);
       item.prepend(dot);
       item.setAttribute('aria-pressed', String(i === targetSlide));
       row.append(item);
@@ -222,33 +226,51 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     panel.append(row);
     row.scrollLeft =
       (row.children[targetSlide] as HTMLElement).offsetLeft - row.clientWidth / 2 + 45;
-    const set = (v: string) => setSlideColor(p, targetSlide, v);
+    const base = slideColor(p, targetSlide);
+    const end = p.gradientEnds?.[targetSlide] ?? null;
     panel.append(
-      color(e, slideColor(p, targetSlide), set, 'Slide ' + (targetSlide + 1) + ' color'),
-    );
-    panel.append(
-      button('Apply color to all slides', undefined, () =>
-        e.change(() => setAllColors(p, slideColor(p, targetSlide))),
+      color(
+        e,
+        base,
+        (v) => setSlideColor(p, targetSlide, v, end),
+        end ? 'Top color' : 'Slide ' + (targetSlide + 1) + ' color',
       ),
     );
-    note('Photos covering the whole slide hide its background.');
-    const group = grid();
-    group.classList.add('swatches');
-    for (const c of [
-      '#ffffff',
-      '#16161c',
-      '#fff7e6',
-      '#ffc9be',
-      '#f3ac32',
-      '#aecee4',
-      '#bcd3b4',
-      '#b4aeed',
-    ]) {
-      const swatch = button(c, undefined, () => e.change(() => set(c)), true);
-      swatch.style.background = c;
-      swatch.className = 'swatch';
-      group.append(swatch);
+    if (end)
+      panel.append(
+        color(e, end, (v) => setSlideColor(p, targetSlide, base, v), 'Bottom color'),
+        button('Remove gradient', undefined, () =>
+          e.change(() => setSlideColor(p, targetSlide, base)),
+        ),
+      );
+    panel.append(
+      button('Apply background to all slides', undefined, () =>
+        e.change(() => setAllColors(p, base, end)),
+      ),
+    );
+    function palette(title: string, values: Record<string, string | readonly [string, string]>) {
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      panel.append(heading);
+      const group = grid();
+      group.classList.add('swatches');
+      for (const [name, value] of Object.entries(values)) {
+        const [top, bottom] = typeof value === 'string' ? [value, null] : value;
+        const swatch = button(
+          name,
+          undefined,
+          () => e.change(() => setSlideColor(p, targetSlide, top, bottom)),
+          true,
+        );
+        swatch.style.background = bottom ? 'linear-gradient(' + top + ',' + bottom + ')' : top;
+        swatch.className = 'swatch';
+        swatch.setAttribute('aria-pressed', String(base === top && end === bottom));
+        group.append(swatch);
+      }
     }
+    palette('Gradients', gradients);
+    palette('Solid colors', solids);
+    note('Full-bleed photos cover the background.');
     panel.append(
       button('Load sample', 'Images', () =>
         e.change(() => {

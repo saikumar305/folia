@@ -59,6 +59,7 @@ export type Project = {
   count: number;
   background: string;
   slideColors?: string[];
+  gradientEnds?: (string | null)[];
   layers: Layer[];
   music?: { id: string; name: string; file: Blob; volume: number };
 };
