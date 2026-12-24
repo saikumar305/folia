@@ -1,0 +1,337 @@
+:root {
+  --accent: #c43b27;
+  --soft: #ffede7;
+  --ink: #21232c;
+  --muted: #606372;
+  --header: 64px;
+  --line: #e4e4e8;
+}
+body {
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 3px solid #275ed1;
+  outline-offset: 2px;
+}
+button[aria-pressed='true'] {
+  color: var(--accent);
+}
+button.primary:hover {
+  background: #ab301e;
+}
+header {
+  padding-inline: 20px;
+  gap: 18px;
+}
+.brand {
+  font-size: 25px;
+}
+.brand img {
+  width: 33px;
+}
+.name input {
+  border-radius: 6px;
+  padding: 7px;
+}
+.name input:hover,
+.name input:focus {
+  background: #f5f5f8;
+}
+.actions .primary {
+  border-radius: 24px;
+}
+#studio {
+  background: #efeff3;
+}
+#board {
+  box-shadow:
+    0 10px 32px #17192920,
+    0 1px 4px #17192915;
+}
+#markers {
+  font-size: 12px;
+  font-weight: 600;
+}
+.control {
+  border-color: #dedfe6;
+  border-radius: 16px;
+  box-shadow: 0 2px 5px #191c2806;
+}
+#snap[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: #f2c6bc;
+  color: #a43220;
+}
+.bar,
+footer {
+  padding: 14px 20px;
+  gap: 8px;
+}
+#position {
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 46px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#dimensions {
+  display: none;
+}
+#context {
+  max-width: 100%;
+  bottom: 72px;
+}
+#context button[aria-label='Delete'] {
+  color: #b42a24;
+}
+#context button:first-child {
+  background: var(--ink);
+  color: white;
+}
+#timeline {
+  margin-inline: 18px;
+}
+#toast {
+  max-width: min(90vw, 480px);
+  text-align: center;
+}
+@media (min-width: 761px) {
+  #tools {
+    background: var(--ink);
+    padding: 14px 7px;
+    gap: 5px;
+    width: 84px;
+    border: 0;
+  }
+  #tools button {
+    color: #ebeaf1;
+    height: 66px;
+    flex: none;
+  }
+  #tools button:hover {
+    background: #353842;
+  }
+  #tools button[aria-pressed='true'] {
+    background: white;
+    color: var(--ink);
+  }
+  #tools button[aria-pressed='true'] svg {
+    color: var(--accent);
+  }
+  #tools button:focus-visible {
+    outline-color: #ffad95;
+  }
+  footer .zoom {
+    position: static;
+    transform: none;
+  }
+  #studio {
+    container-type: inline-size;
+  }
+  @container (max-width: 490px) {
+    footer .pager {
+      display: none;
+    }
+    .bar,
+    footer {
+      padding-inline: 6px;
+    }
+    .format > svg:first-child,
+    #snap span {
+      display: none;
+    }
+    .format {
+      margin-left: 2px;
+      gap: 0;
+    }
+    .format select {
+      font-size: 13px;
+    }
+    #snap {
+      padding: 8px;
+    }
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --header: calc(56px + env(safe-area-inset-top));
+  }
+  header {
+    padding: env(safe-area-inset-top) 10px 0;
+    gap: 4px;
+  }
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .brand img {
+    width: 28px;
+  }
+  .name input {
+    max-width: 100%;
+    font-size: 16px;
+    padding-inline: 3px;
+  }
+  .actions button,
+  .actions .outline,
+  .actions .primary {
+    min-width: 42px;
+    min-height: 42px;
+  }
+  .actions .primary {
+    padding-inline: 13px;
+    margin-left: 2px;
+  }
+  .bar,
+  footer {
+    padding: 9px 12px;
+  }
+  .bar > .control,
+  .modes,
+  .pager,
+  .zoom {
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .bar > .row {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .format {
+    margin: 0;
+  }
+  .format select {
+    min-height: 42px;
+    font-weight: 600;
+  }
+  .control button,
+  #snap {
+    min-width: 42px;
+    min-height: 42px;
+  }
+  #snap {
+    padding: 0;
+    border-radius: 13px;
+  }
+  .control svg {
+    width: 19px;
+    height: 19px;
+  }
+  #percent {
+    width: 40px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  #timeline-toggle {
+    min-height: 42px;
+    font-weight: 650;
+  }
+  .control .divider {
+    display: none;
+  }
+  .zoom,
+  .modes,
+  .pager {
+    background: white;
+    padding: 2px;
+  }
+  nav#tools {
+    border: 0;
+    box-shadow: 0 -1px 0 var(--line);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  #tools button {
+    flex: 1;
+    min-width: 0;
+    font-size: 11px;
+    font-weight: 550;
+    padding: 4px 0;
+  }
+  #tools button[aria-pressed='true'] {
+    color: white;
+    background: var(--ink);
+  }
+  #tools button[data-tab='Background'] {
+    flex: 1.35;
+  }
+  #context {
+    margin: 4px auto;
+    box-shadow: 0 3px 10px #1d1d3014;
+  }
+  #studio:has(#context:not([hidden])) footer {
+    display: none;
+  }
+  #space {
+    padding-block: 34px 18px;
+  }
+  #timeline {
+    margin-inline: 8px;
+  }
+}
+@media (max-width: 430px) {
+  footer .zoom .divider,
+  #percent {
+    display: none;
+  }
+  footer,
+  .bar {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .format > svg:first-child {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .actions button,
+  .actions .outline,
+  .actions button:not(.primary) {
+    min-width: 38px;
+  }
+  #tools button {
+    font-size: 10px;
+  }
+  footer .control button {
+    min-width: 36px;
+  }
+  #position {
+    min-width: 34px;
+    font-size: 11px;
+  }
+  footer {
+    padding-inline: 3px;
+  }
+  footer .control {
+    padding: 1px;
+  }
+  .control button,
+  #snap {
+    min-width: 38px;
+  }
+  .format select {
+    width: 95px;
+    font-size: 12px;
+    padding-right: 14px;
+  }
+  header {
+    padding-inline: 5px;
+  }
+}
+@media (max-height: 540px) {
+  .bar,
+  footer {
+    padding-block: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+  button:active {
+    transform: none;
+  }
+}

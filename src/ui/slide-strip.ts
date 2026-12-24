@@ -17,8 +17,19 @@ export function slideStrip(
   const compact = matchMedia('(max-width:760px), (max-height:540px)');
   const tip = get('slide-tip');
   let active = 0;
-  function highlight() {
+  const previous = get<HTMLButtonElement>('previous-slide');
+  const nextSlide = get<HTMLButtonElement>('next-slide');
+  const position = get('position');
+  function updatePosition() {
     const index = slideAt(editor.project, editor.center);
+    const label = index + 1 + ' / ' + editor.project.count;
+    if (position.textContent !== label) position.textContent = label;
+    previous.disabled = index === 0;
+    nextSlide.disabled = index === editor.project.count - 1;
+    return index;
+  }
+  function highlight() {
+    const index = updatePosition();
     left.disabled = index === 0;
     right.disabled = index === editor.project.count - 1;
     strip.children[active]?.removeAttribute('aria-current');
@@ -41,6 +52,8 @@ export function slideStrip(
     tip.textContent = 'Moved slide ' + (from + 1) + ' to ' + (to + 1) + ' · Undo available';
     (strip.children[to] as HTMLButtonElement).focus({ preventScroll: true });
   }
+  previous.onclick = () => select(updatePosition() - 1);
+  nextSlide.onclick = () => select(updatePosition() + 1);
   left.onclick = () => move(active, active - 1);
   right.onclick = () => move(active, active + 1);
   const cancel = bindSlideDrag(strip, move);
@@ -60,6 +73,7 @@ export function slideStrip(
   };
   get('viewport').addEventListener('scroll', () => {
     if (!timeline.hidden) highlight();
+    else updatePosition();
   });
   strip.onkeydown = (e) => {
     if (e.key === 'Delete' || e.key === 'Backspace') e.stopPropagation();
@@ -76,7 +90,10 @@ export function slideStrip(
     }
   };
   function refresh() {
-    if (timeline.hidden) return;
+    if (timeline.hidden) {
+      updatePosition();
+      return;
+    }
     if (compact.matches && document.body.classList.contains('open')) {
       close();
       return;
