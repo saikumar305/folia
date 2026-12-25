@@ -264,9 +264,47 @@ small svg {
   justify-content: center;
   padding: 4px;
 }
+#panel > button.wave-preset.is-dark {
+  background: #1f172b;
+}
+#panel > button.wave-preset.is-dark:hover {
+  background: #2c203d;
+}
 .wave-preset canvas {
   width: 175px;
   max-width: 100%;
+}
+#panel > button.font-pairing {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 58px;
+  padding: 10px 12px;
+}
+.font-pairing strong {
+  font-size: 20px;
+  line-height: 1.15;
+  font-weight: 400;
+  color: #25242a;
+}
+.font-pairing span {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.align-group {
+  display: flex;
+  gap: 4px;
+}
+.align-group button {
+  background: #f6f6f8;
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+}
+.align-group button[aria-pressed='true'] {
+  background: var(--soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .effects button[aria-pressed='true'] {
   background: var(--soft);

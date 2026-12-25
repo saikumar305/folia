@@ -137,36 +137,105 @@ test('every sticker appears in exactly one collection with a unique path', () =>
   assert.equal(new Set(Object.values(stickers)).size, ids.length);
 });
 
-test('hollow only strokes glyphs and bubbly adds rounded edges before filling', async () => {
+test('hollow only strokes glyphs, outline strokes before filling, and Bubbly is rejected', async () => {
   const { paintLine } = await import('../src/editor/text-effects.ts');
-  for (const effect of ['Hollow', 'Bubbly', 'Outline'] as const) {
+  assert.throws(() => read({ ...caption('Hi', 0, 0, 300, 100), effect: 'Bubbly' }));
+  for (const effect of ['Hollow', 'Outline', 'Glow'] as const) {
     const l = { ...caption('Hi', 0, 0, 300, 100), effect, accent: '#123456' };
     assert.deepEqual(read(l).layers, [l]);
     const marks: string[] = [];
+    const scales: [number, number][] = [];
+    const shadows: number[] = [];
     const ctx = {
       save() {},
       restore() {},
       translate() {},
-      scale() {},
-      measureText: () => ({ width: 80 }),
+      scale(sx: number, sy: number) {
+        scales.push([sx, sy]);
+      },
+      getTransform: () => ({ c: 0, d: 1 }),
+      measureText: () => ({ width: 400 }),
+      lineJoin: '',
+      lineCap: '',
+      shadowBlur: 0,
+      shadowColor: '',
       strokeStyle: '',
+      fillStyle: '',
       strokeText() {
         marks.push(this.strokeStyle);
       },
       fillText() {
+        shadows.push(this.shadowBlur);
         marks.push('fill');
       },
     };
     paintLine(ctx as unknown as CanvasRenderingContext2D, l, l.value, 0, l.w, l.h);
+    assert.equal(ctx.lineCap, 'round');
+    assert.equal(ctx.lineJoin, 'round');
+    assert.equal(scales.length, 1);
+    assert.equal(scales[0][0], scales[0][1]);
+    assert.ok(scales[0][0] < 1);
     assert.deepEqual(
       marks,
       effect === 'Hollow'
         ? [l.color]
-        : effect === 'Bubbly'
-          ? [l.accent, l.color, 'fill']
-          : [l.accent, 'fill'],
+        : effect === 'Outline'
+          ? [l.accent, 'fill']
+          : ['fill', 'fill'],
     );
+    if (effect === 'Glow') {
+      assert.ok(shadows[0] > 0);
+      assert.equal(shadows[1], 0);
+      assert.equal(ctx.shadowBlur, 0);
+      assert.equal(ctx.shadowColor, 'transparent');
+    }
   }
+});
+
+test('fontSpec assigns the matching generic fallback and fontGroups covers every typeface once', async () => {
+  const { fontGroups, fontSpec } = await import('../src/core/typography.ts');
+  const expected: Record<keyof typeof fontGroups, string> = {
+    Sans: 'sans-serif',
+    Display: 'sans-serif',
+    Serif: 'serif',
+    Handwritten: 'cursive',
+    Mono: 'monospace',
+  };
+  const grouped = Object.values(fontGroups).flat();
+  assert.deepEqual([...grouped].sort(), [...fonts].sort());
+  for (const [group, members] of Object.entries(fontGroups)) {
+    const fallback = expected[group as keyof typeof fontGroups];
+    for (const font of members) {
+      const spec = fontSpec(font, 24);
+      if (font === 'monospace') assert.equal(spec, '24px monospace');
+      else assert.ok(spec.endsWith(`, ${fallback}`), `${font} -> ${spec}`);
+    }
+  }
+});
+
+test('localFonts stay in parity with fonts.css, package.json, and font-licenses.txt', async () => {
+  const fs = await import('node:fs');
+  const { localFonts } = await import('../src/core/typography.ts');
+  const css = fs.readFileSync(new URL('../src/styles/fonts.css', import.meta.url), 'utf8');
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const licenses = fs.readFileSync(new URL('../public/font-licenses.txt', import.meta.url), 'utf8');
+  for (const family of localFonts) {
+    const slug = family.toLowerCase().replaceAll(' ', '-');
+    assert.ok(css.includes(`font-family: '${family}';`), `missing @font-face for ${family}`);
+    assert.ok(
+      css.includes(`@fontsource/${slug}/files/${slug}-latin-400-normal.woff2`),
+      `missing woff2 path for ${family}`,
+    );
+    assert.ok(Object.hasOwn(pkg.dependencies, `@fontsource/${slug}`), `missing dep for ${family}`);
+    assert.ok(licenses.includes(`=== ${slug} ===`), `missing license entry for ${family}`);
+  }
+});
+
+test('caption align round trips and rejects invalid values', () => {
+  const l = caption('Hello\nworld', 100, 100, 400, 200);
+  for (const align of ['left', 'center', 'right'] as const)
+    assert.deepEqual(read({ ...l, align }).layers, [{ ...l, align }]);
+  for (const align of ['justify', 'start', 1, null]) assert.throws(() => read({ ...l, align }));
 });
 
 test('tracking adds only interior gaps and centers clusters on the wave', async () => {

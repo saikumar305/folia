@@ -1,5 +1,5 @@
 import { caption, height, type Layer } from '../core/model.ts';
-import { boxes, type BoxStyle } from '../core/typography.ts';
+import { boxes, fontSpec, type BoxStyle } from '../core/typography.ts';
 import { drawBox } from '../editor/lettering.ts';
 import type { Editor } from '../editor/editor.ts';
 import { button } from './dom.ts';
@@ -35,7 +35,7 @@ export function messages(panel: HTMLElement, e: Editor, select: (l: Layer) => vo
     const ctx = canvas.getContext('2d')!;
     ctx.translate(76, 50);
     drawBox(ctx, style, fill, 148, 96);
-    ctx.font = '32px Fredoka';
+    ctx.font = fontSpec('Fredoka', 32);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('Aa', 0, 96 * (boxes[style].center - 0.5));

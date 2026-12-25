@@ -37,12 +37,15 @@ export type Photo = Frame & {
   shape?: Shape;
   tear?: Tear;
 };
+export const alignments = ['left', 'center', 'right'] as const;
+export type TextAlign = (typeof alignments)[number];
 export type Caption = Frame &
   TextStyle & {
     kind: 'text';
     value: string;
     color: string;
     font: Typeface;
+    align?: TextAlign;
     box?: { style: BoxStyle; fill: string };
   };
 export type Sticker = Frame & {

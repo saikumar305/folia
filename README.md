@@ -26,11 +26,11 @@ Swipe to browse, then tap a layer to select it. Drag to move, pinch to resize or
 
 ## Wavy text and effects
 
-Choose **Hollow text** for transparent lettering or **Bubbly text** for rounded, two-color letters. Both are also available under text effects on existing captions. Choose **Text → Wavy text** and type over the sample. For an existing caption or bubble, open **Edit** and raise **Wave height** to reveal **Waves**. Use **Letter spacing** to spread letters along the curve or on straight captions. New wavy text starts at 14 (0.14 em). Zero restores the original spacing. Short words use fewer waves to keep letters readable. Pick an effect and its color independently. Choose **Plain** and set wave height to zero to reset both.
+Choose **Hollow text** for transparent outlined lettering or **Neon glow** for soft luminous titles. Both are also available under text effects on existing captions. Choose **Text → Wavy text** and type over the sample. For an existing caption or bubble, open **Edit** and raise **Wave height** to reveal **Waves**. Use **Letter spacing** to spread letters along the curve or on straight captions. New wavy text starts at 14 (0.14 em). Zero restores the original spacing. Short words use fewer waves to keep letters readable. Pick an effect and its color independently. Choose **Plain** and set wave height to zero to reset both.
 
 ## Lettering and doodles
 
-Choose **Stickers → Doodle arrows** for a falling leaf trail, loops and waves. In **Text** or **Stickers**, tap a text bubble and type. Its text wraps to fit. Change the typeface, text color, fill and bubble style in Edit. Eight bundled Latin fonts work locally. See public/font-licenses.txt for credits.
+Choose **Stickers → Doodle arrows** for a falling leaf trail, loops and waves. In **Text**, choose a starter style, a styled preset, a one-tap **Font pairing** (added as one undo step), or a text bubble. Captions support multiple lines and **Left**, **Center** or **Right** alignment. Change the typeface (grouped by Sans, Display, Serif, Handwritten and Mono), colors, alignment and bubble style in **Edit**. Fourteen bundled Latin fonts work locally, including Archivo Black, Oswald, DM Serif Display, Plus Jakarta Sans, Satisfy and Syne. See public/font-licenses.txt for credits.
 
 Arrange photos and clips across Instagram carousel slides. All rendering, audio mixing and draft storage run locally.
 

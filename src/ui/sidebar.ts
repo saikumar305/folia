@@ -1,5 +1,5 @@
 import { layerGrip } from './layer-drag.ts';
-import { wavePreset } from './text-effects.ts';
+import { textPresets } from './text-effects.ts';
 import { messages } from './messages.ts';
 import { stickerPicker } from './art-controls.ts';
 import { projectButtons } from './projects.ts';
@@ -11,6 +11,7 @@ import { sampleKeys } from '../services/images.ts';
 import { solids, gradients } from '../core/palettes.ts';
 import { slideColor, setSlideColor, setAllColors } from '../core/backgrounds.ts';
 import { blank, caption, height, example, type Layer } from '../core/model.ts';
+import { fontSpec, type Typeface } from '../core/typography.ts';
 import { slideAt } from '../core/slide-order.ts';
 import { templates } from '../core/templates.ts';
 import { openPrivacy, openTemplates } from './dialogs.ts';
@@ -205,33 +206,120 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
       'Postcards uses the first six items. Panorama spans the first item across the current slides.',
     );
   }
+  function heading(title: string) {
+    const h = document.createElement('h3');
+    h.textContent = title;
+    panel.append(h);
+  }
   function text() {
+    heading('Starter styles');
     const group = grid();
     group.classList.add('typefaces');
-    for (const value of ['Heading', 'Subtitle', 'Caption']) {
-      const font =
-        value === 'Heading' ? 'italic Georgia' : value === 'Subtitle' ? 'bold Arial' : 'Arial';
+    const starters: { value: string; font: Typeface; preview: number; h: number }[] = [
+      { value: 'Heading', font: 'DM Serif Display', preview: 26, h: 180 },
+      { value: 'Subtitle', font: 'Archivo Black', preview: 19, h: 96 },
+      { value: 'Caption', font: 'Plus Jakarta Sans', preview: 16, h: 90 },
+    ];
+    for (const { value, font, preview, h } of starters) {
       const b = button(value, undefined, () => {
-        const layer = caption(
-          value,
-          e.center,
-          height(e.project) / 2,
-          800,
-          value === 'Heading' ? 180 : 90,
-          font,
-          '#25242a',
-        );
+        const layer = caption(value, e.center, height(e.project) / 2, 800, h, font, '#25242a');
         e.insert(layer);
         select(layer);
-        panel.querySelector<HTMLInputElement>('[aria-label="Caption"]')?.select();
+        panel.querySelector<HTMLTextAreaElement>('textarea[aria-label="Caption"]')?.select();
       });
-      b.style.font = font.replace(
-        /(Georgia|Arial)/,
-        (value === 'Heading' ? '26' : value === 'Subtitle' ? '20' : '16') + 'px $1',
-      );
+      b.style.font = fontSpec(font, preview);
       group.append(b);
     }
-    wavePreset(panel, e, select);
+    heading('Styled text');
+    textPresets(panel, e, select);
+    heading('Font pairings');
+    const pairings: {
+      head: string;
+      headFont: Typeface;
+      headH: number;
+      sub: string;
+      subFont: Typeface;
+      subH: number;
+      subSpacing?: number;
+      gap: number;
+    }[] = [
+      {
+        head: 'The Weekend Edit',
+        headFont: 'DM Serif Display',
+        headH: 150,
+        sub: 'ISSUE 04 · NOTES',
+        subFont: 'Space Mono',
+        subH: 48,
+        subSpacing: 14,
+        gap: 92,
+      },
+      {
+        head: 'BIG NEWS',
+        headFont: 'Archivo Black',
+        headH: 165,
+        sub: 'Three quick takeaways',
+        subFont: 'Plus Jakarta Sans',
+        subH: 64,
+        gap: 98,
+      },
+      {
+        head: 'Golden Hour',
+        headFont: 'Satisfy',
+        headH: 185,
+        sub: 'SUMMER ARCHIVE',
+        subFont: 'Oswald',
+        subH: 56,
+        subSpacing: 14,
+        gap: 102,
+      },
+    ];
+    for (const pair of pairings) {
+      const label = `${pair.headFont} + ${pair.subFont}`;
+      const b = button(
+        label,
+        undefined,
+        () => {
+          let head: Layer | undefined;
+          e.change(() => {
+            const y = height(e.project) / 2;
+            const title = caption(
+              pair.head,
+              e.center,
+              y - pair.gap,
+              860,
+              pair.headH,
+              pair.headFont,
+              '#25242a',
+            );
+            const subtitle = caption(
+              pair.sub,
+              e.center,
+              y + pair.gap,
+              760,
+              pair.subH,
+              pair.subFont,
+              '#52505d',
+            );
+            if (pair.subSpacing) subtitle.spacing = pair.subSpacing;
+            e.project.layers.push(title, subtitle);
+            e.selected = title;
+            e.pan = false;
+            head = title;
+          });
+          if (head) select(head);
+        },
+        true,
+      );
+      b.className = 'font-pairing';
+      const top = document.createElement('strong');
+      top.textContent = pair.head;
+      top.style.font = fontSpec(pair.headFont, 21);
+      const bottom = document.createElement('span');
+      bottom.textContent = label.toUpperCase();
+      bottom.style.font = fontSpec(pair.subFont, 11);
+      b.append(top, bottom);
+      panel.append(b);
+    }
     messages(panel, e, select);
   }
   function background() {

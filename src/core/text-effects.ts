@@ -1,15 +1,6 @@
 import { segments } from './wrap.ts';
 
-export const effects = [
-  'Plain',
-  'Hollow',
-  'Bubbly',
-  'Outline',
-  'Shadow',
-  'Glow',
-  'Retro',
-  'Split',
-] as const;
+export const effects = ['Plain', 'Hollow', 'Outline', 'Shadow', 'Glow', 'Retro', 'Split'] as const;
 export type TextStyle = {
   effect?: (typeof effects)[number];
   accent?: string;

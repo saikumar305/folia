@@ -30,27 +30,40 @@ export function paintLine(
   if (!line) return;
   const amount = (l.wave ?? 0) / 100;
   const effect = l.effect ?? 'Plain';
+  const align = l.align ?? 'center';
+  const anchor = (drawn: number) =>
+    align === 'left' ? (-width + drawn) / 2 : align === 'right' ? (width - drawn) / 2 : 0;
   if (!amount && !l.spacing && effect === 'Plain') {
+    ctx.save();
     ctx.font = fontSpec(l.font, size);
-    ctx.fillText(line, 0, y, width);
+    const natural = ctx.measureText(line).width;
+    const scale = Math.min(1, width / (natural || 1));
+    ctx.textAlign = 'center';
+    ctx.translate(anchor(natural * scale), y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = l.color;
+    ctx.fillText(line, 0, 0);
+    ctx.restore();
     return;
   }
   ctx.save();
-  ctx.translate(0, y);
   const layout = amount || l.spacing ? positions(ctx, l, line) : undefined;
   const amplitude = size * amount * 0.31;
   const em = size * (1 - amount * 0.48) * (effect === 'Plain' ? 1 : 0.89);
   ctx.font = fontSpec(l.font, em);
   const natural = layout ? (layout.width * em) / 100 : ctx.measureText(line).width;
   const scale = Math.min(1, (width * (effect === 'Plain' ? 1 : 0.94)) / (natural || 1));
-  ctx.scale(scale, 1);
+  ctx.textAlign = 'center';
+  ctx.translate(anchor(natural * scale), y);
+  ctx.scale(scale, scale);
   const accent = l.accent ?? '#ffffff';
   ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
   ctx.lineWidth = em * 0.105;
-  ctx.strokeStyle = accent;
   // Paint entire passes in order so adjacent letters do not cover one another.
   function pass(color: string, dx = 0, dy = 0, stroke = false) {
-    ctx.fillStyle = color;
+    if (stroke) ctx.strokeStyle = color;
+    else ctx.fillStyle = color;
     function mark(text: string) {
       if (stroke) ctx.strokeText(text, dx, dy);
       else ctx.fillText(text, dx, dy);
@@ -71,18 +84,10 @@ export function paintLine(
   }
   switch (effect) {
     case 'Hollow':
-      ctx.strokeStyle = l.color;
       ctx.lineWidth = em * 0.032;
       pass(l.color, 0, 0, true);
       ctx.restore();
       return;
-    case 'Bubbly':
-      ctx.lineWidth = em * 0.155;
-      pass(accent, 0, em * 0.036, true);
-      ctx.strokeStyle = l.color;
-      ctx.lineWidth = em * 0.081;
-      pass(l.color, 0, 0, true);
-      break;
     case 'Outline':
       pass(accent, 0, 0, true);
       break;
@@ -101,6 +106,8 @@ export function paintLine(
       ctx.shadowBlur = em * 0.14 * Math.hypot(matrix.c, matrix.d);
       ctx.shadowColor = accent;
       pass(l.color);
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'transparent';
       break;
     }
   }

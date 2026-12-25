@@ -68,7 +68,22 @@ export function drawText(ctx: CanvasRenderingContext2D, l: Caption) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = l.color;
   if (!l.box) {
-    paintLine(ctx, l, l.value, 0, l.w, l.h);
+    let wrap = l.value.includes('\n');
+    if (!wrap && /\s/.test(l.value.trim())) {
+      ctx.font = fontSpec(l.font, l.h);
+      const natural = l.spacing
+        ? (waveLayout(l.value, 1, (s) => ctx.measureText(s).width, l.spacing).width * l.h) / 100
+        : ctx.measureText(l.value).width;
+      wrap = natural > l.w * 1.35;
+    }
+    if (!wrap) {
+      paintLine(ctx, l, l.value, 0, l.w, l.h);
+      return;
+    }
+    const { size, lines } = fit(ctx, l, l.w, l.h);
+    lines.forEach((line, i) =>
+      paintLine(ctx, l, line, (i - (lines.length - 1) / 2) * size * 1.32, l.w, size),
+    );
     return;
   }
   const { style, fill } = l.box;
