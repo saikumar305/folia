@@ -25,6 +25,8 @@ export function gallery(
   search.setAttribute('aria-label', 'Search templates');
   const filters = document.createElement('div');
   filters.className = 'filters';
+  filters.setAttribute('role', 'group');
+  filters.setAttribute('aria-label', 'Filter by category');
   const categoryMenu = document.createElement('select');
   categoryMenu.setAttribute('aria-label', 'Template category');
   categoryMenu.className = 'category-menu';
@@ -38,16 +40,23 @@ export function gallery(
   notice.className = 'gallery-note';
   const count = document.createElement('strong');
   count.setAttribute('aria-live', 'polite');
-  notice.append(
-    count,
-    ' · 3 slides each · ',
-    sampleKeys.includes(ids[0]) ? 'Sample photos' : 'Your media',
-  );
+  const hasSamples = ids.some((id) => sampleKeys.includes(id));
+  const hasOwn = ids.some((id) => !sampleKeys.includes(id));
+  const mediaSource = !ids.length
+    ? 'No photos yet'
+    : hasSamples && hasOwn
+      ? 'Your photos + samples'
+      : hasSamples
+        ? 'Sample photos'
+        : 'Your photos';
+  notice.append(count, ' · 3 slides each · ', mediaSource);
   const help = document.createElement('p');
   help.textContent = 'Select a design to preview each slide before applying it.';
   controls.append(search, filters, categoryMenu, notice);
   host.append(controls, grid, help);
   const empty = document.createElement('p');
+  empty.setAttribute('role', 'status');
+  empty.setAttribute('aria-live', 'polite');
   empty.textContent = 'No matches. Try another category or search term.';
   const reset = button('Clear filters', undefined, () => {
     search.value = '';
@@ -57,13 +66,16 @@ export function gallery(
   });
   empty.append(reset);
   grid.append(empty);
+  let disposePreview = () => {};
   function inspect(t: Template, card: HTMLButtonElement) {
+    disposePreview();
     const scroll = grid.scrollTop;
-    const detail = templatePreview(
+    const { view: detail, dispose } = templatePreview(
       project(t),
       editor.images,
       ids.length,
       () => {
+        disposePreview();
         detail.remove();
         controls.hidden = grid.hidden = help.hidden = false;
         grid.scrollTop = scroll;
@@ -71,9 +83,13 @@ export function gallery(
       },
       choose,
     );
+    disposePreview = () => {
+      dispose();
+      disposePreview = () => {};
+    };
     controls.hidden = grid.hidden = help.hidden = true;
     host.append(detail);
-    detail.querySelector('button')?.focus({ preventScroll: true });
+    detail.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
   }
   // Only paint previews near the viewport. Leave full-size media in the editor.
   const designs = new Map<HTMLCanvasElement, Template>();
@@ -96,13 +112,15 @@ export function gallery(
     const card = button(t.name, undefined, () => inspect(t, card));
     card.className = 'template';
     const preview = document.createElement('canvas');
+    preview.setAttribute('aria-hidden', 'true');
     preview.style.aspectRatio = '3240 / ' + height(editor.project);
     preview.style.background = t.background;
+    const label = document.createElement('span');
+    label.textContent = t.name;
     const meta = document.createElement('small');
-    const frames = t.layers.filter((l) => l.kind === 'photo').length;
-    meta.textContent = t.category + ' · ' + frames + ' frames';
-    card.prepend(preview);
-    card.append(meta);
+    const photoCount = t.layers.filter((l) => l.kind === 'photo').length;
+    meta.textContent = t.category + ' · ' + photoCount + (photoCount === 1 ? ' photo' : ' photos');
+    card.replaceChildren(preview, label, meta);
     card.setAttribute('aria-label', 'Preview ' + t.name + ', ' + meta.textContent);
     grid.append(card);
     designs.set(preview, t);
@@ -137,5 +155,8 @@ export function gallery(
   }
   search.oninput = update;
   update();
-  return () => observer.disconnect();
+  return () => {
+    disposePreview();
+    observer.disconnect();
+  };
 }
