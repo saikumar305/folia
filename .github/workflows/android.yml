@@ -7,12 +7,14 @@ on:
       - '.github/workflows/android.yml'
   push:
     branches: [main]
-    paths:
-      - 'android/**'
-      - '.github/workflows/android.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   apk:
@@ -31,3 +33,11 @@ jobs:
           packages: platforms;android-36 build-tools;36.0.0
       - run: npm ci
       - run: npm run android
+      - name: Upload APK artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Folia-apk-${{ github.sha }}
+          path: android/build/Folia.apk
+          retention-days: 14
+          if-no-files-found: error
