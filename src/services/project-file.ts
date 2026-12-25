@@ -15,6 +15,8 @@ type Soundtrack = {
   file: 'soundtrack.audio';
   mime: string;
 };
+const SOUNDTRACK_MIME =
+  /^(audio\/[\w.+-]+|video\/(mp4|webm|ogg)|application\/(mp4|octet-stream))?$/;
 const invalid = 'Choose an intact Folia project ZIP. Leave it zipped.';
 function check(ok: unknown): asserts ok {
   if (!ok) throw Error(invalid);
@@ -107,7 +109,7 @@ export function parseProject(raw: string) {
         soundtrack.volume <= 1 &&
         soundtrack.file === 'soundtrack.audio' &&
         typeof soundtrack.mime === 'string' &&
-        /^(audio\/[\w.+-]+|application\/octet-stream)?$/.test(soundtrack.mime),
+        SOUNDTRACK_MIME.test(soundtrack.mime),
     );
   }
   check(Array.isArray(assets) && assets.length <= 64);
@@ -455,12 +457,16 @@ export async function exportProjectZip(project: Project, images: Images, missing
 
   let soundtrack: Soundtrack | undefined;
   if (music) {
+    if (!music.file.size) throw Error('Cannot package an empty soundtrack file.');
+    const mime = SOUNDTRACK_MIME.test(music.file.type)
+      ? music.file.type
+      : 'application/octet-stream';
     soundtrack = {
       id: music.id,
-      name: music.name,
+      name: music.name.slice(0, 255),
       volume: music.volume,
       file: 'soundtrack.audio',
-      mime: music.file.type,
+      mime,
     };
     items.push({ name: soundtrack.file, blob: music.file });
   }

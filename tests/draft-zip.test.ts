@@ -144,3 +144,37 @@ test('editable backup restores original soundtrack bytes, name, MIME and volume'
   assert.equal(restored.project.music?.file.type, p.music.file.type);
   assert.equal(await restored.project.music?.file.text(), 'audio bytes');
 });
+
+test('soundtrack export accepts video/mp4, normalizes unknown MIME, truncates long names, and rejects empty files', async () => {
+  const p = blank();
+  const longName = 'a'.repeat(280) + '.m4a';
+  p.music = {
+    id: 'm4a-video',
+    name: longName,
+    volume: 0.5,
+    file: new Blob(['audio bytes'], { type: 'video/mp4' }),
+  };
+  const { zip, name } = await exportProjectZip(p, new Map());
+  const restored = await openProject(new File([zip], name));
+  assert.equal(restored.project.music?.file.type, 'video/mp4');
+  assert.equal(restored.project.music?.name.length, 255);
+  assert.equal(restored.project.music?.name, longName.slice(0, 255));
+
+  p.music = {
+    id: 'unknown-mime',
+    name: 'track.bin',
+    volume: 0.5,
+    file: new Blob(['audio bytes'], { type: 'application/x-unknown' }),
+  };
+  const normalized = await exportProjectZip(p, new Map());
+  const restoredNormalized = await openProject(new File([normalized.zip], normalized.name));
+  assert.equal(restoredNormalized.project.music?.file.type, 'application/octet-stream');
+
+  p.music = {
+    id: 'empty-music',
+    name: 'empty.mp3',
+    volume: 0.5,
+    file: new Blob([], { type: 'audio/mpeg' }),
+  };
+  await assert.rejects(exportProjectZip(p, new Map()), /empty soundtrack/i);
+});

@@ -23,7 +23,10 @@ export function setAllColors(p: Project, color: string, end: string | null = nul
 }
 export function resizeSlides(p: Project, count: number) {
   p.count = count;
-  if (p.gradientEnds)
-    p.gradientEnds = Array.from({ length: count }, (_, i) => p.gradientEnds?.[i] ?? null);
+  if (p.gradientEnds) {
+    const ends = Array.from({ length: count }, (_, i) => p.gradientEnds?.[i] ?? null);
+    if (ends.some(Boolean)) p.gradientEnds = ends;
+    else delete p.gradientEnds;
+  }
   if (p.slideColors) p.slideColors = Array.from({ length: count }, (_, i) => slideColor(p, i));
 }

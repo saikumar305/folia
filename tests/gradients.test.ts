@@ -35,3 +35,11 @@ test('draft import validates gradient length and colors', () => {
   assert.throws(() => read(['#ffffff']));
   assert.throws(() => read([null, 'bad', null]));
 });
+
+test('resizeSlides removes gradientEnds when all remaining stops are null', () => {
+  const p = blank();
+  setSlideColor(p, 2, ...gradients.Ocean);
+  assert.deepEqual(p.gradientEnds, [null, null, gradients.Ocean[1]]);
+  resizeSlides(p, 2);
+  assert.equal(p.gradientEnds, undefined);
+});

@@ -10,7 +10,8 @@ import { imports } from './imports.ts';
 import { sampleKeys } from '../services/images.ts';
 import { solids, gradients } from '../core/palettes.ts';
 import { slideColor, setSlideColor, setAllColors } from '../core/backgrounds.ts';
-import { WIDTH, blank, caption, height, example, type Layer } from '../core/model.ts';
+import { blank, caption, height, example, type Layer } from '../core/model.ts';
+import { slideAt } from '../core/slide-order.ts';
 import { templates } from '../core/templates.ts';
 import { openPrivacy, openTemplates } from './dialogs.ts';
 import { layouts, postcards } from '../core/layouts.ts';
@@ -55,7 +56,7 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     e.refresh();
   });
   function show(tab?: Tab) {
-    if (tab === 'Background') targetSlide = Math.floor((e.selected?.x ?? e.center) / WIDTH);
+    if (tab === 'Background') targetSlide = slideAt(e.project, e.selected?.x ?? e.center);
     active = tab;
     if (tab !== 'Edit') e.selected = undefined;
     e.refresh();
@@ -235,7 +236,7 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
   }
   function background() {
     const p = e.project;
-    targetSlide = Math.min(targetSlide, p.count - 1);
+    targetSlide = Math.max(0, Math.min(targetSlide, p.count - 1));
     const row = document.createElement('div');
     row.className = 'slide-picker';
     for (let i = 0; i < p.count; i++) {
@@ -262,20 +263,27 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
       color(
         e,
         base,
-        (v) => setSlideColor(p, targetSlide, v, end),
+        (v) => setSlideColor(p, targetSlide, v, p.gradientEnds?.[targetSlide] ?? null),
         end ? 'Top color' : 'Slide ' + (targetSlide + 1) + ' color',
       ),
     );
     if (end)
       panel.append(
-        color(e, end, (v) => setSlideColor(p, targetSlide, base, v), 'Bottom color'),
+        color(
+          e,
+          end,
+          (v) => setSlideColor(p, targetSlide, slideColor(p, targetSlide), v),
+          'Bottom color',
+        ),
         button('Remove gradient', undefined, () =>
-          e.change(() => setSlideColor(p, targetSlide, base)),
+          e.change(() => setSlideColor(p, targetSlide, slideColor(p, targetSlide))),
         ),
       );
     panel.append(
       button('Apply background to all slides', undefined, () =>
-        e.change(() => setAllColors(p, base, end)),
+        e.change(() =>
+          setAllColors(p, slideColor(p, targetSlide), p.gradientEnds?.[targetSlide] ?? null),
+        ),
       ),
     );
     function palette(title: string, values: Record<string, string | readonly [string, string]>) {
@@ -294,7 +302,13 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
         );
         swatch.style.background = bottom ? 'linear-gradient(' + top + ',' + bottom + ')' : top;
         swatch.className = 'swatch';
-        swatch.setAttribute('aria-pressed', String(base === top && end === bottom));
+        swatch.setAttribute(
+          'aria-pressed',
+          String(
+            base.toLowerCase() === top.toLowerCase() &&
+              (end?.toLowerCase() ?? null) === (bottom?.toLowerCase() ?? null),
+          ),
+        );
         group.append(swatch);
       }
     }

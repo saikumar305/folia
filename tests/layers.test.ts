@@ -188,3 +188,29 @@ test('translucent multi-pass layers composite once on an offscreen surface inste
     { op: 'drawImage', alpha: 1 },
   ]);
 });
+
+test('undo no-op does not persist or refresh and centering clamps negative x to slide 0', () => {
+  const p = blank();
+  const layer = photo('a', -200, 100, 100, 100);
+  p.layers = [layer];
+  const editor = new Editor(p, new Map() as Images);
+  let persisted = 0;
+  let refreshed = 0;
+  editor.persist = () => {
+    persisted++;
+  };
+  editor.refresh = () => {
+    refreshed++;
+  };
+
+  editor.undo();
+  editor.undo(true);
+  assert.equal(persisted, 0);
+  assert.equal(refreshed, 0);
+
+  editor.selected = layer;
+  editor.layerAction('center');
+  assert.equal(layer.x, 540);
+  assert.equal(persisted, 1);
+  assert.equal(refreshed, 1);
+});

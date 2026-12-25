@@ -20,16 +20,37 @@ export function projectButtons(panel: HTMLElement, e: Editor) {
     if (saving) return;
     saving = true;
     saveZip.disabled = true;
+    const controller = new AbortController();
     const progress = document.createElement('dialog');
-    progress.textContent = 'Preparing editable draft…';
-    progress.oncancel = (event) => event.preventDefault();
+    const message = document.createElement('p');
+    message.textContent = 'Preparing editable draft…';
+    const cancel = button('Cancel', undefined, () => {
+      cancel.disabled = true;
+      controller.abort();
+    });
+    cancel.hidden = true;
+    progress.append(message, cancel);
+    progress.oncancel = (event) => {
+      event.preventDefault();
+      if (!cancel.hidden && !cancel.disabled) cancel.click();
+    };
     document.body.append(progress);
     progress.showModal();
     try {
       const { zip, name } = await exportProjectZip(e.project, e.images, e.missingMedia);
-      if (window.FoliaDraft) {
-        progress.textContent = 'Choose where to save your draft.';
-        if (!(await saveNativeDraft(window.FoliaDraft, zip, name))) return;
+      const destination = window.FoliaDraft;
+      if (destination) {
+        message.textContent = 'Choose where to save your draft.';
+        cancel.hidden = false;
+        cancel.onclick = () => {
+          cancel.disabled = true;
+          controller.abort();
+          destination.abort();
+        };
+        if (
+          !(await saveNativeDraft(destination, zip, name, undefined, undefined, controller.signal))
+        )
+          return;
       } else if (window.FoliaGallery) {
         throw Error('Update Folia to save editable drafts on Android.');
       } else download(zip, name);
