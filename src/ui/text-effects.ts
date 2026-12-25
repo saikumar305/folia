@@ -19,6 +19,7 @@ export function wavePreset(panel: HTMLElement, e: Editor, select: (layer: Layer)
     {
       ...caption('Wavy text', 0, 0, 840, 236, 'Fredoka', '#24203d'),
       wave: 70,
+      spacing: 14,
       effect: 'Outline',
       accent: '#fff6dd',
     },

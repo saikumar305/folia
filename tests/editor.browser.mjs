@@ -103,6 +103,18 @@ try {
       await shot(style);
       await page.locator('#close').click();
     }
+    await click('Text');
+    await click('Wavy text');
+    const spacing = page.getByRole('slider', { name: 'Letter spacing' });
+    assert.equal(await spacing.inputValue(), '14');
+    const pixels = () => page.locator('#canvas').evaluate((c) => c.toDataURL());
+    const before = await pixels();
+    await spacing.press('End');
+    assert.equal(await spacing.inputValue(), '60');
+    assert.ok(before !== (await pixels()));
+    await click('Undo');
+    assert.equal(await spacing.inputValue(), '14');
+    await page.locator('#close').click();
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Passed', width, height);

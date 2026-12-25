@@ -168,3 +168,21 @@ test('hollow only strokes glyphs and bubbly adds rounded edges before filling', 
     );
   }
 });
+
+test('tracking adds only interior gaps and centers clusters on the wave', async () => {
+  const { waveLayout } = await import('../src/core/text-effects.ts');
+  const line = waveLayout('A👩‍💻é', 1, () => 20, 14);
+  assert.equal(line.width, 88);
+  assert.deepEqual(
+    line.glyphs.map((g) => g.x),
+    [-34, 0, 34],
+  );
+  assert.equal(waveLayout('A', 1, () => 20, 60).width, 20);
+  assert.equal(waveLayout('', 1, () => 20, 60).width, 0);
+});
+test('draft tracking accepts the slider range and rejects malformed gaps', () => {
+  const l = caption('Hello', 200, 200, 300, 100);
+  for (const spacing of [0, 14, 60])
+    assert.deepEqual(read({ ...l, spacing }).layers, [{ ...l, spacing }]);
+  for (const spacing of [-1, 61, 0.1, '15', null]) assert.throws(() => read({ ...l, spacing }));
+});

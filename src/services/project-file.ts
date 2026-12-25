@@ -220,6 +220,13 @@ export function parseProject(raw: string) {
           (typeof l.wave === 'number' && Number.isInteger(l.wave) && l.wave >= 0 && l.wave <= 100),
       );
       check(
+        l.spacing === undefined ||
+          (typeof l.spacing === 'number' &&
+            Number.isInteger(l.spacing) &&
+            l.spacing >= 0 &&
+            l.spacing <= 60),
+      );
+      check(
         l.cycles === undefined ||
           (typeof l.cycles === 'number' &&
             Number.isInteger(l.cycles) &&

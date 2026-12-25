@@ -1,6 +1,7 @@
 import { paintLine } from './text-effects.ts';
 import { boxes, fontSpec, type BoxStyle } from '../core/typography.ts';
 import type { Caption } from '../core/model.ts';
+import { waveLayout } from '../core/text-effects.ts';
 import { wrapLines } from '../core/wrap.ts';
 
 const outlines = new Map<BoxStyle, Path2D>();
@@ -31,7 +32,7 @@ export function drawBox(
 type Layout = { key: string; size: number; lines: string[] };
 const cache = new WeakMap<Caption, Layout>();
 function fit(ctx: CanvasRenderingContext2D, l: Caption, w: number, h: number) {
-  const key = JSON.stringify([l.font, l.value, w, h]);
+  const key = JSON.stringify([l.font, l.value, l.spacing, w, h]);
   const previous = cache.get(l);
   if (previous?.key === key) return previous;
   ctx.font = fontSpec(l.font, 100);
@@ -39,7 +40,9 @@ function fit(ctx: CanvasRenderingContext2D, l: Caption, w: number, h: number) {
   function measure(value: string) {
     let width = widths.get(value);
     if (width === undefined) {
-      width = ctx.measureText(value).width;
+      width = l.spacing
+        ? waveLayout(value, 1, (s) => ctx.measureText(s).width, l.spacing).width
+        : ctx.measureText(value).width;
       widths.set(value, width);
     }
     return width;

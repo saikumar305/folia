@@ -137,6 +137,10 @@ export function inspector(
         l.effect === 'Hollow' ? 'Outline color' : l.box ? 'Text color' : 'Color',
       ),
     );
+    slider('Letter spacing', l.spacing ?? 0, 0, 60, (v) => {
+      if (v) l.spacing = v;
+      else delete l.spacing;
+    });
     slider('Wave height', l.wave ?? 0, 0, 100, (v) => (l.wave = v));
     if (l.wave) slider('Waves', l.cycles ?? 1, 1, 4, (v) => (l.cycles = v));
     effectPicker(panel, e, l);
