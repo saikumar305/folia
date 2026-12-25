@@ -129,9 +129,9 @@ export async function exportProject(p: Project, images: Images) {
   };
   try {
     validateExportMedia(p, images);
+    const musicCache = new Map<Blob, Promise<AudioBuffer>>();
     if (window.FoliaGallery) {
       status.textContent = 'Render and save slides one at a time. Keep Folia open.';
-      const cache = new Map<Blob, Promise<AudioBuffer>>();
       streamingGalleryActions(
         content,
         status,
@@ -150,7 +150,7 @@ export async function exportProject(p: Project, images: Images) {
                 (f === undefined ? '' : ' · ' + Math.round(f * 100) + '%');
             },
             controller.signal,
-            cache,
+            musicCache,
           ),
         window.FoliaGallery,
         controller.signal,
@@ -169,6 +169,12 @@ export async function exportProject(p: Project, images: Images) {
         p.count +
         (f === undefined ? '' : ' · ' + Math.round(100 * f) + '% · Keep Folia open');
     };
+    const slideProgress = (n: number, f?: number) => {
+      status.textContent =
+        'Rendering slide ' +
+        n +
+        (f === undefined ? '' : ' · ' + Math.round(100 * f) + '% · Keep Folia open');
+    };
     async function run(task: () => Promise<void>) {
       actions.forEach((item) => (item.disabled = true));
       try {
@@ -184,7 +190,14 @@ export async function exportProject(p: Project, images: Images) {
     for (let i = 0; i < p.count; i++) {
       const item = button('Download slide ' + (i + 1), 'Download', () => {
         void run(async () => {
-          const file = await renderSlide(p, images, i, progress, controller.signal);
+          const file = await renderSlide(
+            p,
+            images,
+            i,
+            slideProgress,
+            controller.signal,
+            musicCache,
+          );
           controller.signal.throwIfAborted();
           download(file, file.name);
           status.textContent = 'Slide ' + (i + 1) + ' rendered.';
@@ -193,10 +206,12 @@ export async function exportProject(p: Project, images: Images) {
       const thumb = canvas(108, height(p) / 10);
       thumb.setAttribute('aria-hidden', 'true');
       const board = get<HTMLCanvasElement>('canvas');
-      const slice = board.width / p.count;
-      thumb
-        .getContext('2d')!
-        .drawImage(board, i * slice, 0, slice, board.height, 0, 0, thumb.width, thumb.height);
+      if (board.width > 0 && board.height > 0) {
+        const slice = board.width / p.count;
+        thumb
+          .getContext('2d')!
+          .drawImage(board, i * slice, 0, slice, board.height, 0, 0, thumb.width, thumb.height);
+      }
       const seconds = timeline(p, images, i).duration;
       const fileType = seconds ? 'MP4 · ' + seconds.toFixed(1) + ' s' : 'JPEG';
       const meta = document.createElement('span');

@@ -2,6 +2,7 @@ import { ensureLayerIds } from '../core/layer-ids.ts';
 import { History } from '../core/history.ts';
 import { align } from '../core/geometry.ts';
 import { arrange, type Layout } from '../core/layouts.ts';
+import { slideAt } from '../core/slide-order.ts';
 import {
   blank,
   WIDTH,
@@ -112,7 +113,9 @@ export class Editor {
   }
   undo(redo = false) {
     const id = this.selected?.id;
-    this.project = this.history.step(this.project, redo);
+    const next = this.history.step(this.project, redo);
+    if (next === this.project) return;
+    this.project = next;
     ensureLayerIds(this.project);
     this.selected = id ? this.project.layers.find((layer) => layer.id === id) : undefined;
     this.cropping = undefined;
@@ -161,7 +164,7 @@ export class Editor {
     if (layer.locked) return;
     this.change(() => {
       if (action === 'center') {
-        layer.x = (Math.min(p.count - 1, Math.floor(layer.x / WIDTH)) + 0.5) * WIDTH;
+        layer.x = (slideAt(p, layer.x) + 0.5) * WIDTH;
         layer.y = height(p) / 2;
         return;
       }

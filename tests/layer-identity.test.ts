@@ -46,3 +46,20 @@ test('duplicate IDs are rejected in imported project manifests', () => {
   const manifest = { format: 'Folia/1', project: p, assets: [{ id: 'a', file: 'a.jpg' }] };
   assert.throws(() => parseProject(JSON.stringify(manifest)), /Folia project ZIP/);
 });
+
+test('isUntouchedExample checks project metadata and ignores object key order', () => {
+  const reordered = example();
+  reordered.layers = reordered.layers.map((layer) =>
+    Object.fromEntries(Object.entries(layer).reverse()),
+  ) as typeof reordered.layers;
+  assert.equal(isUntouchedExample(reordered), true);
+
+  assert.equal(isUntouchedExample({ ...example(), ratio: '1:1' }), false);
+  assert.equal(isUntouchedExample({ ...example(), background: '#000000' }), false);
+  assert.equal(isUntouchedExample({ ...example(), count: 4 }), false);
+  assert.equal(
+    isUntouchedExample({ ...example(), slideColors: ['#fff8ec', '#fff8ec', '#fff8ec'] }),
+    false,
+  );
+  assert.equal(isUntouchedExample({ ...example(), gradientEnds: [null, null, '#112233'] }), false);
+});

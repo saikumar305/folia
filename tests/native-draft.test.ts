@@ -41,3 +41,33 @@ test('cancelled picker and failed write abort without confirming save', async ()
   await assert.rejects(saveNativeDraft(destination, blob, 'test.folia.zip'), /write draft/);
   assert.equal(aborted, 2);
 });
+
+test('abort signal stops pending-status polling and aborts the destination', async () => {
+  const controller = new AbortController();
+  let aborted = 0;
+  let polls = 0;
+  const destination: DraftDestination = {
+    request: () => true,
+    status: () => {
+      polls++;
+      if (polls === 3) controller.abort();
+      return 'pending';
+    },
+    append: () => assert.fail('must not append after abort'),
+    finish: () => assert.fail('must not finish after abort'),
+    abort: () => {
+      aborted++;
+    },
+  };
+  const result = await saveNativeDraft(
+    destination,
+    new Blob(['draft']),
+    'test.folia.zip',
+    async () => {},
+    undefined,
+    controller.signal,
+  );
+  assert.equal(result, false);
+  assert.equal(polls, 3);
+  assert.equal(aborted, 1);
+});

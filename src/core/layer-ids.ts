@@ -8,9 +8,28 @@ export function ensureLayerIds(project: Project) {
   }
 }
 
+function normalize(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(normalize);
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(value).sort()) {
+      const entry = (value as Record<string, unknown>)[key];
+      if (entry !== undefined) out[key] = normalize(entry);
+    }
+    return out;
+  }
+  return value;
+}
+
 export function isUntouchedExample(project: Project) {
+  const sample = example();
   return (
-    JSON.stringify(project.layers.map(({ id: _id, ...layer }) => layer)) ===
-    JSON.stringify(example().layers)
+    project.count === sample.count &&
+    project.ratio === sample.ratio &&
+    project.background.toLowerCase() === sample.background.toLowerCase() &&
+    project.slideColors === undefined &&
+    project.gradientEnds === undefined &&
+    JSON.stringify(normalize(project.layers.map(({ id: _id, ...layer }) => layer))) ===
+      JSON.stringify(normalize(sample.layers))
   );
 }
