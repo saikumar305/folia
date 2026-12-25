@@ -3,7 +3,7 @@ import { art, type Template } from './template-parts.ts';
 
 const paper = '#fff6df',
   navy = '#122858',
-  tomato = '#d63419',
+  tomato = '#b82912',
   lime = '#e2ff54',
   ink = '#191818',
   pink = '#ffc9da',

@@ -106,8 +106,61 @@ test('showcase designs include a media slot on every slide and editable copy', (
 
 test('template search combines words across category, title, caption and artwork', async () => {
   const { matchesTemplate, templateTerms } = await import('../src/core/template-search.ts');
-  const terms = templateTerms(templates.find((t) => t.name === 'Cafe Special')!);
-  assert.equal(matchesTemplate(terms, ' SHOP   café  tart cherries '), true);
-  assert.equal(matchesTemplate(terms, 'wedding café'), false);
-  assert.equal(matchesTemplate(terms, '  '), true);
+  const cafe = templateTerms(templates.find((t) => t.name === 'Cafe Special')!);
+  assert.equal(matchesTemplate(cafe, ' SHOP   café  tart cherries '), true);
+  assert.equal(matchesTemplate(cafe, 'wedding café'), false);
+  assert.equal(matchesTemplate(cafe, '  '), true);
+  assert.equal(matchesTemplate(cafe, 'art'), false);
+
+  const sunday = templateTerms(templates.find((t) => t.name === 'Slow Sundays')!);
+  assert.equal(matchesTemplate(sunday, 'weekend edit'), true);
+  assert.equal(matchesTemplate(sunday, 'arch'), true);
+
+  const issue = templateTerms(templates.find((t) => t.name === 'Issue 04')!);
+  assert.equal(matchesTemplate(issue, 'hollow archivo'), true);
+
+  const encore = templateTerms(templates.find((t) => t.name === 'Encore')!);
+  assert.equal(matchesTemplate(encore, 'glow split ticket'), true);
+
+  const spots = templateTerms(templates.find((t) => t.name === '5 Spots')!);
+  assert.equal(matchesTemplate(spots, 'outline label oswald'), true);
+
+  const chat = templateTerms(templates.find((t) => t.name === 'Group Chat')!);
+  assert.equal(matchesTemplate(chat, 'chat speech thought 2 photos'), true);
+
+  const horizon = templateTerms(templates.find((t) => t.name === 'Open Horizon')!);
+  assert.equal(matchesTemplate(horizon, '2 photos arch satisfy'), true);
+
+  const receipt = templateTerms(templates.find((t) => t.name === 'Field Receipt')!);
+  assert.equal(matchesTemplate(receipt, 'top all torn monospace'), true);
+
+  const wedding = templateTerms(templates.find((t) => t.name === 'Garden Wedding')!);
+  assert.equal(matchesTemplate(wedding, 'wed'), true);
+
+  const saveDate = templateTerms(templates.find((t) => t.name === 'Save the Date')!);
+  assert.equal(matchesTemplate(saveDate, '2 photos'), false);
+});
+
+test('templates showcase effects, text boxes, tear edges, monospace and 2-photo layouts', () => {
+  const texts = templates.flatMap((t) => t.layers.filter((l) => l.kind === 'text'));
+  const photos = templates.flatMap((t) => t.layers.filter((l) => l.kind === 'photo'));
+  for (const effect of ['Hollow', 'Glow', 'Split', 'Outline'])
+    assert.ok(
+      texts.some((t) => t.effect === effect),
+      `missing ${effect} effect`,
+    );
+  for (const style of ['Chat', 'Speech', 'Thought', 'Label'])
+    assert.ok(
+      texts.some((t) => t.box?.style === style),
+      `missing ${style} text box`,
+    );
+  for (const edge of ['Top', 'All'])
+    assert.ok(
+      photos.some((p) => p.tear?.edge === edge),
+      `missing ${edge} tear edge`,
+    );
+  assert.ok(texts.some((t) => t.font === 'monospace'));
+  assert.ok(
+    templates.filter((t) => t.layers.filter((l) => l.kind === 'photo').length === 2).length >= 2,
+  );
 });

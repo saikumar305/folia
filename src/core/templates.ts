@@ -1,6 +1,7 @@
 import { showcase } from './showcase.ts';
 import { art, type Template } from './template-parts.ts';
 import { collection } from './collection.ts';
+import { refreshTemplates } from './refresh-templates.ts';
 import {
   defaultTitle,
   sampleTitle,
@@ -18,6 +19,7 @@ const ink = '#18181b',
   plum = '#61114b';
 export const templates: Template[] = [
   ...showcase,
+  ...refreshTemplates,
   ...collection,
   {
     name: 'Slow Sundays',
@@ -29,7 +31,7 @@ export const templates: Template[] = [
       photo('2', 2700, 500, 924, 858),
       photo('3', 1110, 990, 490, 537, -9, 23),
       { ...photo('4', 2170, 365, 460, 460, 8, 18), shape: 'Oval' },
-      caption('T H E   W E E K E N D   E D I T', 540, 93, 735, 43, 'Space Mono', cherry),
+      { ...caption('THE WEEKEND EDIT', 540, 93, 735, 43, 'Space Mono', cherry), spacing: 45 },
       caption('Slow Sundays', 540, 235, 964, 163, 'italic Georgia', cherry),
       art('Sparkle', cherry, 162, 486, 133),
       art('Sparkle', cherry, 244, 419, 60),
