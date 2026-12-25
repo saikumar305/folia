@@ -1,3 +1,4 @@
+import { layerGrip } from './layer-drag.ts';
 import { wavePreset } from './text-effects.ts';
 import { messages } from './messages.ts';
 import { stickerPicker } from './art-controls.ts';
@@ -341,7 +342,7 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
         true,
       );
       toggleLock.setAttribute('aria-pressed', String(Boolean(layer.locked)));
-      row.append(item, toggleHide, toggleLock);
+      row.append(item, toggleHide, toggleLock, layerGrip(panel, e, layer, item.title));
       panel.prepend(row);
     }
   }

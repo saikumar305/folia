@@ -2,6 +2,10 @@
 
 Photo editing puts **Replace media** first. Choose **Crop**, **Shape**, **Paper**, **Size** or **Layers** for related controls. Videos also have **Clip**. Removing a slide with layers asks for confirmation. If slide removal was the last saved edit, **Undo** can restore it after reloading.
 
+## Layer order
+
+Open **Layers** and drag the grip on the left of a row. Move up to bring an object forward, or down to place it behind others. Drag near the edge to scroll. With a keyboard, focus the grip and use ↑ or ↓. Unlock a layer before dragging it. Undo restores the previous order.
+
 ## Slide timeline
 
 Tap the slide count above the canvas to open the timeline. Tap a thumbnail to jump to it. Swipe to browse, or hold and drag a thumbnail to reorder. On desktop, drag directly. The arrows move the active slide one place. Undo and Redo work for the whole move.
