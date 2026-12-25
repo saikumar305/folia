@@ -150,6 +150,33 @@ try {
     }
     await first.press('ArrowDown');
     assert.equal(await handles.nth(1).getAttribute('aria-label'), name);
+    // Holding a dragged layer at the bottom edge must not expand #panel scrollHeight.
+    const panelMetrics = () =>
+      page.locator('#panel').evaluate((el) => ({
+        scrollHeight: el.scrollHeight,
+        scrollTop: el.scrollTop,
+        clientHeight: el.clientHeight,
+      }));
+    const beforePanel = await panelMetrics();
+    const panelBox = await page.locator('#panel').boundingBox();
+    const dragStart = await first.boundingBox();
+    await page.mouse.move(dragStart.x + 15, dragStart.y + 15);
+    await page.mouse.down();
+    await page.mouse.move(dragStart.x + 15, panelBox.y + panelBox.height - 4, { steps: 6 });
+    await page.waitForTimeout(350);
+    const heldPanel = await panelMetrics();
+    await page.mouse.up();
+    assert.ok(
+      heldPanel.scrollHeight <= beforePanel.scrollHeight + 1,
+      'layer panel expanded during drag: ' +
+        beforePanel.scrollHeight +
+        ' -> ' +
+        heldPanel.scrollHeight,
+    );
+    assert.ok(
+      heldPanel.scrollTop <= Math.max(0, beforePanel.scrollHeight - beforePanel.clientHeight) + 1,
+      'layer panel scrolled past original max',
+    );
     await page.locator('.layer-row').first().getByLabel('Lock layer').click();
     assert.ok(await first.isDisabled());
     assert.deepEqual(errors, []);
