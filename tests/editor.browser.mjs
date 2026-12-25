@@ -115,6 +115,43 @@ try {
     await click('Undo');
     assert.equal(await spacing.inputValue(), '14');
     await page.locator('#close').click();
+    await click('Layers');
+    const handles = page.locator('.layer-grip');
+    const first = handles.first();
+    const name = await first.getAttribute('aria-label');
+    await shot('layers');
+    const start = await first.boundingBox();
+    const end = await handles.nth(1).boundingBox();
+    await page.mouse.move(start.x + 15, start.y + 15);
+    await page.mouse.down();
+    await page.mouse.move(end.x + 15, end.y + 30, { steps: 6 });
+    await page.mouse.up();
+    assert.equal(await handles.nth(1).getAttribute('aria-label'), name);
+    await click('Undo');
+    assert.equal(await first.getAttribute('aria-label'), name);
+    if (width === 390) {
+      const client = await page.context().newCDPSession(page);
+      const touch = (type, point) =>
+        client.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: point ? [{ x: point.x + 15, y: point.y + 32 }] : [],
+        });
+      await touch('touchStart', start);
+      await touch('touchMove', end);
+      await touch('touchCancel');
+      assert.equal(await first.getAttribute('aria-label'), name);
+      assert.equal(await page.locator('.dragging').count(), 0);
+      await touch('touchStart', start);
+      await touch('touchMove', end);
+      await touch('touchEnd');
+      assert.equal(await handles.nth(1).getAttribute('aria-label'), name);
+      await click('Undo');
+      await client.detach();
+    }
+    await first.press('ArrowDown');
+    assert.equal(await handles.nth(1).getAttribute('aria-label'), name);
+    await page.locator('.layer-row').first().getByLabel('Lock layer').click();
+    assert.ok(await first.isDisabled());
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Passed', width, height);
