@@ -4,7 +4,7 @@ import type { Caption } from '../core/model.ts';
 
 const cache = new WeakMap<Caption, Map<string, ReturnType<typeof waveLayout>>>();
 function positions(ctx: CanvasRenderingContext2D, l: Caption, line: string) {
-  const key = JSON.stringify([line, l.font, l.cycles]);
+  const key = JSON.stringify([line, l.font, l.cycles, l.spacing]);
   let entries = cache.get(l);
   if (!entries || entries.size > 100) {
     entries = new Map();
@@ -13,7 +13,7 @@ function positions(ctx: CanvasRenderingContext2D, l: Caption, line: string) {
   let result = entries.get(key);
   if (!result) {
     ctx.font = fontSpec(l.font, 100);
-    result = waveLayout(line, l.cycles ?? 1, (s) => ctx.measureText(s).width);
+    result = waveLayout(line, l.cycles ?? 1, (s) => ctx.measureText(s).width, l.spacing);
     entries.set(key, result);
   }
   return result;
@@ -30,14 +30,14 @@ export function paintLine(
   if (!line) return;
   const amount = (l.wave ?? 0) / 100;
   const effect = l.effect ?? 'Plain';
-  if (!amount && effect === 'Plain') {
+  if (!amount && !l.spacing && effect === 'Plain') {
     ctx.font = fontSpec(l.font, size);
     ctx.fillText(line, 0, y, width);
     return;
   }
   ctx.save();
   ctx.translate(0, y);
-  const layout = amount ? positions(ctx, l, line) : undefined;
+  const layout = amount || l.spacing ? positions(ctx, l, line) : undefined;
   const amplitude = size * amount * 0.31;
   const em = size * (1 - amount * 0.48) * (effect === 'Plain' ? 1 : 0.89);
   ctx.font = fontSpec(l.font, em);
