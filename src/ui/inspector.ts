@@ -130,14 +130,19 @@ export function inspector(
     panel.append(
       input,
       field('Typeface', fonts),
-      color(e, l.color, (v) => (l.color = v), l.box ? 'Text color' : 'Color'),
+      color(
+        e,
+        l.color,
+        (v) => (l.color = v),
+        l.effect === 'Hollow' ? 'Outline color' : l.box ? 'Text color' : 'Color',
+      ),
     );
-    arrangement();
     slider('Wave height', l.wave ?? 0, 0, 100, (v) => (l.wave = v));
     if (l.wave) slider('Waves', l.cycles ?? 1, 1, 4, (v) => (l.cycles = v));
     effectPicker(panel, e, l);
-    if (l.effect && l.effect !== 'Plain')
+    if (l.effect && l.effect !== 'Plain' && l.effect !== 'Hollow')
       panel.append(color(e, l.accent ?? '#ffffff', (v) => (l.accent = v), 'Effect color'));
+    arrangement();
     const box = l.box;
     if (box) {
       const styles = document.createElement('select');

@@ -6,7 +6,7 @@ import { button } from './dom.ts';
 
 function sample(layer: Caption) {
   const canvas = document.createElement('canvas');
-  canvas.width = layer.wave ? 360 : 120;
+  canvas.width = layer.w > 120 ? 360 : 120;
   canvas.height = 84;
   canvas.setAttribute('aria-hidden', 'true');
   const ctx = canvas.getContext('2d')!;
@@ -15,33 +15,38 @@ function sample(layer: Caption) {
   return canvas;
 }
 export function wavePreset(panel: HTMLElement, e: Editor, select: (layer: Layer) => void) {
-  const b = button(
-    'Wavy text',
-    undefined,
-    () => {
-      const layer = caption(
-        'Wavy text',
-        e.center,
-        height(e.project) / 2,
-        840,
-        236,
-        'Fredoka',
-        '#24203d',
-      );
-      layer.wave = 70;
-      layer.effect = 'Outline';
-      layer.accent = '#fff6dd';
-      e.insert(layer);
-      select(layer);
-      const input = panel.querySelector<HTMLInputElement>('input[aria-label="Caption"]');
-      input?.focus({ preventScroll: true });
-      input?.select();
+  const presets: Caption[] = [
+    {
+      ...caption('Wavy text', 0, 0, 840, 236, 'Fredoka', '#24203d'),
+      wave: 70,
+      effect: 'Outline',
+      accent: '#fff6dd',
     },
-    true,
-  );
-  b.className = 'wave-preset';
-  b.append(sample({ ...caption('Wavy text', 0, 0, 330, 77, 'Fredoka', '#27203f'), wave: 70 }));
-  panel.append(b);
+    { ...caption('Hollow text', 0, 0, 840, 180, 'bold Arial', '#27203f'), effect: 'Hollow' },
+    {
+      ...caption('Bubbly text', 0, 0, 840, 188, 'Fredoka', '#ffaccd'),
+      effect: 'Bubbly',
+      accent: '#581545',
+    },
+  ];
+  for (const preset of presets) {
+    const b = button(
+      preset.value,
+      undefined,
+      () => {
+        const layer = { ...preset, x: e.center, y: height(e.project) / 2 };
+        e.insert(layer);
+        select(layer);
+        const input = panel.querySelector<HTMLInputElement>('input[aria-label="Caption"]');
+        input?.focus({ preventScroll: true });
+        input?.select();
+      },
+      true,
+    );
+    b.className = 'wave-preset';
+    b.append(sample({ ...preset, w: 330, h: 74 }));
+    panel.append(b);
+  }
 }
 
 export function effectPicker(panel: HTMLElement, e: Editor, l: Caption) {
@@ -53,7 +58,7 @@ export function effectPicker(panel: HTMLElement, e: Editor, l: Caption) {
     const b = button(effect, undefined, () =>
       e.change(() => {
         l.effect = effect;
-        if (effect !== 'Plain')
+        if (effect !== 'Plain' && effect !== 'Hollow')
           l.accent ??= l.color.toLowerCase() === '#ffffff' ? '#292635' : '#ffffff';
       }),
     );

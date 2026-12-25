@@ -136,3 +136,35 @@ test('every sticker appears in exactly one collection with a unique path', () =>
   assert.deepEqual(ids.sort(), Object.keys(stickers).sort());
   assert.equal(new Set(Object.values(stickers)).size, ids.length);
 });
+
+test('hollow only strokes glyphs and bubbly adds rounded edges before filling', async () => {
+  const { paintLine } = await import('../src/editor/text-effects.ts');
+  for (const effect of ['Hollow', 'Bubbly', 'Outline'] as const) {
+    const l = { ...caption('Hi', 0, 0, 300, 100), effect, accent: '#123456' };
+    assert.deepEqual(read(l).layers, [l]);
+    const marks: string[] = [];
+    const ctx = {
+      save() {},
+      restore() {},
+      translate() {},
+      scale() {},
+      measureText: () => ({ width: 80 }),
+      strokeStyle: '',
+      strokeText() {
+        marks.push(this.strokeStyle);
+      },
+      fillText() {
+        marks.push('fill');
+      },
+    };
+    paintLine(ctx as unknown as CanvasRenderingContext2D, l, l.value, 0, l.w, l.h);
+    assert.deepEqual(
+      marks,
+      effect === 'Hollow'
+        ? [l.color]
+        : effect === 'Bubbly'
+          ? [l.accent, l.color, 'fill']
+          : [l.accent, 'fill'],
+    );
+  }
+});
