@@ -12,7 +12,11 @@ export function bindSlideDrag(strip: HTMLElement, move: (from: number, to: numbe
     const cards = Array.from(strip.querySelectorAll('button'));
     const from = cards.indexOf(card);
     const start = strip.scrollLeft;
+    const maxScroll = Math.max(0, strip.scrollWidth - strip.clientWidth);
     const bounds = strip.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const minShift = cards[0].getBoundingClientRect().left - cardRect.left;
+    const maxShift = cards[cards.length - 1].getBoundingClientRect().right - cardRect.right;
     const step = cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1;
     let x = event.clientX;
     let to = from;
@@ -23,14 +27,17 @@ export function bindSlideDrag(strip: HTMLElement, move: (from: number, to: numbe
       to = clamp(from + Math.round(delta / step), 0, cards.length - 1);
       cards.forEach((item, i) => {
         const shift = i > from && i <= to ? -step : i < from && i >= to ? step : 0;
-        item.style.translate = (i === from ? delta : shift) + 'px';
+        item.style.translate = (i === from ? clamp(delta, minShift, maxShift) : shift) + 'px';
       });
     }
     function autoScroll() {
       const speed = Math.max(0, x - bounds.right + 26) - Math.max(0, bounds.left + 26 - x);
       if (speed) {
-        strip.scrollLeft += clamp(speed / 3, -12, 12);
-        preview();
+        const next = clamp(strip.scrollLeft + clamp(speed / 3, -12, 12), 0, maxScroll);
+        if (next !== strip.scrollLeft) {
+          strip.scrollLeft = next;
+          preview();
+        }
       }
       frame = requestAnimationFrame(autoScroll);
     }
@@ -60,7 +67,7 @@ export function bindSlideDrag(strip: HTMLElement, move: (from: number, to: numbe
         card.onlostpointercapture =
         card.onpointercancel =
           null;
-      card.releasePointerCapture(id);
+      if (card.hasPointerCapture(id)) card.releasePointerCapture(id);
       card.classList.remove('lifting');
       for (const item of cards) item.style.translate = '';
       cancel = () => {};

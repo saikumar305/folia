@@ -1,5 +1,5 @@
 import { reorderLayers } from '../core/layer-order.ts';
-import type { Layer } from '../core/model.ts';
+import { clamp, type Layer } from '../core/model.ts';
 import type { Editor } from '../editor/editor.ts';
 import { button, toast } from './dom.ts';
 
@@ -22,7 +22,11 @@ export function layerGrip(panel: HTMLElement, editor: Editor, layer: Layer, labe
       !grip.isConnected
     )
       return;
-    editor.change(() => reorderLayers(layers, layer, to));
+    let moved = false;
+    editor.change(() => {
+      moved = reorderLayers(layers, layer, to);
+    });
+    if (!moved) return;
     const next = panel.querySelectorAll<HTMLButtonElement>('.layer-grip')[to];
     next?.focus({ preventScroll: true });
     next?.scrollIntoView({ block: 'nearest' });
@@ -41,8 +45,13 @@ export function layerGrip(panel: HTMLElement, editor: Editor, layer: Layer, labe
     if (!e.isPrimary || e.button !== 0 || layer.locked) return;
     const rows = Array.from(panel.querySelectorAll<HTMLElement>('.layer-row'));
     const source = rows[from];
+    if (from < 0 || !source) return;
     const bounds = panel.getBoundingClientRect();
     const scroll = panel.scrollTop;
+    const maxScroll = Math.max(0, panel.scrollHeight - panel.clientHeight);
+    const sourceRect = source.getBoundingClientRect();
+    const minShift = rows[0].getBoundingClientRect().top - sourceRect.top;
+    const maxShift = rows[rows.length - 1].getBoundingClientRect().bottom - sourceRect.bottom;
     const centers = rows.map((row) => {
       const rect = row.getBoundingClientRect();
       return rect.top + rect.height / 2;
@@ -55,17 +64,20 @@ export function layerGrip(panel: HTMLElement, editor: Editor, layer: Layer, labe
     function paint() {
       if (!grip.isConnected) return;
       const offset = panel.scrollTop - scroll;
-      source.style.translate = '0 ' + (y - e.clientY + offset) + 'px';
-      rows[to].classList.remove('drop-above', 'drop-below');
+      source.style.translate = '0 ' + clamp(y - e.clientY + offset, minShift, maxShift) + 'px';
+      rows[to]?.classList.remove('drop-above', 'drop-below');
       to = centers.filter((center, i) => i !== from && center < y + offset).length;
-      if (to !== from) rows[to].classList.add(to < from ? 'drop-above' : 'drop-below');
+      if (to !== from) rows[to]?.classList.add(to < from ? 'drop-above' : 'drop-below');
     }
     function tick() {
       if (!grip.isConnected) return;
       const delta = y < bounds.top + 32 ? -7 : y > bounds.bottom - 32 ? 7 : 0;
       if (delta) {
-        panel.scrollTop += delta;
-        paint();
+        const next = clamp(panel.scrollTop + delta, 0, maxScroll);
+        if (next !== panel.scrollTop) {
+          panel.scrollTop = next;
+          paint();
+        }
       }
       frame = requestAnimationFrame(tick);
     }
@@ -90,7 +102,7 @@ export function layerGrip(panel: HTMLElement, editor: Editor, layer: Layer, labe
           null;
       source.style.translate = '';
       source.classList.remove('dragging');
-      rows[to].classList.remove('drop-above', 'drop-below');
+      rows[to]?.classList.remove('drop-above', 'drop-below');
       if (dragging && event.type === 'pointerup') move(to);
     }
     grip.onpointerup = grip.onpointercancel = grip.onlostpointercapture = finish;
