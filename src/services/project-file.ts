@@ -3,7 +3,7 @@ import { effects } from '../core/text-effects.ts';
 import { fonts, isBox } from '../core/typography.ts';
 import { isShape, isSticker } from '../core/art.ts';
 import { edges } from '../core/paper.ts';
-import { formats, MAX_SLIDES, type Project } from '../core/model.ts';
+import { alignments, formats, MAX_SLIDES, type Project, type TextAlign } from '../core/model.ts';
 import { importImage, type Images } from './images.ts';
 import { importVideo } from './video.ts';
 
@@ -209,6 +209,10 @@ export function parseProject(raw: string) {
           /^#[0-9a-f]{6}$/i.test(l.color),
       );
       check(typeof l.font === 'string' && fonts.includes(l.font as (typeof fonts)[number]));
+      check(
+        l.align === undefined ||
+          (typeof l.align === 'string' && alignments.includes(l.align as TextAlign)),
+      );
       check(
         l.effect === undefined ||
           (typeof l.effect === 'string' && effects.includes(l.effect as (typeof effects)[number])),

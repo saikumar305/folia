@@ -14,23 +14,33 @@ function sample(layer: Caption) {
   drawText(ctx, layer);
   return canvas;
 }
-export function wavePreset(panel: HTMLElement, e: Editor, select: (layer: Layer) => void) {
-  const presets: Caption[] = [
+export function textPresets(panel: HTMLElement, e: Editor, select: (layer: Layer) => void) {
+  const presets: { layer: Caption; dark?: boolean }[] = [
     {
-      ...caption('Wavy text', 0, 0, 840, 236, 'Fredoka', '#24203d'),
-      wave: 70,
-      spacing: 14,
-      effect: 'Outline',
-      accent: '#fff6dd',
+      layer: {
+        ...caption('Wavy text', 0, 0, 840, 236, 'Fredoka', '#24203d'),
+        wave: 70,
+        spacing: 14,
+        effect: 'Outline',
+        accent: '#fff6dd',
+      },
     },
-    { ...caption('Hollow text', 0, 0, 840, 180, 'bold Arial', '#27203f'), effect: 'Hollow' },
     {
-      ...caption('Bubbly text', 0, 0, 840, 188, 'Fredoka', '#ffaccd'),
-      effect: 'Bubbly',
-      accent: '#581545',
+      layer: {
+        ...caption('Hollow text', 0, 0, 840, 180, 'Archivo Black', '#27203f'),
+        effect: 'Hollow',
+      },
+    },
+    {
+      layer: {
+        ...caption('Neon glow', 0, 0, 840, 188, 'Syne', '#fff5fa'),
+        effect: 'Glow',
+        accent: '#e83878',
+      },
+      dark: true,
     },
   ];
-  for (const preset of presets) {
+  for (const { layer: preset, dark } of presets) {
     const b = button(
       preset.value,
       undefined,
@@ -38,13 +48,13 @@ export function wavePreset(panel: HTMLElement, e: Editor, select: (layer: Layer)
         const layer = { ...preset, x: e.center, y: height(e.project) / 2 };
         e.insert(layer);
         select(layer);
-        const input = panel.querySelector<HTMLInputElement>('input[aria-label="Caption"]');
+        const input = panel.querySelector<HTMLTextAreaElement>('textarea[aria-label="Caption"]');
         input?.focus({ preventScroll: true });
         input?.select();
       },
       true,
     );
-    b.className = 'wave-preset';
+    b.className = dark ? 'wave-preset is-dark' : 'wave-preset';
     b.append(sample({ ...preset, w: 330, h: 74 }));
     panel.append(b);
   }

@@ -95,16 +95,21 @@ try {
     assert.ok(await button('Download all (.zip)').isVisible());
     await page.keyboard.press('Escape');
     await page.locator('#modal').waitFor({ state: 'hidden' });
-    for (const style of ['Hollow', 'Bubbly']) {
+    for (const [preset, style] of [
+      ['Hollow text', 'Hollow'],
+      ['Neon glow', 'Glow'],
+    ]) {
       await click('Text');
-      await click(style + ' text');
+      await click(preset);
       assert.equal(await button(style).getAttribute('aria-pressed'), 'true');
       if (style === 'Hollow') assert.equal(await page.getByLabel('Effect color').count(), 0);
+      else assert.equal(await page.getByLabel('Effect color').count(), 1);
       await shot(style);
       await page.locator('#close').click();
     }
     await click('Text');
     await click('Wavy text');
+    assert.equal(await button('Outline').getAttribute('aria-pressed'), 'true');
     const spacing = page.getByRole('slider', { name: 'Letter spacing' });
     assert.equal(await spacing.inputValue(), '14');
     const pixels = () => page.locator('#canvas').evaluate((c) => c.toDataURL());

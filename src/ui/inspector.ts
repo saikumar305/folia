@@ -1,5 +1,5 @@
 import { effectPicker } from './text-effects.ts';
-import { fonts as typefaces, fontSpec, boxes, isBox, type Typeface } from '../core/typography.ts';
+import { fontGroups, fontSpec, boxes, isBox, type Typeface } from '../core/typography.ts';
 import { shapeControls } from './art-controls.ts';
 import { paperControls } from './paper-controls.ts';
 import { clipControls } from './video-controls.ts';
@@ -109,7 +109,7 @@ export function inspector(
     return;
   }
   if (l.kind === 'text') {
-    const input = l.box ? document.createElement('textarea') : document.createElement('input');
+    const input = document.createElement('textarea');
     input.value = l.value;
     input.maxLength = 100;
     input.setAttribute('aria-label', 'Caption');
@@ -120,16 +120,58 @@ export function inspector(
     };
     input.onchange = () => e.commit();
     const fonts = document.createElement('select');
-    for (const f of typefaces) {
-      const option = new Option(f, f, false, l.font === f);
-      option.style.font = fontSpec(f, 17);
-      fonts.add(option);
+    for (const [category, members] of Object.entries(fontGroups)) {
+      const group = document.createElement('optgroup');
+      group.label = category;
+      for (const f of members) {
+        const option = new Option(f, f, false, l.font === f);
+        option.style.font = fontSpec(f, 17);
+        group.append(option);
+      }
+      fonts.append(group);
     }
     fonts.style.font = fontSpec(l.font, 17);
     fonts.onchange = () => e.change(() => (l.font = fonts.value as Typeface));
+    const alignRow = document.createElement('div');
+    alignRow.className = 'field';
+    const alignLabel = document.createElement('span');
+    alignLabel.textContent = 'Align';
+    const alignGroup = document.createElement('div');
+    alignGroup.className = 'align-group';
+    alignGroup.setAttribute('role', 'group');
+    alignGroup.setAttribute('aria-label', 'Text alignment');
+    const currentAlign = l.align ?? 'center';
+    for (const [value, label, icon] of [
+      ['left', 'Left', 'AlignLeft'],
+      ['center', 'Center', 'AlignCenter'],
+      ['right', 'Right', 'AlignRight'],
+    ] as const) {
+      const b = button(
+        label,
+        icon,
+        () =>
+          e.change(() => {
+            if (value === 'center') delete l.align;
+            else l.align = value;
+          }),
+        true,
+      );
+      b.setAttribute('aria-pressed', String(currentAlign === value));
+      alignGroup.append(b);
+    }
+    alignRow.append(alignLabel, alignGroup);
+    panel.append(input, field('Typeface', fonts), alignRow);
+    slider('Letter spacing', l.spacing ?? 0, 0, 60, (v) => {
+      if (v) l.spacing = v;
+      else delete l.spacing;
+    });
+    slider('Wave height', l.wave ?? 0, 0, 100, (v) => {
+      if (v) l.wave = v;
+      else delete l.wave;
+    });
+    if (l.wave) slider('Waves', l.cycles ?? 1, 1, 4, (v) => (l.cycles = v));
+    effectPicker(panel, e, l);
     panel.append(
-      input,
-      field('Typeface', fonts),
       color(
         e,
         l.color,
@@ -137,16 +179,8 @@ export function inspector(
         l.effect === 'Hollow' ? 'Outline color' : l.box ? 'Text color' : 'Color',
       ),
     );
-    slider('Letter spacing', l.spacing ?? 0, 0, 60, (v) => {
-      if (v) l.spacing = v;
-      else delete l.spacing;
-    });
-    slider('Wave height', l.wave ?? 0, 0, 100, (v) => (l.wave = v));
-    if (l.wave) slider('Waves', l.cycles ?? 1, 1, 4, (v) => (l.cycles = v));
-    effectPicker(panel, e, l);
     if (l.effect && l.effect !== 'Plain' && l.effect !== 'Hollow')
       panel.append(color(e, l.accent ?? '#ffffff', (v) => (l.accent = v), 'Effect color'));
-    arrangement();
     const box = l.box;
     if (box) {
       const styles = document.createElement('select');
@@ -162,6 +196,7 @@ export function inspector(
         color(e, box.fill, (v) => (box.fill = v), 'Fill color'),
       );
     }
+    arrangement();
   } else if (l.kind === 'sticker') {
     if (l.motion) {
       const motion = l.motion;
