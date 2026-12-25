@@ -95,6 +95,14 @@ try {
     assert.ok(await button('Download all (.zip)').isVisible());
     await page.keyboard.press('Escape');
     await page.locator('#modal').waitFor({ state: 'hidden' });
+    for (const style of ['Hollow', 'Bubbly']) {
+      await click('Text');
+      await click(style + ' text');
+      assert.equal(await button(style).getAttribute('aria-pressed'), 'true');
+      if (style === 'Hollow') assert.equal(await page.getByLabel('Effect color').count(), 0);
+      await shot(style);
+      await page.locator('#close').click();
+    }
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Passed', width, height);

@@ -70,6 +70,19 @@ export function paintLine(
     }
   }
   switch (effect) {
+    case 'Hollow':
+      ctx.strokeStyle = l.color;
+      ctx.lineWidth = em * 0.032;
+      pass(l.color, 0, 0, true);
+      ctx.restore();
+      return;
+    case 'Bubbly':
+      ctx.lineWidth = em * 0.155;
+      pass(accent, 0, em * 0.036, true);
+      ctx.strokeStyle = l.color;
+      ctx.lineWidth = em * 0.081;
+      pass(l.color, 0, 0, true);
+      break;
     case 'Outline':
       pass(accent, 0, 0, true);
       break;
