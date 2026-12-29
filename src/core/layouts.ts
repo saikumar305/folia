@@ -1,10 +1,13 @@
 import { resizeSlides, setAllColors } from './backgrounds.ts';
+import { extent } from './geometry.ts';
+import { slideAt } from './slide-order.ts';
 import {
   photo,
   WIDTH,
   height,
   example,
   changeRatio,
+  clamp,
   type Project,
   type Photo,
   MAX_SLIDES,
@@ -12,6 +15,208 @@ import {
 
 export const layouts = ['Full bleed', 'Diptych', 'Mosaic', 'Panorama'] as const;
 export type Layout = (typeof layouts)[number];
+
+export type GridCell = readonly [x: number, y: number, w: number, h: number];
+export type GridPreset = {
+  id: string;
+  label: string;
+  cells: readonly GridCell[];
+};
+
+export const gridPresets = [
+  { id: 'full', label: '1 Full', cells: [[0, 0, 1, 1]] },
+  {
+    id: 'rows-2',
+    label: '2 Rows',
+    cells: [
+      [0, 0, 1, 0.5],
+      [0, 0.5, 1, 0.5],
+    ],
+  },
+  {
+    id: 'cols-2',
+    label: '2 Cols',
+    cells: [
+      [0, 0, 0.5, 1],
+      [0.5, 0, 0.5, 1],
+    ],
+  },
+  {
+    id: 'top-3',
+    label: '3 Top',
+    cells: [
+      [0, 0, 1, 0.58],
+      [0, 0.58, 0.5, 0.42],
+      [0.5, 0.58, 0.5, 0.42],
+    ],
+  },
+  {
+    id: 'side-3',
+    label: '3 Side',
+    cells: [
+      [0, 0, 0.56, 1],
+      [0.56, 0, 0.44, 0.5],
+      [0.56, 0.5, 0.44, 0.5],
+    ],
+  },
+  {
+    id: 'side-3-r',
+    label: '3 Right',
+    cells: [
+      [0, 0, 0.44, 0.5],
+      [0, 0.5, 0.44, 0.5],
+      [0.44, 0, 0.56, 1],
+    ],
+  },
+  {
+    id: 'rows-3',
+    label: '3 Rows',
+    cells: [
+      [0, 0, 1, 1 / 3],
+      [0, 1 / 3, 1, 1 / 3],
+      [0, 2 / 3, 1, 1 / 3],
+    ],
+  },
+  {
+    id: 'cols-3',
+    label: '3 Cols',
+    cells: [
+      [0, 0, 1 / 3, 1],
+      [1 / 3, 0, 1 / 3, 1],
+      [2 / 3, 0, 1 / 3, 1],
+    ],
+  },
+  {
+    id: 'grid-4',
+    label: '2×2',
+    cells: [
+      [0, 0, 0.5, 0.5],
+      [0.5, 0, 0.5, 0.5],
+      [0, 0.5, 0.5, 0.5],
+      [0.5, 0.5, 0.5, 0.5],
+    ],
+  },
+  {
+    id: 'feature-4',
+    label: '4 Top',
+    cells: [
+      [0, 0, 1, 0.6],
+      [0, 0.6, 1 / 3, 0.4],
+      [1 / 3, 0.6, 1 / 3, 0.4],
+      [2 / 3, 0.6, 1 / 3, 0.4],
+    ],
+  },
+  {
+    id: 'grid-6',
+    label: '2×3',
+    cells: [
+      [0, 0, 0.5, 1 / 3],
+      [0.5, 0, 0.5, 1 / 3],
+      [0, 1 / 3, 0.5, 1 / 3],
+      [0.5, 1 / 3, 0.5, 1 / 3],
+      [0, 2 / 3, 0.5, 1 / 3],
+      [0.5, 2 / 3, 0.5, 1 / 3],
+    ],
+  },
+  {
+    id: 'grid-9',
+    label: '3×3',
+    cells: [
+      [0, 0, 1 / 3, 1 / 3],
+      [1 / 3, 0, 1 / 3, 1 / 3],
+      [2 / 3, 0, 1 / 3, 1 / 3],
+      [0, 1 / 3, 1 / 3, 1 / 3],
+      [1 / 3, 1 / 3, 1 / 3, 1 / 3],
+      [2 / 3, 1 / 3, 1 / 3, 1 / 3],
+      [0, 2 / 3, 1 / 3, 1 / 3],
+      [1 / 3, 2 / 3, 1 / 3, 1 / 3],
+      [2 / 3, 2 / 3, 1 / 3, 1 / 3],
+    ],
+  },
+] as const satisfies readonly GridPreset[];
+
+export type GridId = (typeof gridPresets)[number]['id'];
+
+export function isSlideEmpty(p: Project, slideIndex: number) {
+  const start = slideIndex * WIDTH;
+  const end = (slideIndex + 1) * WIDTH;
+  return !p.layers.some((layer) => {
+    if (layer.hidden) return false;
+    const radius = extent(layer).x;
+    return layer.x + radius > start + 1 && layer.x - radius < end - 1;
+  });
+}
+
+export function gridFrames(
+  p: Project,
+  slideIndex: number,
+  gridId: GridId,
+  gap = 0,
+  padding = 0,
+): Photo[] {
+  const preset = gridPresets.find((entry) => entry.id === gridId) ?? gridPresets[0];
+  const h = height(p);
+  const pad = clamp(padding, 0, Math.min(WIDTH, h) * 0.2);
+  const spacing = clamp(gap, 0, Math.min(WIDTH, h) * 0.12);
+  const innerW = WIDTH - 2 * pad;
+  const innerH = h - 2 * pad;
+  const left = slideIndex * WIDTH;
+  return preset.cells.map(([rx, ry, rw, rh]) => {
+    const x0 = left + pad + rx * innerW + (rx > 1e-6 ? spacing / 2 : 0);
+    const x1 = left + pad + (rx + rw) * innerW - (rx + rw < 1 - 1e-6 ? spacing / 2 : 0);
+    const y0 = pad + ry * innerH + (ry > 1e-6 ? spacing / 2 : 0);
+    const y1 = pad + (ry + rh) * innerH - (ry + rh < 1 - 1e-6 ? spacing / 2 : 0);
+    return photo('', (x0 + x1) / 2, (y0 + y1) / 2, Math.max(40, x1 - x0), Math.max(40, y1 - y0));
+  });
+}
+
+export function applySlideGrid(
+  p: Project,
+  slideIndex: number,
+  gridId: GridId,
+  gap = 0,
+  padding = 0,
+  keepExisting = true,
+) {
+  const target = clamp(Math.floor(slideIndex), 0, p.count - 1);
+  const slots = gridFrames(p, target, gridId, gap, padding);
+  const removable = p.layers.filter(
+    (l): l is Photo => l.kind === 'photo' && !l.locked && slideAt(p, l.x) === target,
+  );
+  const existing = keepExisting ? removable.filter((l) => Boolean(l.source)) : [];
+  const firstIndex = removable.length ? p.layers.indexOf(removable[0]) : -1;
+  const removeSet = new Set(removable);
+  p.layers = p.layers.filter((l) => !removeSet.has(l as Photo));
+  delete p.templateName;
+
+  const placed: Photo[] = slots.map((slot, index) => {
+    const prior = existing[index];
+    if (!prior) return slot;
+    return {
+      ...prior,
+      x: slot.x,
+      y: slot.y,
+      w: slot.w,
+      h: slot.h,
+      angle: 0,
+    };
+  });
+
+  // Insert where the slide's photos lived (or behind text/stickers) so overlays stay on top.
+  const firstOverlay = p.layers.findIndex((l) => l.kind !== 'photo');
+  const insertAt =
+    firstIndex >= 0
+      ? Math.min(firstIndex, p.layers.length)
+      : firstOverlay >= 0
+        ? firstOverlay
+        : p.layers.length;
+  p.layers.splice(insertAt, 0, ...placed);
+  return {
+    slots: placed,
+    empty: placed.filter((l) => !l.source).length,
+    trimmed: Math.max(0, existing.length - slots.length),
+  };
+}
 
 // Frame boundaries change when switching layouts. Preserve clip and paper edits by source.
 function placeFrames(p: Project, frames: Photo[]) {

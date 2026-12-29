@@ -10,12 +10,12 @@ import { imports } from './imports.ts';
 import { sampleKeys } from '../services/images.ts';
 import { solids, gradients } from '../core/palettes.ts';
 import { slideColor, setSlideColor, setAllColors } from '../core/backgrounds.ts';
-import { blank, caption, height, example, type Layer } from '../core/model.ts';
+import { blank, caption, height, example, isEmptySlot, type Layer } from '../core/model.ts';
 import { fontSpec, type Typeface } from '../core/typography.ts';
 import { slideAt } from '../core/slide-order.ts';
 import { templates } from '../core/templates.ts';
 import { openPrivacy, openTemplates } from './dialogs.ts';
-import { layouts, postcards } from '../core/layouts.ts';
+import { applySlideGrid, gridPresets, layouts, postcards } from '../core/layouts.ts';
 import type { Editor } from '../editor/editor.ts';
 
 const tabs = {
@@ -45,6 +45,8 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
   const nav = get('tools');
   const toolbar = get('context');
   let targetSlide = 0;
+  let gridGap = 12;
+  let gridPadding = 0;
   const expand = get('expand-panel');
   function setExpanded(value: boolean) {
     document.body.classList.toggle('expanded', value);
@@ -57,7 +59,8 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     e.refresh();
   });
   function show(tab?: Tab) {
-    if (tab === 'Background') targetSlide = slideAt(e.project, e.selected?.x ?? e.center);
+    if (tab === 'Background' || tab === 'Layouts')
+      targetSlide = slideAt(e.project, e.selected?.x ?? e.center);
     active = tab;
     if (tab !== 'Edit') e.selected = undefined;
     e.refresh();
@@ -102,12 +105,14 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     title.textContent = own.length ? 'Your media' : 'Sample photos';
     panel.append(title);
     const group = grid();
+    const selectedEmpty = e.selected && isEmptySlot(e.selected) ? e.selected : undefined;
     for (const [index, key] of (own.length ? own : sampleKeys).entries()) {
       const b = button(
         'Add media ' + (index + 1),
         undefined,
         () => {
-          e.addPhoto(key);
+          if (selectedEmpty) e.fillSlot(selectedEmpty, key);
+          else e.addPhoto(key);
           if (mobile.matches) {
             active = undefined;
             e.refresh();
@@ -126,9 +131,11 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
       group.append(b);
     }
     note(
-      own.length
-        ? 'Tap a file to add it. Use Layouts to arrange your tray.'
-        : 'Try the sample or add your photos and videos.',
+      selectedEmpty
+        ? 'Tap a file to fill the selected empty slot.'
+        : own.length
+          ? 'Tap a file to add it. Use Layouts to arrange your tray.'
+          : 'Try the sample or add your photos and videos.',
     );
     musicControls(panel, e);
     projectButtons(panel, e);
@@ -171,11 +178,101 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     browse.className = 'primary add';
     panel.append(browse);
     note(
-      'Choose a template or a classic layout for your media. Undo restores the previous canvas.',
+      'Pick a grid for one slide or a classic layout for your tray. Empty cells show a + button.',
     );
-    const basic = document.createElement('h3');
-    basic.textContent = 'Classic layouts';
-    panel.append(basic);
+    targetSlide = Math.max(0, Math.min(targetSlide, e.project.count - 1));
+    heading('Slide grids');
+    const slideRow = document.createElement('div');
+    slideRow.className = 'slide-picker';
+    for (let i = 0; i < e.project.count; i++) {
+      const item = button('Slide ' + (i + 1), undefined, () => {
+        targetSlide = i;
+        goToSlide(i);
+        e.refresh();
+      });
+      item.setAttribute('aria-pressed', String(i === targetSlide));
+      slideRow.append(item);
+    }
+    panel.append(slideRow);
+    slideRow.scrollLeft =
+      (slideRow.children[targetSlide] as HTMLElement).offsetLeft - slideRow.clientWidth / 2 + 45;
+    const previews: {
+      el: HTMLDivElement;
+      cells: readonly (readonly [number, number, number, number])[];
+    }[] = [];
+    const paintPreviews = () => {
+      const gapPct = gridGap > 0 ? Math.max(5.5, (gridGap / 60) * 14) : 0;
+      const padPct = gridPadding > 0 ? Math.max(4, (gridPadding / 80) * 14) : 0;
+      const inner = 100 - 2 * padPct;
+      for (const { el, cells } of previews) {
+        const spans = el.children;
+        cells.forEach(([rx, ry, rw, rh], idx) => {
+          const span = spans[idx] as HTMLElement;
+          const x0 = padPct + rx * inner + (rx > 1e-6 ? gapPct / 2 : 0);
+          const x1 = padPct + (rx + rw) * inner - (rx + rw < 1 - 1e-6 ? gapPct / 2 : 0);
+          const y0 = padPct + ry * inner + (ry > 1e-6 ? gapPct / 2 : 0);
+          const y1 = padPct + (ry + rh) * inner - (ry + rh < 1 - 1e-6 ? gapPct / 2 : 0);
+          Object.assign(span.style, {
+            left: x0 + '%',
+            top: y0 + '%',
+            width: Math.max(4, x1 - x0) + '%',
+            height: Math.max(4, y1 - y0) + '%',
+          });
+        });
+      }
+    };
+    const gridChoices = grid();
+    gridChoices.classList.add('grid-options');
+    for (const preset of gridPresets) {
+      const item = button(preset.label, undefined, () => {
+        let message = '';
+        e.change(() => {
+          const result = applySlideGrid(e.project, targetSlide, preset.id, gridGap, gridPadding);
+          e.selected = undefined;
+          if (result.trimmed)
+            message = 'Placed ' + preset.cells.length + ' cells. Undo restores extra photos.';
+          else if (result.empty)
+            message =
+              result.empty +
+              (result.empty === 1 ? ' empty slot' : ' empty slots') +
+              ' ready. Tap + to add photo or video.';
+        });
+        goToSlide(targetSlide);
+        if (message) toast(message);
+        if (mobile.matches) show();
+      });
+      item.setAttribute('aria-label', preset.label + ' grid for slide ' + (targetSlide + 1));
+      const preview = document.createElement('div');
+      preview.className = 'grid-preview';
+      for (let i = 0; i < preset.cells.length; i++) preview.append(document.createElement('span'));
+      previews.push({ el: preview, cells: preset.cells });
+      item.prepend(preview);
+      gridChoices.append(item);
+    }
+    paintPreviews();
+    const spacingField = (label: string, value: number, max: number, set: (v: number) => void) => {
+      const row = document.createElement('label');
+      row.className = 'field';
+      const input = document.createElement('input');
+      input.type = 'range';
+      input.setAttribute('aria-label', label);
+      input.min = '0';
+      input.max = String(max);
+      input.value = String(value);
+      const output = document.createElement('output');
+      output.textContent = value + 'px';
+      input.oninput = () => {
+        const next = Number(input.value);
+        set(next);
+        output.textContent = next + 'px';
+        paintPreviews();
+      };
+      row.append(label, input, output);
+      panel.append(row);
+    };
+    spacingField('Grid gap', gridGap, 60, (v) => (gridGap = v));
+    spacingField('Grid margin', gridPadding, 80, (v) => (gridPadding = v));
+    heading('Classic layouts');
     const postcard = button('Postcards · 6 items', 'Images', () => {
       e.change(() => {
         postcards(e.project, ids);
@@ -406,16 +503,21 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     for (const [i, layer] of e.project.layers.entries()) {
       const row = document.createElement('div');
       row.className = 'layer-row' + (layer.hidden ? ' is-hidden' : '');
-      const item = button(
+      const empty = layer.kind === 'photo' && !layer.source;
+      const label =
         layer.kind === 'text'
           ? layer.value
           : layer.kind === 'sticker'
             ? (layer.motion ?? layer.design)
-            : (e.images.get(layer.source)?.clip ? 'Video ' : 'Photo ') + (i + 1),
-        layer.kind === 'text' ? 'Type' : undefined,
+            : !layer.source
+              ? 'Empty slot ' + (i + 1)
+              : (e.images.get(layer.source)?.clip ? 'Video ' : 'Photo ') + (i + 1);
+      const item = button(
+        label,
+        layer.kind === 'text' ? 'Type' : empty ? 'CirclePlus' : undefined,
         () => select(layer),
       );
-      if (layer.kind === 'photo') {
+      if (layer.kind === 'photo' && layer.source) {
         const poster = e.images.get(layer.source);
         if (poster) item.prepend(poster.cloneNode());
       }
@@ -453,7 +555,13 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     const resetScroll = active !== previousTab || previousSelection !== e.selected;
     if (resetScroll)
       photoTool =
-        e.selected?.kind === 'photo' && e.images.get(e.selected.source)?.clip ? 'Clip' : 'Crop';
+        e.selected?.kind === 'photo'
+          ? !e.selected.source
+            ? 'Size'
+            : e.images.get(e.selected.source)?.clip
+              ? 'Clip'
+              : 'Crop'
+          : 'Crop';
     if (resetScroll || !active) setExpanded(false);
     previousTab = active;
     previousSelection = e.selected;
@@ -462,7 +570,10 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     document.body.classList.toggle('editing', active === 'Edit');
     if (e.cropping !== e.selected || e.pan || active === 'Edit' || e.selected?.locked)
       e.cropping = undefined;
-    crop.hidden = e.selected?.kind !== 'photo' || Boolean(e.selected.locked || e.selected.hidden);
+    crop.hidden =
+      e.selected?.kind !== 'photo' ||
+      !e.selected.source ||
+      Boolean(e.selected.locked || e.selected.hidden);
     crop.textContent = e.cropping ? 'Done' : 'Crop';
     crop.setAttribute('aria-label', e.cropping ? 'Finish crop' : 'Crop');
     crop.setAttribute('aria-pressed', String(!!e.cropping));
@@ -481,9 +592,11 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     get('heading').textContent =
       active === 'Edit' && layer
         ? layer.kind === 'photo'
-          ? e.images.get(layer.source)?.clip
-            ? 'Edit video'
-            : 'Edit photo'
+          ? !layer.source
+            ? 'Empty slot'
+            : e.images.get(layer.source)?.clip
+              ? 'Edit video'
+              : 'Edit photo'
           : layer.kind === 'text'
             ? 'Edit text'
             : 'Edit sticker'

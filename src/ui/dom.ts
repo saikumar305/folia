@@ -2,6 +2,7 @@ import {
   createElement,
   type IconNode,
   Plus,
+  CirclePlus,
   Minus,
   Image,
   LayoutGrid,
@@ -49,6 +50,7 @@ import {
 } from 'lucide';
 const icons = {
   Plus,
+  CirclePlus,
   Minus,
   Image,
   LayoutGrid,
@@ -95,6 +97,8 @@ const icons = {
   FlipVertical2,
 } satisfies Record<string, IconNode>;
 export type Icon = keyof typeof icons;
+export const iconNode = (name: Icon, strokeWidth = 1.8) =>
+  createElement(icons[name], { 'aria-hidden': 'true', 'stroke-width': strokeWidth });
 export const get = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 export function decorate(root: ParentNode = document) {

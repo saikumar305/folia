@@ -167,7 +167,7 @@ export function parseProject(raw: string) {
         );
       check(
         typeof l.source === 'string' &&
-          ids.has(l.source) &&
+          (l.source === '' || ids.has(l.source)) &&
           [l.focusX, l.focusY].every(
             (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 1,
           ),

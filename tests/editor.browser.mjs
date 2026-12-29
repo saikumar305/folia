@@ -191,6 +191,35 @@ try {
     );
     await page.locator('.layer-row').first().getByLabel('Lock layer').click();
     assert.ok(await first.isDisabled());
+    // Verify empty scene + button and Slide grids with empty slot + buttons
+    await page.locator('#close').click();
+    await click('Add slide');
+    await page.locator('#count').getByText('4 slides').waitFor();
+    const emptySceneBtn = page.getByRole('button', {
+      name: 'Add photo or video to slide 4',
+      exact: true,
+    });
+    await emptySceneBtn.waitFor();
+    await click('Layouts');
+    await page.locator('#panel .slide-picker').getByRole('button', { name: 'Slide 4' }).click();
+    await shot('grids-panel');
+    await page.getByRole('button', { name: '2×2 grid for slide 4', exact: true }).click();
+    assert.equal(await page.locator('#empty-slots .slot-placeholder:not(.is-scene)').count(), 4);
+    await shot('empty-grid');
+    const tinyPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6z8AAAAASUVORK5CYII=',
+      'base64',
+    );
+    const chooserPromise = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Add photo or video to slot 1', exact: true }).click();
+    const chooser = await chooserPromise;
+    assert.equal(chooser.isMultiple(), false);
+    await chooser.setFiles({ name: 'slot.png', mimeType: 'image/png', buffer: tinyPng });
+    await page.waitForFunction(
+      () => document.querySelectorAll('#empty-slots .slot-placeholder:not(.is-scene)').length === 3,
+    );
+    await click('Undo');
+    assert.equal(await page.locator('#empty-slots .slot-placeholder:not(.is-scene)').count(), 4);
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Passed', width, height);

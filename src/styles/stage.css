@@ -230,3 +230,85 @@ footer {
 #selection.locked button {
   display: none;
 }
+#empty-slots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.slot-placeholder {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  background: rgba(120, 122, 138, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.48);
+  border: 1.5px dashed rgba(33, 35, 44, 0.3);
+  transition:
+    background 140ms ease,
+    border-color 140ms ease;
+}
+.slot-placeholder.is-scene {
+  pointer-events: none;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.slot-placeholder.is-drop {
+  background: rgba(196, 59, 39, 0.12);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.slot-placeholder.is-selected {
+  border-color: transparent;
+}
+.slot-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: #21232c;
+  border: 1.5px solid rgba(33, 35, 44, 0.14);
+  box-shadow:
+    0 2px 10px rgba(20, 22, 36, 0.18),
+    0 0 0 1px rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.slot-add svg {
+  width: 52%;
+  height: 52%;
+  flex: none;
+}
+.slot-add:hover,
+.slot-add:focus-visible,
+.slot-placeholder.is-drop .slot-add {
+  color: var(--accent);
+  border-color: var(--accent);
+  transform: scale(1.07);
+  box-shadow:
+    0 4px 14px rgba(196, 59, 39, 0.24),
+    0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+.slot-add:active {
+  transform: scale(0.96);
+}
+#board.pan .slot-placeholder,
+#board.pan .slot-add {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot-placeholder,
+  .slot-add {
+    transition: none;
+  }
+}

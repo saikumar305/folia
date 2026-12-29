@@ -84,6 +84,7 @@ function paintLayer(
   time: number,
 ) {
   if (layer.kind === 'photo') {
+    if (!layer.source) return;
     const image = frames?.get(layer) ?? images.get(layer.source);
     if (image) drawPhoto(ctx, layer, image);
   } else if (layer.kind === 'sticker') {

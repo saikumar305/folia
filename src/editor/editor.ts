@@ -31,6 +31,8 @@ export class Editor {
   refresh = () => {};
   paint = () => {};
   report = (_message: string) => {};
+  pickMedia: (target: Photo | { slide: number }) => void = () => {};
+  uploadMedia: (files: File[], target: Photo | { slide: number }) => void = () => {};
   missingMedia = 0;
   private clearPending = false;
   private failed = false;
@@ -134,6 +136,22 @@ export class Editor {
     const ratio = image.naturalWidth / image.naturalHeight;
     const w = Math.min(WIDTH * 0.76, height(this.project) * 0.76 * ratio);
     this.insert(photo(id, this.center, height(this.project) / 2, w, w / ratio));
+  }
+  fillSlot(slot: Photo, id: string) {
+    if (!this.project.layers.includes(slot)) return;
+    this.change(() => {
+      Object.assign(slot, {
+        source: id,
+        start: undefined,
+        end: undefined,
+        muted: false,
+        zoom: 1,
+        focusX: 0.5,
+        focusY: 0.5,
+      });
+      this.selected = slot;
+      this.pan = false;
+    });
   }
   apply(ids: string[], style: Layout) {
     this.change(() => {
