@@ -5,6 +5,8 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [main]
+  pull_request_target:
+    types: [labeled, unlabeled, synchronize, reopened, closed]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -32,9 +34,19 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (
+        github.event_name == 'workflow_run' &&
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.head_repository.full_name == github.repository
+      ) ||
+      (
+        github.event_name == 'pull_request_target' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        (
+          ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'preview') ||
+          ((github.event.action == 'synchronize' || github.event.action == 'reopened') && contains(github.event.pull_request.labels.*.name, 'preview')) ||
+          github.event.action == 'closed'
+        )
       )
     permissions:
       contents: write
@@ -43,6 +55,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       current: ${{ steps.meta.outputs.current }}
+      deploy_needed: ${{ steps.persist.outputs.deploy_needed }}
       mode: ${{ steps.meta.outputs.mode }}
       pr_number: ${{ steps.meta.outputs.pr_number }}
       source_sha: ${{ steps.meta.outputs.source_sha }}
@@ -54,6 +67,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           MAIN_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_ACTION: ${{ github.event.action }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           INPUT_PR: ${{ inputs.pr_number }}
           INPUT_ACTION: ${{ inputs.action }}
           REPO_OWNER: ${{ github.repository_owner }}
@@ -83,6 +99,18 @@ jobs:
             echo "mode=pr-deploy" >> "$GITHUB_OUTPUT"
             echo "current=true" >> "$GITHUB_OUTPUT"
             echo "source_sha=${SOURCE_SHA}" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "pull_request_target" ]; then
+            echo "pr_number=${PR_NUMBER}" >> "$GITHUB_OUTPUT"
+            echo "preview_url=${BASE_URL}/pr-${PR_NUMBER}/" >> "$GITHUB_OUTPUT"
+            if [ "$PR_ACTION" = "unlabeled" ] || [ "$PR_ACTION" = "closed" ]; then
+              echo "mode=pr-remove" >> "$GITHUB_OUTPUT"
+              echo "current=true" >> "$GITHUB_OUTPUT"
+              echo "source_sha=" >> "$GITHUB_OUTPUT"
+            else
+              echo "mode=pr-deploy" >> "$GITHUB_OUTPUT"
+              echo "current=true" >> "$GITHUB_OUTPUT"
+              echo "source_sha=${PR_HEAD_SHA}" >> "$GITHUB_OUTPUT"
+            fi
           else
             main_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
             echo "mode=main" >> "$GITHUB_OUTPUT"
@@ -163,6 +191,7 @@ jobs:
           fi
 
       - name: Persist previews to gh-pages branch
+        id: persist
         if: steps.meta.outputs.current == 'true'
         env:
           MODE: ${{ steps.meta.outputs.mode }}
@@ -175,6 +204,11 @@ jobs:
           git add -A
           if git diff --cached --quiet; then
             echo "No gh-pages changes to commit."
+            if [ "$MODE" = "pr-remove" ]; then
+              echo "deploy_needed=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "deploy_needed=true" >> "$GITHUB_OUTPUT"
+            fi
           else
             if [ "$MODE" = "pr-deploy" ]; then
               MSG="Deploy preview for PR #${PR_NUMBER} (${SOURCE_SHA:0:7})"
@@ -185,20 +219,21 @@ jobs:
             fi
             git commit -m "$MSG"
             git push origin gh-pages
+            echo "deploy_needed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Strip .git before Pages upload
-        if: steps.meta.outputs.current == 'true'
+        if: steps.meta.outputs.current == 'true' && steps.persist.outputs.deploy_needed == 'true'
         run: rm -rf _site/.git
 
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
-        if: steps.meta.outputs.current == 'true'
+        if: steps.meta.outputs.current == 'true' && steps.persist.outputs.deploy_needed == 'true'
         with:
           path: _site
 
   deploy:
     needs: build
-    if: needs.build.outputs.current == 'true'
+    if: needs.build.outputs.current == 'true' && needs.build.outputs.deploy_needed == 'true'
     permissions:
       pages: write
       id-token: write
