@@ -44,7 +44,7 @@ test('duplicate IDs are rejected in imported project manifests', () => {
     { ...photo('a', 200, 200, 100, 100), id: 'same' },
   ];
   const manifest = { format: 'Folia/1', project: p, assets: [{ id: 'a', file: 'a.jpg' }] };
-  assert.throws(() => parseProject(JSON.stringify(manifest)), /Folia project ZIP/);
+  assert.throws(() => parseProject(JSON.stringify(manifest)), /Invalid Folia project data/);
 });
 
 test('isUntouchedExample checks project metadata and ignores object key order', () => {

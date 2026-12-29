@@ -126,10 +126,10 @@ test('parser rejects malformed non-object payloads and negative trim times clean
       project: { ...blank(), layers: [null] },
     }),
   ]) {
-    assert.throws(() => parseProject(raw), /Folia project ZIP/);
+    assert.throws(() => parseProject(raw), /Invalid Folia project data/);
   }
-  assert.throws(() => read({ ...frame, start: -1 }), /Folia project ZIP/);
-  assert.throws(() => read({ ...frame, end: -0.5 }), /Folia project ZIP/);
+  assert.throws(() => read({ ...frame, start: -1 }), /Invalid Folia project data/);
+  assert.throws(() => read({ ...frame, end: -0.5 }), /Invalid Folia project data/);
 });
 
 test('every sticker appears in exactly one collection with a unique path', () => {

@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import { arrange, layouts, postcards } from '../src/core/layouts.ts';
 import { blank, MAX_SLIDES, WIDTH, height, example } from '../src/core/model.ts';
 import { History } from '../src/core/history.ts';
-import { filename, bundle } from '../src/services/export.ts';
-import JSZip from 'jszip';
+import { filename } from '../src/services/export.ts';
 
 test('panorama covers exactly the requested slides', () => {
   const p = blank();
@@ -55,16 +54,6 @@ test('JPEG names sort correctly and cannot create folders', () => {
   assert.equal(filename('Trip/India', 0), 'Trip-India-01.jpg');
   assert.ok(filename('Trip', 8) < filename('Trip', 9));
   assert.equal(filename('..', 1), 'folia-02.jpg');
-});
-test('ZIP preserves slide order and bytes', async () => {
-  const files = [0, 1, 2].map((i) => new File([String(i)], filename('demo', i)));
-  const data = await bundle(files);
-  const zip = await JSZip.loadAsync(await data.arrayBuffer());
-  assert.deepEqual(
-    Object.keys(zip.files),
-    files.map((f) => f.name),
-  );
-  assert.equal(await zip.files[files[2].name].async('string'), '2');
 });
 
 test('postcards crosses both seams and uses each personal photo once', () => {

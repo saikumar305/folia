@@ -131,9 +131,6 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
         : 'Try the sample or add your photos and videos.',
     );
     musicControls(panel, e);
-    const drafts = document.createElement('h3');
-    drafts.textContent = 'Projects';
-    panel.append(drafts);
     projectButtons(panel, e);
     const start = button('Start blank', 'FilePlus2', () => {
       e.change(() => {

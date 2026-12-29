@@ -17,13 +17,13 @@ type Soundtrack = {
 };
 const SOUNDTRACK_MIME =
   /^(audio\/[\w.+-]+|video\/(mp4|webm|ogg)|application\/(mp4|octet-stream))?$/;
-const invalid = 'Choose an intact Folia project ZIP. Leave it zipped.';
+const invalid = 'Invalid Folia project data.';
 function check(ok: unknown): asserts ok {
   if (!ok) throw Error(invalid);
 }
 
-// Folia/1 uses flat, stored ZIP entries so Android can slice clips directly
-// without unpacking the whole archive into memory or writing to shared storage.
+// Folia/1 uses flat, stored ZIP entries so legacy backups can still be reopened
+// without bundling JSZip or unpacking the whole archive into memory.
 export async function entries(file: File) {
   check(file.size > 30 && file.size <= 512 * 1024 * 1024);
   const files = new Map<string, Blob>();
@@ -49,6 +49,7 @@ export async function entries(file: File) {
   }
   throw Error(invalid);
 }
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -254,6 +255,7 @@ export function parseProject(raw: string) {
     soundtrack: soundtrack as Soundtrack | undefined,
   };
 }
+
 export async function openProject(file: File) {
   const files = await entries(file);
   const manifest = files.get('project.json');
@@ -285,202 +287,4 @@ export async function openProject(file: File) {
     images.set(id, video ? await importVideo(media) : await importImage(media));
   }
   return { project, images };
-}
-
-const crcTable = new Uint32Array(256);
-for (let i = 0; i < 256; i++) {
-  let c = i;
-  for (let bit = 0; bit < 8; bit++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  crcTable[i] = c >>> 0;
-}
-const MAX_ZIP_BYTES = 512 * 1024 * 1024;
-const CRC_CHUNK_BYTES = 1024 * 1024;
-
-function crc32Update(crc: number, bytes: Uint8Array) {
-  for (let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
-  return crc;
-}
-export async function crc32Blob(blob: Blob, chunkSize = CRC_CHUNK_BYTES) {
-  let crc = 0xffffffff;
-  for (let pos = 0; pos < blob.size; pos += chunkSize) {
-    crc = crc32Update(crc, new Uint8Array(await blob.slice(pos, pos + chunkSize).arrayBuffer()));
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
-// Decode data URLs directly so Android WebView CSP (default-src 'none') never blocks export.
-function dataUrlToBlob(url: string) {
-  const match = /^data:image\/(webp|png|jpeg);base64,(.+)$/s.exec(url);
-  if (!match) throw Error('Could not package image data.');
-  const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
-  const binary = atob(match[2]);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return { ext, blob: new Blob([bytes], { type: 'image/' + match[1] }) };
-}
-
-export function draftFilename(title: string) {
-  const stem =
-    title
-      .trim()
-      .replace(/[^\p{L}\p{N}_-]+/gu, '-')
-      .replace(/^-|-$/g, '') || 'folia';
-  return stem + '.folia.zip';
-}
-
-async function buildStoredZip(items: { name: string; blob: Blob }[]) {
-  const encoder = new TextEncoder();
-  const encoded = items.map((item) => {
-    if (!item.blob.size) throw Error('Cannot package an empty media file.');
-    return { ...item, nameBytes: encoder.encode(item.name) };
-  });
-  // Preflight the exact archive size (headers + payloads + central directory + EOCD)
-  // before slicing or hashing any media blobs.
-  const estimated = encoded.reduce(
-    (sum, item) => sum + 30 + item.nameBytes.length + item.blob.size + 46 + item.nameBytes.length,
-    22,
-  );
-  if (estimated > MAX_ZIP_BYTES) throw Error('Draft ZIP exceeds the 512 MB limit.');
-
-  const parts: BlobPart[] = [];
-  const central: Uint8Array[] = [];
-  let offset = 0;
-  for (const item of encoded) {
-    const { nameBytes, blob } = item;
-    const crc = await crc32Blob(blob);
-    const size = blob.size;
-    const local = new Uint8Array(30 + nameBytes.length);
-    const lv = new DataView(local.buffer);
-    lv.setUint32(0, 0x04034b50, true);
-    lv.setUint16(4, 20, true);
-    lv.setUint16(6, 0, true);
-    lv.setUint16(8, 0, true);
-    lv.setUint32(14, crc, true);
-    lv.setUint32(18, size, true);
-    lv.setUint32(22, size, true);
-    lv.setUint16(26, nameBytes.length, true);
-    local.set(nameBytes, 30);
-    parts.push(local, blob);
-
-    const cd = new Uint8Array(46 + nameBytes.length);
-    const cv = new DataView(cd.buffer);
-    cv.setUint32(0, 0x02014b50, true);
-    cv.setUint16(4, 20, true);
-    cv.setUint16(6, 20, true);
-    cv.setUint16(8, 0, true);
-    cv.setUint16(10, 0, true);
-    cv.setUint32(16, crc, true);
-    cv.setUint32(20, size, true);
-    cv.setUint32(24, size, true);
-    cv.setUint16(28, nameBytes.length, true);
-    cv.setUint32(42, offset, true);
-    cd.set(nameBytes, 46);
-    central.push(cd);
-    offset += local.length + size;
-  }
-  const cdStart = offset;
-  let cdSize = 0;
-  for (const cd of central) {
-    parts.push(cd as BlobPart);
-    cdSize += cd.length;
-  }
-  const end = new Uint8Array(22);
-  const ev = new DataView(end.buffer);
-  ev.setUint32(0, 0x06054b50, true);
-  ev.setUint16(8, encoded.length, true);
-  ev.setUint16(10, encoded.length, true);
-  ev.setUint32(12, cdSize, true);
-  ev.setUint32(16, cdStart, true);
-  parts.push(end);
-  return new Blob(parts, { type: 'application/zip' });
-}
-
-export async function exportProjectZip(project: Project, images: Images, missingMedia = 0) {
-  if (missingMedia) throw Error('Some media could not load. Reload before saving a draft ZIP.');
-  const { music, ...rest } = project;
-  const copy = structuredClone(rest) as Project;
-  copy.title = copy.title.trim().slice(0, 55) || 'Untitled carousel';
-
-  const usedIds = new Set<string>();
-  const orderedIds: string[] = [];
-  for (const layer of copy.layers) {
-    if (layer.kind !== 'photo') continue;
-    if (!images.has(layer.source)) {
-      throw Error('Some media could not load. Reload before saving a draft ZIP.');
-    }
-    if (!usedIds.has(layer.source)) {
-      usedIds.add(layer.source);
-      orderedIds.push(layer.source);
-    }
-  }
-  for (const id of images.keys()) {
-    if (id.startsWith('sample') || usedIds.has(id)) continue;
-    usedIds.add(id);
-    orderedIds.push(id);
-  }
-  if (orderedIds.length > 64) throw Error('Folia drafts support up to 64 media files.');
-
-  const idMap = new Map<string, string>();
-  const safeIds = new Set<string>();
-  const assets: Asset[] = [];
-  const items: { name: string; blob: Blob }[] = [];
-  let seq = 1;
-  for (const sourceId of orderedIds) {
-    const poster = images.get(sourceId)!;
-    let safeId =
-      /^[\w-]{1,64}$/.test(sourceId) && !sourceId.startsWith('sample')
-        ? sourceId
-        : sourceId.startsWith('sample')
-          ? 'demo-' + sourceId.slice(6)
-          : 'media-' + seq++;
-    while (safeIds.has(safeId)) safeId = 'media-' + seq++;
-    safeIds.add(safeId);
-    idMap.set(sourceId, safeId);
-    if (poster.clip) {
-      const clip = poster.clip.file;
-      if (clip.size > MAX_ZIP_BYTES) throw Error('Draft ZIP exceeds the 512 MB Folia/1 limit.');
-      const header = new Uint8Array(await clip.slice(0, 12).arrayBuffer());
-      const webm =
-        header[0] === 0x1a && header[1] === 0x45 && header[2] === 0xdf && header[3] === 0xa3;
-      const mp4 = new TextDecoder().decode(header.slice(4, 8)) === 'ftyp';
-      if (!webm && !mp4) throw Error('Unsupported video container. Use MP4, MOV or WebM.');
-      const extension = webm ? '.webm' : clip.type === 'video/quicktime' ? '.mov' : '.mp4';
-      const file = safeId + extension;
-      assets.push({ id: safeId, file });
-      items.push({ name: file, blob: poster.clip.file });
-    } else {
-      const { ext, blob } = dataUrlToBlob(poster.src);
-      const file = safeId + '.' + ext;
-      assets.push({ id: safeId, file });
-      items.push({ name: file, blob });
-    }
-  }
-  for (const layer of copy.layers) {
-    if (layer.kind === 'photo') layer.source = idMap.get(layer.source) ?? layer.source;
-  }
-
-  let soundtrack: Soundtrack | undefined;
-  if (music) {
-    if (!music.file.size) throw Error('Cannot package an empty soundtrack file.');
-    const mime = SOUNDTRACK_MIME.test(music.file.type)
-      ? music.file.type
-      : 'application/octet-stream';
-    soundtrack = {
-      id: music.id,
-      name: music.name.slice(0, 255),
-      volume: music.volume,
-      file: 'soundtrack.audio',
-      mime,
-    };
-    items.push({ name: soundtrack.file, blob: music.file });
-  }
-  const manifest = new Blob(
-    [JSON.stringify({ format: music ? 'Folia/2' : 'Folia/1', project: copy, assets, soundtrack })],
-    { type: 'application/json' },
-  );
-  if (manifest.size > 128 * 1024) throw Error('Project metadata exceeds the 128 KB limit.');
-  // Validate the serialized manifest through the same parser used on import.
-  parseProject(await manifest.text());
-  const zip = await buildStoredZip([{ name: 'project.json', blob: manifest }, ...items]);
-  return { zip, name: draftFilename(copy.title) };
 }

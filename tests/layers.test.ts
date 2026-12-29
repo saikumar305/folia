@@ -51,7 +51,7 @@ test('parser rejects invalid opacity and non-boolean layer flags', () => {
     { locked: 'true' },
     { hidden: null },
   ]) {
-    assert.throws(() => read({ ...base, ...invalid }), /Folia project ZIP/);
+    assert.throws(() => read({ ...base, ...invalid }), /Invalid Folia project data/);
   }
 });
 

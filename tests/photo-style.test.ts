@@ -26,7 +26,7 @@ test('borderColor and shadow round-trip and are rejected when invalid', () => {
     { shadow: 12.5 },
     { shadow: '50' },
   ]) {
-    assert.throws(() => read({ ...styled, ...invalid }), /Folia project ZIP/);
+    assert.throws(() => read({ ...styled, ...invalid }), /Invalid Folia project data/);
   }
 });
 
