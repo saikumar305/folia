@@ -8,8 +8,9 @@ const patterns = new Map<string, CanvasPattern | null>();
 function paperGrain(ctx: CanvasRenderingContext2D, light: string, dark: string) {
   const key = `${light}|${dark}`;
   if (patterns.has(key)) return patterns.get(key) ?? null;
+  const size = 128;
   const tile = document.createElement('canvas');
-  tile.width = tile.height = 64;
+  tile.width = tile.height = size;
   const tctx = tile.getContext('2d');
   if (!tctx) return null;
   let s = 1337;
@@ -17,22 +18,35 @@ function paperGrain(ctx: CanvasRenderingContext2D, light: string, dark: string) 
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };
-  // Fine cotton speckles.
-  for (let i = 0; i < 180; i++) {
-    tctx.fillStyle = rand() > 0.45 ? dark : light;
-    tctx.fillRect(rand() * 64, rand() * 64, 1 + rand() * 1.4, 1 + rand() * 1.2);
+  // Soft rag-paper mottling patches for organic surface depth.
+  for (let i = 0; i < 64; i++) {
+    tctx.fillStyle = rand() > 0.5 ? dark : light;
+    tctx.globalAlpha = 0.28;
+    const r = 4 + rand() * 14;
+    tctx.beginPath();
+    tctx.arc(rand() * size, rand() * size, r, 0, Math.PI * 2);
+    tctx.fill();
   }
-  // Tiny stray paper fibre wisps.
+  tctx.globalAlpha = 1;
+  // Fine cotton speckles.
+  for (let i = 0; i < 420; i++) {
+    tctx.fillStyle = rand() > 0.45 ? dark : light;
+    tctx.fillRect(rand() * size, rand() * size, 1 + rand() * 1.4, 1 + rand() * 1.2);
+  }
+  // Tiny stray curved paper fibre wisps.
   tctx.lineWidth = 0.7;
-  for (let i = 0; i < 28; i++) {
-    const x = rand() * 64;
-    const y = rand() * 64;
+  for (let i = 0; i < 56; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
     const a = rand() * Math.PI * 2;
-    const len = 3 + rand() * 6;
+    const len = 3 + rand() * 8;
+    const bend = (rand() - 0.5) * 3;
+    const mx = x + Math.cos(a) * len * 0.5 - Math.sin(a) * bend;
+    const my = y + Math.sin(a) * len * 0.5 + Math.cos(a) * bend;
     tctx.strokeStyle = rand() > 0.5 ? dark : light;
     tctx.beginPath();
     tctx.moveTo(x, y);
-    tctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+    tctx.quadraticCurveTo(mx, my, x + Math.cos(a) * len, y + Math.sin(a) * len);
     tctx.stroke();
   }
   const pat = ctx.createPattern(tile, 'repeat');
@@ -61,7 +75,8 @@ export function clipPaper(
     masks.set(layer, mask);
   }
   const palette = paperPalette(borderColor);
-  ctx.fillStyle = palette.backing;
+  // Outer bright fibrous cotton lip casts the natural lift shadow cleanly off dark or light backdrops.
+  ctx.fillStyle = palette.outer;
   if (shadow) {
     ctx.save();
     ctx.shadowBlur = shadow.blur;
@@ -72,13 +87,14 @@ export function clipPaper(
   } else ctx.fill(mask.outline);
 
   ctx.clip(mask.outline);
-  ctx.fillStyle = palette.pulp;
+  // Warm backing rim revealed along the inner shoulder of the tear.
+  ctx.fillStyle = palette.backing;
   ctx.fill(mask.fibres);
 
   const grain = paperGrain(ctx, palette.grainLight, palette.grainDark);
   if (grain) {
     ctx.fillStyle = grain;
-    ctx.fill(mask.fibres);
+    ctx.fill(mask.outline);
   }
 
   // Delicate inner crease separates the photo emulsion from the exposed cotton core.

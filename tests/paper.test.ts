@@ -115,3 +115,43 @@ test('all built-in shapes combine cleanly with torn paper inside layer bounds', 
   const explicit = paperShadow(80, 1);
   assert.ok(explicit.blur > natural.blur);
 });
+
+test('all three paper bands stay inside frame bounds and remain strictly concentric', () => {
+  const sampleBand = (band: 0 | 1 | 2, edge: 'All' | 'Top' | 'Bottom' | 'Left' | 'Right') => {
+    const pts: number[][] = [];
+    const push = (x: number, y: number) => pts.push([x, y]);
+    tracePaper(
+      { moveTo: push, lineTo: push, closePath() {} },
+      600,
+      480,
+      { edge, depth: 85 },
+      'bands',
+      0,
+      band,
+    );
+    return pts;
+  };
+  const nearestY = (pts: number[][], xTarget: number, sign: 1 | -1) => {
+    const candidates = pts.filter(([x, y]) => Math.abs(x - xTarget) < 2 && Math.sign(y) === sign);
+    return candidates.reduce((best, p) =>
+      Math.abs(p[0] - xTarget) < Math.abs(best[0] - xTarget) ? p : best,
+    )[1];
+  };
+  for (const edge of ['All', 'Top', 'Bottom', 'Left', 'Right'] as const) {
+    const outer = sampleBand(0, edge);
+    const backing = sampleBand(1, edge);
+    const image = sampleBand(2, edge);
+    for (const pts of [outer, backing, image]) {
+      assert.ok(pts.every(([x, y]) => Math.abs(x) <= 300 && Math.abs(y) <= 240));
+    }
+    if (edge === 'Top' || edge === 'Bottom' || edge === 'All') {
+      const sign: 1 | -1 = edge === 'Bottom' ? 1 : -1;
+      for (let x = -180; x <= 180; x += 20) {
+        const d0 = Math.abs(nearestY(outer, x, sign));
+        const d1 = Math.abs(nearestY(backing, x, sign));
+        const d2 = Math.abs(nearestY(image, x, sign));
+        assert.ok(d0 > d1 && d1 > d2, `${edge} band order failed at x=${x}: ${d0}, ${d1}, ${d2}`);
+      }
+    }
+  }
+});

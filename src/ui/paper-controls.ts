@@ -35,14 +35,14 @@ function swatch(edge: PaperEdge, shape?: Shape, borderColor?: string) {
   const fibres = path(1);
   const image = path(2);
   ctx.save();
-  ctx.shadowBlur = 14;
+  ctx.shadowBlur = 16;
   ctx.shadowOffsetY = 6;
-  ctx.shadowColor = 'rgba(28, 20, 12, 0.28)';
-  ctx.fillStyle = palette.backing;
+  ctx.shadowColor = 'rgba(24, 18, 12, 0.42)';
+  ctx.fillStyle = palette.outer;
   ctx.fill(outline);
   ctx.restore();
   ctx.clip(outline);
-  ctx.fillStyle = palette.pulp;
+  ctx.fillStyle = palette.backing;
   ctx.fill(fibres);
   ctx.clip(image);
   ctx.fillStyle = gradient;
