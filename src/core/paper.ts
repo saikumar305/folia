@@ -29,11 +29,12 @@ function sourceHash(source: string) {
 
 function tearProfile(key: number, d: number, depth: number, band: 0 | 1 | 2) {
   const rough =
-    0.34 +
+    0.37 +
     0.26 * smoothNoise(key, d / 165) +
     0.18 * smoothNoise(key + 11, d / 54) +
-    0.095 * smoothNoise(key + 23, d / 18) +
-    0.048 * smoothNoise(key + 37, d / 5.4) +
+    0.14 * smoothNoise(key + 23, d / 18) +
+    0.07 * smoothNoise(key + 31, d / 10) +
+    0.065 * smoothNoise(key + 37, d / 5.4) +
     0.024 * smoothNoise(key + 49, d / 2.2);
   // Independent pulp thickness swells into wide torn pockets and pinches to thin wisps.
   const pulpWave = clamp(
