@@ -92,7 +92,7 @@ try {
     assert.equal(await download.failure(), null);
     await click('Close dialog');
     await click('Export');
-    assert.ok(await button('Download all (.zip)').isVisible());
+    assert.ok(await button('Download all').isVisible());
     await page.keyboard.press('Escape');
     await page.locator('#modal').waitFor({ state: 'hidden' });
     for (const [preset, style] of [

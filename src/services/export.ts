@@ -61,12 +61,6 @@ export async function slides(
     files.push(await renderSlide(p, images, i, progress, signal, musicCache));
   return files;
 }
-export async function bundle(files: File[]) {
-  const { default: JSZip } = await import('jszip');
-  const zip = new JSZip();
-  for (const f of files) zip.file(f.name, f);
-  return zip.generateAsync({ type: 'blob' });
-}
 export function download(data: Blob, name: string) {
   const link = document.createElement('a');
   link.download = name;

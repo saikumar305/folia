@@ -55,12 +55,12 @@ Select a photo or clip, tap **Edit → Paper**, and choose a single edge or **Al
 
 ## Files and limits
 
-- JPEG stills go to `Pictures/Folia`. MP4 videos go to `Movies/Folia`. The browser also offers individual downloads and ZIP export.
+- JPEG stills go to `Pictures/Folia`. MP4 videos go to `Movies/Folia`. The browser also offers individual slide downloads and a **Download all** button.
 - Prefer H.264 MP4 with AAC audio. Other sources depend on the device decoder. The editor uses WebCodecs for H.264 and a bundled AAC encoder when needed.
 - Up to 20 slides, 60 seconds per clip, 24 fps output, 1080 pixels wide with a 720-pixel fallback on supported devices. Shorter clips hold their last frame. Long or high-resolution projects can run out of local memory or storage.
-- Each imported project and the original draft have separate local storage in IndexedDB. **Start blank** retains the media tray. **Clear local project** removes it. Export before clearing app data.
+- Each project draft is stored locally in IndexedDB. **Start blank** retains the media tray. **Clear local project** removes it. Export before clearing app data.
 - Android 10+ with a current Android System WebView and H.264 encoder is required for video export. The Android package includes the editor and codecs and requests no internet or broad storage access. Sharing uses Android's share sheet.
-- Folia Studio installs as `in.saikumar.folia.studio` alongside Folia Video. Existing app data stays with the previous installation. Reopen project ZIPs in Studio.
+- Folia Studio installs as `in.saikumar.folia.studio` alongside Folia Video. Existing app data stays with the previous installation.
 
 ## Development
 

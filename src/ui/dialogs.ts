@@ -8,7 +8,7 @@ import { streamingGalleryActions } from './android.ts';
 import { height, WIDTH, type Project } from '../core/model.ts';
 import { render } from '../editor/render.ts';
 import { canvas, type Images } from '../services/images.ts';
-import { bundle, download, renderSlide, slides, validateExportMedia } from '../services/export.ts';
+import { download, renderSlide, slides, validateExportMedia } from '../services/export.ts';
 import { button, get } from './dom.ts';
 
 const modal = get<HTMLDialogElement>('modal');
@@ -227,19 +227,36 @@ export async function exportProject(p: Project, images: Images) {
     }
 
     if (p.count > 1) {
-      const zip = button('Download all (.zip)', 'Download', () => {
+      const downloadAll = button('Download all', 'Download', () => {
         void run(async () => {
-          const files = await slides(p, images, progress, controller.signal);
-          controller.signal.throwIfAborted();
-          const archive = await bundle(files);
-          controller.signal.throwIfAborted();
-          download(archive, 'folia-carousel.zip');
-          status.textContent = 'All slides rendered.';
+          let downloaded = 0;
+          try {
+            for (let i = 0; i < p.count; i++) {
+              controller.signal.throwIfAborted();
+              const file = await renderSlide(p, images, i, progress, controller.signal, musicCache);
+              controller.signal.throwIfAborted();
+              download(file, file.name);
+              downloaded++;
+              status.textContent = 'Downloaded ' + downloaded + ' of ' + p.count + ' slides.';
+              if (i < p.count - 1) await new Promise((r) => setTimeout(r, 220));
+            }
+            status.textContent = 'All ' + p.count + ' slides downloaded.';
+          } catch (error) {
+            if (!controller.signal.aborted) {
+              status.textContent =
+                'Downloaded ' +
+                downloaded +
+                ' of ' +
+                p.count +
+                ' slides. ' +
+                (error instanceof Error ? error.message : 'Try fewer slides.');
+            }
+          }
         });
       });
-      zip.className = 'primary';
-      actions.push(zip);
-      content.append(zip);
+      downloadAll.className = 'primary';
+      actions.push(downloadAll);
+      content.append(downloadAll);
     }
     if (typeof navigator.share === 'function') {
       const prepare = button('Prepare media to share', 'Share2', () => {
