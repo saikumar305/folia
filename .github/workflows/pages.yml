@@ -5,6 +5,22 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [main]
+  pull_request_target:
+    types: [labeled, unlabeled, synchronize, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to preview under /pr-<number>/
+        required: true
+        type: string
+      action:
+        description: Deploy or remove this PR preview
+        required: true
+        default: deploy
+        type: choice
+        options:
+          - deploy
+          - remove
 
 permissions:
   contents: read
@@ -16,69 +32,230 @@ concurrency:
 jobs:
   build:
     if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      ) ||
+      (
+        github.event_name == 'pull_request_target' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        (
+          ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'preview') ||
+          ((github.event.action == 'synchronize' || github.event.action == 'reopened') && contains(github.event.pull_request.labels.*.name, 'preview')) ||
+          github.event.action == 'closed'
+        )
+      )
+    permissions:
+      contents: write
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      current: ${{ steps.current.outputs.current }}
+      current: ${{ steps.meta.outputs.current }}
+      deploy_needed: ${{ steps.persist.outputs.deploy_needed }}
+      mode: ${{ steps.meta.outputs.mode }}
+      pr_number: ${{ steps.meta.outputs.pr_number }}
+      source_sha: ${{ steps.meta.outputs.source_sha }}
+      preview_url: ${{ steps.meta.outputs.preview_url }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          persist-credentials: false
-      - name: Check that the successful commit is still main
-        id: current
+      - name: Resolve deploy target
+        id: meta
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          MAIN_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_ACTION: ${{ github.event.action }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          INPUT_PR: ${{ inputs.pr_number }}
+          INPUT_ACTION: ${{ inputs.action }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
         run: |
-          main_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
-          if [ "$main_sha" = "$SOURCE_SHA" ]; then
+          BASE_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [[ ! "$INPUT_PR" =~ ^[0-9]+$ ]]; then
+              echo "pr_number must be numeric." >&2
+              exit 1
+            fi
+            echo "pr_number=${INPUT_PR}" >> "$GITHUB_OUTPUT"
+            echo "preview_url=${BASE_URL}/pr-${INPUT_PR}/" >> "$GITHUB_OUTPUT"
+            if [ "$INPUT_ACTION" = "remove" ]; then
+              echo "mode=pr-remove" >> "$GITHUB_OUTPUT"
+              echo "current=true" >> "$GITHUB_OUTPUT"
+              echo "source_sha=" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            PR_JSON="$(gh api "repos/$GITHUB_REPOSITORY/pulls/${INPUT_PR}")"
+            HEAD_REPO="$(jq -r '.head.repo.full_name // ""' <<< "$PR_JSON")"
+            if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+              echo "Refusing to build PR #${INPUT_PR} from fork '${HEAD_REPO}'." >&2
+              exit 1
+            fi
+            SOURCE_SHA="$(jq -r '.head.sha' <<< "$PR_JSON")"
+            echo "mode=pr-deploy" >> "$GITHUB_OUTPUT"
             echo "current=true" >> "$GITHUB_OUTPUT"
+            echo "source_sha=${SOURCE_SHA}" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "pull_request_target" ]; then
+            echo "pr_number=${PR_NUMBER}" >> "$GITHUB_OUTPUT"
+            echo "preview_url=${BASE_URL}/pr-${PR_NUMBER}/" >> "$GITHUB_OUTPUT"
+            if [ "$PR_ACTION" = "unlabeled" ] || [ "$PR_ACTION" = "closed" ]; then
+              echo "mode=pr-remove" >> "$GITHUB_OUTPUT"
+              echo "current=true" >> "$GITHUB_OUTPUT"
+              echo "source_sha=" >> "$GITHUB_OUTPUT"
+            else
+              echo "mode=pr-deploy" >> "$GITHUB_OUTPUT"
+              echo "current=true" >> "$GITHUB_OUTPUT"
+              echo "source_sha=${PR_HEAD_SHA}" >> "$GITHUB_OUTPUT"
+            fi
           else
-            echo "current=false" >> "$GITHUB_OUTPUT"
-            echo "A newer main commit exists; skip this deployment."
+            main_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+            echo "mode=main" >> "$GITHUB_OUTPUT"
+            echo "pr_number=" >> "$GITHUB_OUTPUT"
+            echo "source_sha=${MAIN_RUN_SHA}" >> "$GITHUB_OUTPUT"
+            echo "preview_url=${BASE_URL}/" >> "$GITHUB_OUTPUT"
+            if [ "$main_sha" = "$MAIN_RUN_SHA" ]; then
+              echo "current=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "current=false" >> "$GITHUB_OUTPUT"
+              echo "A newer main commit exists; skip this deployment."
+            fi
           fi
+
+      - name: Checkout source
+        if: steps.meta.outputs.current == 'true' && steps.meta.outputs.mode != 'pr-remove'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.meta.outputs.source_sha }}
+          persist-credentials: false
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.current.outputs.current == 'true'
+        if: steps.meta.outputs.current == 'true' && steps.meta.outputs.mode != 'pr-remove'
         with:
           node-version: 24
           cache: npm
+
       - name: Build verified source
-        if: steps.current.outputs.current == 'true'
+        if: steps.meta.outputs.current == 'true' && steps.meta.outputs.mode != 'pr-remove'
+        env:
+          SOURCE_SHA: ${{ steps.meta.outputs.source_sha }}
         run: |
           npm ci
           npm run build -- --base=./
           touch dist/.nojekyll
           printf '%s\n' "$SOURCE_SHA" > dist/version.txt
-        env:
-          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
-        if: steps.current.outputs.current == 'true'
+
+      - name: Checkout gh-pages state
+        if: steps.meta.outputs.current == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: dist
+          ref: gh-pages
+          path: _site
+          fetch-depth: 1
+
+      - name: Assemble site with PR previews
+        if: steps.meta.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ steps.meta.outputs.mode }}
+          PR_NUMBER: ${{ steps.meta.outputs.pr_number }}
+        run: |
+          touch _site/.nojekyll
+          if [ "$MODE" = "pr-deploy" ]; then
+            TARGET="_site/pr-${PR_NUMBER}"
+            rm -rf "$TARGET"
+            mkdir -p "$TARGET"
+            cp -a dist/. "$TARGET/"
+            touch "$TARGET/.nojekyll"
+          elif [ "$MODE" = "pr-remove" ]; then
+            rm -rf "_site/pr-${PR_NUMBER}"
+          else
+            # Replace root files from main while preserving active pr-* previews.
+            find _site -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'pr-*' -exec rm -rf {} +
+            cp -a dist/. _site/
+            touch _site/.nojekyll
+            # Prune previews for PRs that are already closed or merged.
+            for dir in _site/pr-*; do
+              [ -d "$dir" ] || continue
+              num="${dir#_site/pr-}"
+              [[ "$num" =~ ^[0-9]+$ ]] || continue
+              state="$(gh api "repos/$GITHUB_REPOSITORY/pulls/${num}" --jq '.state' 2>/dev/null || echo '')"
+              if [ "$state" = "closed" ]; then
+                echo "Removing stale preview for closed PR #${num}"
+                rm -rf "$dir"
+              fi
+            done
+          fi
+
+      - name: Persist previews to gh-pages branch
+        id: persist
+        if: steps.meta.outputs.current == 'true'
+        env:
+          MODE: ${{ steps.meta.outputs.mode }}
+          PR_NUMBER: ${{ steps.meta.outputs.pr_number }}
+          SOURCE_SHA: ${{ steps.meta.outputs.source_sha }}
+        run: |
+          cd _site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No gh-pages changes to commit."
+            if [ "$MODE" = "pr-remove" ]; then
+              echo "deploy_needed=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "deploy_needed=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            if [ "$MODE" = "pr-deploy" ]; then
+              MSG="Deploy preview for PR #${PR_NUMBER} (${SOURCE_SHA:0:7})"
+            elif [ "$MODE" = "pr-remove" ]; then
+              MSG="Remove preview for PR #${PR_NUMBER}"
+            else
+              MSG="Deploy main (${SOURCE_SHA:0:7})"
+            fi
+            git commit -m "$MSG"
+            git push origin gh-pages
+            echo "deploy_needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Strip .git before Pages upload
+        if: steps.meta.outputs.current == 'true' && steps.persist.outputs.deploy_needed == 'true'
+        run: rm -rf _site/.git
+
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        if: steps.meta.outputs.current == 'true' && steps.persist.outputs.deploy_needed == 'true'
+        with:
+          path: _site
 
   deploy:
     needs: build
-    if: needs.build.outputs.current == 'true'
+    if: needs.build.outputs.current == 'true' && needs.build.outputs.deploy_needed == 'true'
     permissions:
       pages: write
       id-token: write
       contents: read
+      pull-requests: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ needs.build.outputs.preview_url }}
     steps:
       - name: Recheck main before deploying
         id: current
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          MODE: ${{ needs.build.outputs.mode }}
+          SOURCE_SHA: ${{ needs.build.outputs.source_sha }}
         run: |
+          if [ "$MODE" != "main" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           main_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
           if [ "$main_sha" = "$SOURCE_SHA" ]; then
             echo "current=true" >> "$GITHUB_OUTPUT"
@@ -86,6 +263,26 @@ jobs:
             echo "current=false" >> "$GITHUB_OUTPUT"
             echo "A newer main commit exists; skip this deployment."
           fi
+
       - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
         id: deployment
         if: steps.current.outputs.current == 'true'
+
+      - name: Post or update PR preview comment
+        if: needs.build.outputs.mode == 'pr-deploy' && steps.current.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ needs.build.outputs.pr_number }}
+          PREVIEW_URL: ${{ needs.build.outputs.preview_url }}
+          SOURCE_SHA: ${{ needs.build.outputs.source_sha }}
+        run: |
+          MARKER="<!-- folia-pages-preview -->"
+          BODY=$(printf '%s\n### Live GitHub Pages preview\n\nPreview for commit `%s`: %s\n' "$MARKER" "${SOURCE_SHA:0:7}" "$PREVIEW_URL")
+          COMMENT_ID=$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" --paginate \
+            --jq ".[] | select(.body | contains(\"${MARKER}\")) | .id" | head -n 1)
+          if [ -n "$COMMENT_ID" ]; then
+            gh api -X PATCH "repos/${REPO}/issues/comments/${COMMENT_ID}" -f body="$BODY" >/dev/null
+          else
+            gh api -X POST "repos/${REPO}/issues/${PR_NUMBER}/comments" -f body="$BODY" >/dev/null
+          fi
