@@ -306,3 +306,125 @@
     padding: 4px;
   }
 }
+.sticker-toolbar {
+  position: sticky;
+  top: -10px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: white;
+  margin: -10px -15px 0;
+  padding: 10px 15px 10px;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 760px) {
+  .sticker-toolbar {
+    top: -12px;
+    margin: -12px -14px 0;
+    padding: 10px 14px 8px;
+  }
+}
+.sticker-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.sticker-chips::-webkit-scrollbar {
+  display: none;
+}
+.sticker-chips button {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #f3f3f7;
+  color: #414451;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sticker-chips button:hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+.sticker-chips button[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+}
+.sticker-pack legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pack-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f0f0f5;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stickers button {
+  transition:
+    transform 120ms ease,
+    background 120ms ease,
+    border-color 120ms ease;
+}
+.stickers button:hover {
+  transform: translateY(-1px);
+}
+#panel .grid.stickers.rich-stickers {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#panel .grid.stickers.rich-stickers button {
+  flex-direction: column;
+  gap: 4px;
+  min-height: 82px;
+  padding: 8px 4px 6px;
+  background: linear-gradient(180deg, #fafafa 0%, #f1f1f5 100%);
+  border: 1px solid #e7e7ee;
+}
+#panel .grid.stickers.rich-stickers canvas {
+  width: 50px;
+  height: 50px;
+}
+.sticker-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: #4d505e;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+#panel .grid.stickers.classics button {
+  background: #262430;
+  color: #ffd353;
+  border: 1px solid #353242;
+}
+#panel .grid.stickers.classics button:hover {
+  background: #353242;
+  border-color: #ffd353;
+}
+.sticker-empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 18px 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stickers button {
+    transition: none;
+  }
+  .stickers button:hover {
+    transform: none;
+  }
+}

@@ -1,4 +1,5 @@
 import { slideColor } from '../core/backgrounds.ts';
+import { isRichSticker } from '../core/sticker-packs.ts';
 import { drawLoop } from './motion.ts';
 import { drawText } from './lettering.ts';
 import { fitArt } from './art.ts';
@@ -22,7 +23,7 @@ let layerBuffer: HTMLCanvasElement | undefined;
 
 export function needsComposite(layer: Layer, alpha: number) {
   if (alpha <= 0 || alpha >= 1) return false;
-  if (layer.kind === 'sticker') return false;
+  if (layer.kind === 'sticker') return !layer.motion && isRichSticker(layer.design);
   if (layer.kind === 'photo') return layer.border > 0 || Boolean(layer.tear || layer.shadow);
   return Boolean(layer.box || (layer.effect && layer.effect !== 'Plain') || (layer.wave ?? 0) > 0);
 }
@@ -109,7 +110,7 @@ function paintComposited(
       ? Math.ceil(Math.max(layer.w, layer.h) * 0.45)
       : layer.kind === 'photo'
         ? Math.max(layer.tear ? 24 : 0, layer.shadow ? Math.ceil((180 * layer.shadow) / 100) : 0)
-        : 0;
+        : Math.ceil(Math.max(layer.w, layer.h) * 0.2);
   const boxW = layer.w + 2 * pad;
   const boxH = layer.h + 2 * pad;
   const matrix = ctx.getTransform();

@@ -272,6 +272,33 @@ try {
       true,
     );
     await click('Unlock');
+    // Verify upgraded Stickers picker: search, 1-tap category chips, and 3D sticker insertion
+    await page.locator('#close').click();
+    await click('Stickers');
+    await page.getByRole('button', { name: '3D Heart', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Polaroid', exact: true }).waitFor();
+    const searchBox = page.getByLabel('Search stickers', { exact: true });
+    await searchBox.fill('polaroid');
+    assert.equal(
+      await page.getByRole('button', { name: 'Polaroid', exact: true }).isVisible(),
+      true,
+    );
+    assert.equal(
+      await page.getByRole('button', { name: '3D Heart', exact: true }).isVisible(),
+      false,
+    );
+    await searchBox.fill('');
+    await page.locator('.sticker-chips').getByRole('button', { name: '3D', exact: true }).click();
+    assert.equal(
+      await page.getByRole('button', { name: '3D Heart', exact: true }).isVisible(),
+      true,
+    );
+    assert.equal(
+      await page.getByRole('button', { name: 'Polaroid', exact: true }).isVisible(),
+      false,
+    );
+    await page.getByRole('button', { name: '3D Heart', exact: true }).click();
+    await page.getByRole('heading', { name: 'Edit sticker' }).waitFor();
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Passed', width, height);

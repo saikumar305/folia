@@ -1,4 +1,6 @@
 import { trails, stickers, type StickerId } from '../core/art.ts';
+import { isRichSticker } from '../core/sticker-packs.ts';
+import { drawRichSticker } from './sticker-art.ts';
 import type { Frame, Layer, Point } from '../core/model.ts';
 import { contains, rotate } from '../core/geometry.ts';
 
@@ -21,6 +23,11 @@ export function fitArt(
   clip = false,
 ) {
   const transform = ctx.getTransform();
+  if (!clip && isRichSticker(id)) {
+    drawRichSticker(ctx, id, w, h, String(ctx.fillStyle));
+    ctx.setTransform(transform);
+    return;
+  }
   ctx.translate(-w / 2, -h / 2);
   ctx.scale(w / 100, h / 100);
   if (clip) ctx.clip(artwork(id));
