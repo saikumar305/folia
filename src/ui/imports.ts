@@ -61,6 +61,7 @@ export function imports(e: Editor, onFinish: () => void) {
       });
       if (keys.length > 1) toast('Added to slide ' + (slide + 1) + '. Other files saved to Media.');
     } else if (target && e.project.layers.includes(target)) {
+      if (target.locked) return;
       e.fillSlot(target, keys[0]);
       if (keys.length > 1) toast('Filled slot. Other files saved to Media.');
     } else if (!e.project.layers.length || isUntouchedExample(e.project)) {

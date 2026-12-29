@@ -10,6 +10,7 @@ type SlotEntry = {
   el: HTMLDivElement;
   btn: HTMLButtonElement;
   target: Photo | { slide: number };
+  locked: boolean;
 };
 
 export function stage(editor: Editor) {
@@ -27,6 +28,7 @@ export function stage(editor: Editor) {
     const desired: {
       key: string;
       scene: boolean;
+      locked: boolean;
       x: number;
       y: number;
       w: number;
@@ -41,15 +43,17 @@ export function stage(editor: Editor) {
       const layer = p.layers[i];
       if (!isEmptySlot(layer) || layer.hidden) continue;
       emptyCount++;
+      const locked = Boolean(layer.locked);
       desired.push({
         key: 'layer:' + (layer.id ?? i),
         scene: false,
+        locked,
         x: layer.x,
         y: layer.y,
         w: layer.w,
         h: layer.h,
         angle: layer.angle,
-        label: 'Add photo or video to slot ' + emptyCount,
+        label: (locked ? 'Locked empty slot ' : 'Add photo or video to slot ') + emptyCount,
         target: layer,
       });
     }
@@ -58,6 +62,7 @@ export function stage(editor: Editor) {
       desired.push({
         key: 'slide:' + i,
         scene: true,
+        locked: false,
         x: (i + 0.5) * WIDTH,
         y: h / 2,
         w: WIDTH,
@@ -78,21 +83,24 @@ export function stage(editor: Editor) {
         btn.type = 'button';
         btn.className = 'slot-add';
         btn.append(iconNode('Plus', 2.2));
-        const created: SlotEntry = { el, btn, target: item.target };
-        btn.onpointerdown = (ev) => ev.stopPropagation();
+        const created: SlotEntry = { el, btn, target: item.target, locked: item.locked };
+        btn.onpointerdown = (ev) => {
+          if (!created.locked) ev.stopPropagation();
+        };
         btn.onclick = () => {
-          if (editor.pan) return;
+          if (editor.pan || created.locked) return;
           editor.pickMedia(created.target);
         };
         const dropTarget = item.scene ? btn : el;
         dropTarget.ondragover = (ev) => {
-          if (!ev.dataTransfer?.types.includes('Files')) return;
+          if (created.locked || !ev.dataTransfer?.types.includes('Files')) return;
           ev.preventDefault();
           ev.stopPropagation();
           el.classList.add('is-drop');
         };
         dropTarget.ondragleave = () => el.classList.remove('is-drop');
         dropTarget.ondrop = (ev) => {
+          if (created.locked) return;
           const files = Array.from(ev.dataTransfer?.files ?? []);
           if (!files.length) return;
           ev.preventDefault();
@@ -105,8 +113,12 @@ export function stage(editor: Editor) {
         slotNodes.set(item.key, entry);
       }
       entry.target = item.target;
+      entry.locked = item.locked;
+      entry.btn.disabled = item.locked;
       entry.el.classList.toggle('is-scene', item.scene);
+      entry.el.classList.toggle('is-locked', item.locked);
       entry.el.classList.toggle('is-selected', !item.scene && editor.selected === item.target);
+      if (item.locked) entry.el.classList.remove('is-drop');
       const pxW = item.w * s;
       const pxH = item.h * s;
       Object.assign(entry.el.style, {

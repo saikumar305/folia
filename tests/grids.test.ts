@@ -100,3 +100,19 @@ test('export validation and project parser accept empty grid slots', () => {
     /Invalid Folia project data/,
   );
 });
+
+test('applySlideGrid preserves a spanning Panorama and seam-crossing photos', () => {
+  const p = blank();
+  const panorama = photo('pano', 1.5 * WIDTH, height(p) / 2, 3 * WIDTH, height(p));
+  const seamPhoto = photo('seam', WIDTH, height(p) / 2, 600, 600);
+  const slide2Photo = photo('s2', 1.5 * WIDTH, height(p) / 2, WIDTH, height(p));
+  p.layers.push(panorama, seamPhoto, slide2Photo);
+
+  const res = applySlideGrid(p, 1, 'grid-4', 0, 0);
+  assert.equal(res.empty, 3);
+  assert.ok(p.layers.includes(panorama), '3-slide Panorama must stay intact');
+  assert.equal(panorama.w, 3 * WIDTH);
+  assert.equal(panorama.x, 1.5 * WIDTH);
+  assert.ok(p.layers.includes(seamPhoto), 'seam-crossing photo must stay intact');
+  assert.ok(!p.layers.includes(slide2Photo), 'contained slide 2 photo placed into grid');
+});

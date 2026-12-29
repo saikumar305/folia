@@ -249,6 +249,29 @@ try {
       'right edge moved when dragging left edge',
     );
     await shot('four-handles');
+    // Verify selecting an empty slot and opening Media retains the slot and fills it
+    await click('Media');
+    await page.getByText('Tap a file to fill the selected empty slot.').waitFor();
+    await click('Add media 1');
+    await page.waitForFunction(
+      () => document.querySelectorAll('#empty-slots .slot-placeholder:not(.is-scene)').length === 3,
+    );
+    await click('Undo');
+    assert.equal(await page.locator('#empty-slots .slot-placeholder:not(.is-scene)').count(), 4);
+    // Verify locking an empty slot disables its + button
+    const nextSlot = await page
+      .locator('#empty-slots .slot-placeholder:not(.is-scene)')
+      .first()
+      .boundingBox();
+    await page.mouse.click(nextSlot.x + 8, nextSlot.y + 8);
+    await click('Edit');
+    await page.locator('.photo-tools').getByText('Layers').click();
+    await click('Lock');
+    assert.equal(
+      await page.locator('#empty-slots .slot-placeholder.is-locked .slot-add').first().isDisabled(),
+      true,
+    );
+    await click('Unlock');
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Passed', width, height);

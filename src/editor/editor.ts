@@ -138,7 +138,7 @@ export class Editor {
     this.insert(photo(id, this.center, height(this.project) / 2, w, w / ratio));
   }
   fillSlot(slot: Photo, id: string) {
-    if (!this.project.layers.includes(slot)) return;
+    if (!this.project.layers.includes(slot) || slot.locked) return;
     this.change(() => {
       Object.assign(slot, {
         source: id,

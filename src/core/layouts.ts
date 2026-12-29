@@ -1,6 +1,5 @@
 import { resizeSlides, setAllColors } from './backgrounds.ts';
 import { extent } from './geometry.ts';
-import { slideAt } from './slide-order.ts';
 import {
   photo,
   WIDTH,
@@ -180,9 +179,13 @@ export function applySlideGrid(
 ) {
   const target = clamp(Math.floor(slideIndex), 0, p.count - 1);
   const slots = gridFrames(p, target, gridId, gap, padding);
-  const removable = p.layers.filter(
-    (l): l is Photo => l.kind === 'photo' && !l.locked && slideAt(p, l.x) === target,
-  );
+  const start = target * WIDTH;
+  const end = (target + 1) * WIDTH;
+  const removable = p.layers.filter((l): l is Photo => {
+    if (l.kind !== 'photo' || l.locked) return false;
+    const rx = extent(l).x;
+    return l.x - rx >= start - 1 && l.x + rx <= end + 1;
+  });
   const existing = keepExisting ? removable.filter((l) => Boolean(l.source)) : [];
   const firstIndex = removable.length ? p.layers.indexOf(removable[0]) : -1;
   const removeSet = new Set(removable);

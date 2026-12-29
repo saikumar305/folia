@@ -62,7 +62,9 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     if (tab === 'Background' || tab === 'Layouts')
       targetSlide = slideAt(e.project, e.selected?.x ?? e.center);
     active = tab;
-    if (tab !== 'Edit') e.selected = undefined;
+    const keepEmptySlot =
+      tab === 'Media' && e.selected && isEmptySlot(e.selected) && !e.selected.locked;
+    if (tab !== 'Edit' && !keepEmptySlot) e.selected = undefined;
     e.refresh();
   }
   for (const [label, icon] of Object.entries(tabs)) {
@@ -105,18 +107,19 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     title.textContent = own.length ? 'Your media' : 'Sample photos';
     panel.append(title);
     const group = grid();
-    const selectedEmpty = e.selected && isEmptySlot(e.selected) ? e.selected : undefined;
+    const selectedEmpty =
+      e.selected && isEmptySlot(e.selected) && !e.selected.locked ? e.selected : undefined;
     for (const [index, key] of (own.length ? own : sampleKeys).entries()) {
       const b = button(
         'Add media ' + (index + 1),
         undefined,
         () => {
-          if (selectedEmpty) e.fillSlot(selectedEmpty, key);
-          else e.addPhoto(key);
-          if (mobile.matches) {
-            active = undefined;
-            e.refresh();
-          }
+          if (selectedEmpty) {
+            e.fillSlot(selectedEmpty, key);
+            e.selected = undefined;
+          } else e.addPhoto(key);
+          if (mobile.matches) active = undefined;
+          e.refresh();
         },
         true,
       );
