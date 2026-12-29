@@ -6,8 +6,8 @@
     <meta name="application-name" content="Folia Studio 1.10.0" />
     <title>Folia Studio · Carousel Editor</title>
     <link rel="icon" href="./logo.svg" />
-    <script type="module" crossorigin src="./assets/index-DXcK3oBJ.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BY2JJZjH.css">
+    <script type="module" crossorigin src="./assets/index-CTkz_UdP.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Dqis7P7z.css">
   </head>
   <body>
     <header>
@@ -30,6 +30,14 @@
       <aside id="sidebar">
         <div class="row">
           <h2 id="heading">Photos</h2>
+          <button
+            id="expand-panel"
+            aria-controls="panel"
+            aria-expanded="false"
+            aria-label="Expand panel"
+          >
+            <i data-icon="ChevronDown"></i>
+          </button>
           <button id="close" aria-label="Close panel"><i data-icon="X"></i></button>
         </div>
         <div id="panel"></div>
@@ -117,6 +125,15 @@
             <span class="divider"></span>
             <button id="fit" aria-label="Reset zoom" title="Reset zoom">
               <i data-icon="Maximize"></i>
+            </button>
+          </div>
+          <div class="row control pager">
+            <button id="previous-slide" aria-label="Previous slide">
+              <i data-icon="ChevronLeft"></i>
+            </button>
+            <span id="position" aria-live="polite"></span>
+            <button id="next-slide" aria-label="Next slide">
+              <i data-icon="ChevronRight"></i>
             </button>
           </div>
           <span id="dimensions"></span>
