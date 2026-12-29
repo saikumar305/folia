@@ -191,6 +191,87 @@ try {
     );
     await page.locator('.layer-row').first().getByLabel('Lock layer').click();
     assert.ok(await first.isDisabled());
+    // Verify empty scene + button and Slide grids with empty slot + buttons
+    await page.locator('#close').click();
+    await click('Add slide');
+    await page.locator('#count').getByText('4 slides').waitFor();
+    const emptySceneBtn = page.getByRole('button', {
+      name: 'Add photo or video to slide 4',
+      exact: true,
+    });
+    await emptySceneBtn.waitFor();
+    await click('Layouts');
+    await page.locator('#panel .slide-picker').getByRole('button', { name: 'Slide 4' }).click();
+    await shot('grids-panel');
+    await page.getByRole('button', { name: '2×2 grid for slide 4', exact: true }).click();
+    assert.equal(await page.locator('#empty-slots .slot-placeholder:not(.is-scene)').count(), 4);
+    await shot('empty-grid');
+    const tinyPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6z8AAAAASUVORK5CYII=',
+      'base64',
+    );
+    const chooserPromise = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Add photo or video to slot 1', exact: true }).click();
+    const chooser = await chooserPromise;
+    assert.equal(chooser.isMultiple(), false);
+    await chooser.setFiles({ name: 'slot.png', mimeType: 'image/png', buffer: tinyPng });
+    await page.waitForFunction(
+      () => document.querySelectorAll('#empty-slots .slot-placeholder:not(.is-scene)').length === 3,
+    );
+    await click('Undo');
+    assert.equal(await page.locator('#empty-slots .slot-placeholder:not(.is-scene)').count(), 4);
+    // Verify 4 independent edge resize handles keep the opposite side anchored
+    const slotBox = await page
+      .locator('#empty-slots .slot-placeholder:not(.is-scene)')
+      .first()
+      .boundingBox();
+    await page.mouse.click(slotBox.x + 8, slotBox.y + 8);
+    for (const edge of ['top', 'right', 'bottom', 'left']) {
+      assert.ok(await page.locator(`#selection [data-resize="${edge}"]`).isVisible());
+    }
+    const selBefore = await page.locator('#selection').boundingBox();
+    const leftHandle = await page.locator('#selection [data-resize="left"]').boundingBox();
+    await page.mouse.move(
+      leftHandle.x + leftHandle.width / 2,
+      leftHandle.y + leftHandle.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      leftHandle.x + leftHandle.width / 2 - 20,
+      leftHandle.y + leftHandle.height / 2,
+      { steps: 4 },
+    );
+    await page.mouse.up();
+    const selAfterLeft = await page.locator('#selection').boundingBox();
+    assert.ok(selAfterLeft.width > selBefore.width + 10);
+    assert.ok(
+      Math.abs(selAfterLeft.x + selAfterLeft.width - (selBefore.x + selBefore.width)) < 2,
+      'right edge moved when dragging left edge',
+    );
+    await shot('four-handles');
+    // Verify selecting an empty slot and opening Media retains the slot and fills it
+    await click('Media');
+    await page.getByText('Tap a file to fill the selected empty slot.').waitFor();
+    await click('Add media 1');
+    await page.waitForFunction(
+      () => document.querySelectorAll('#empty-slots .slot-placeholder:not(.is-scene)').length === 3,
+    );
+    await click('Undo');
+    assert.equal(await page.locator('#empty-slots .slot-placeholder:not(.is-scene)').count(), 4);
+    // Verify locking an empty slot disables its + button
+    const nextSlot = await page
+      .locator('#empty-slots .slot-placeholder:not(.is-scene)')
+      .first()
+      .boundingBox();
+    await page.mouse.click(nextSlot.x + 8, nextSlot.y + 8);
+    await click('Edit');
+    await page.locator('.photo-tools').getByText('Layers').click();
+    await click('Lock');
+    assert.equal(
+      await page.locator('#empty-slots .slot-placeholder.is-locked .slot-add').first().isDisabled(),
+      true,
+    );
+    await click('Unlock');
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Passed', width, height);

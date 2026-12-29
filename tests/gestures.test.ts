@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { photo } from '../src/core/model.ts';
-import { gesture, transformFrame, transformCrop } from '../src/core/gestures.ts';
+import { gesture, resizeEdge, transformFrame, transformCrop } from '../src/core/gestures.ts';
 
 const start = gesture([
   { x: 0, y: 0 },
@@ -38,4 +38,40 @@ test('crop follows rotated axes, clamps to available pixels and anchors pinch', 
   assert.equal(zoomed.zoom, 2);
   assert.equal(zoomed.focusX, 2 / 3);
   assert.equal(zoomed.focusY, 0.5);
+});
+test('all 4 edge handles resize independently and keep the opposite side anchored', () => {
+  const frame = photo('id', 500, 400, 200, 100, 0);
+
+  const right = resizeEdge(frame, 'right', { x: 40, y: 0 });
+  assert.deepEqual(right, { x: 520, y: 400, w: 240, h: 100 });
+  assert.equal(right.x - right.w / 2, 400);
+
+  const left = resizeEdge(frame, 'left', { x: -40, y: 0 });
+  assert.deepEqual(left, { x: 480, y: 400, w: 240, h: 100 });
+  assert.equal(left.x + left.w / 2, 600);
+
+  const bottom = resizeEdge(frame, 'bottom', { x: 0, y: 50 });
+  assert.deepEqual(bottom, { x: 500, y: 425, w: 200, h: 150 });
+  assert.equal(bottom.y - bottom.h / 2, 350);
+
+  const top = resizeEdge(frame, 'top', { x: 0, y: -50 });
+  assert.deepEqual(top, { x: 500, y: 375, w: 200, h: 150 });
+  assert.equal(top.y + top.h / 2, 450);
+
+  // Clamping past minimum still keeps the opposite edge anchored.
+  const clampedLeft = resizeEdge(frame, 'left', { x: 300, y: 0 });
+  assert.equal(clampedLeft.w, 30);
+  assert.equal(clampedLeft.x + clampedLeft.w / 2, 600);
+
+  const clampedTop = resizeEdge(frame, 'top', { x: 0, y: 300 });
+  assert.equal(clampedTop.h, 20);
+  assert.equal(clampedTop.y + clampedTop.h / 2, 450);
+
+  // Rotated 90°: local +x points world +y, so dragging local right down anchors local left (world top).
+  const rotated = photo('id', 500, 400, 200, 100, 90);
+  const rotRight = resizeEdge(rotated, 'right', { x: 0, y: 40 });
+  assert.ok(Math.abs(rotRight.x - 500) < 1e-6);
+  assert.ok(Math.abs(rotRight.y - 420) < 1e-6);
+  assert.equal(rotRight.w, 240);
+  assert.ok(Math.abs(rotRight.y - rotRight.w / 2 - 300) < 1e-6);
 });

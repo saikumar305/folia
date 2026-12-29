@@ -67,6 +67,8 @@ export type Project = {
   music?: { id: string; name: string; file: Blob; volume: number };
 };
 export const height = (p: Project) => formats[p.ratio];
+export const isEmptySlot = (layer: Layer): layer is Photo =>
+  layer.kind === 'photo' && !layer.source;
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
 export function shadowMetrics(shadow: number | undefined, scale: number) {
   const level = clamp(shadow ?? 0, 0, 100) / 100;

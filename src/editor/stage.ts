@@ -1,15 +1,147 @@
-import { get } from '../ui/dom.ts';
-import { WIDTH, height, clamp } from '../core/model.ts';
+import { get, iconNode } from '../ui/dom.ts';
+import { WIDTH, height, clamp, isEmptySlot, type Photo } from '../core/model.ts';
+import { isSlideEmpty } from '../core/layouts.ts';
 import { bindGestures } from './gestures.ts';
 import { extent } from '../core/geometry.ts';
 import { render } from './render.ts';
 import type { Editor } from './editor.ts';
 
+type SlotEntry = {
+  el: HTMLDivElement;
+  btn: HTMLButtonElement;
+  target: Photo | { slide: number };
+  locked: boolean;
+};
+
 export function stage(editor: Editor) {
   const view = get('viewport'),
     board = get('board'),
-    box = get('selection');
+    box = get('selection'),
+    emptyOverlay = get('empty-slots');
   const canvas = get<HTMLCanvasElement>('canvas');
+  const slotNodes = new Map<string, SlotEntry>();
+  function syncEmptySlots() {
+    const p = editor.project;
+    const s = editor.scale;
+    const h = height(p);
+    const active = new Set<string>();
+    const desired: {
+      key: string;
+      scene: boolean;
+      locked: boolean;
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      angle: number;
+      label: string;
+      target: Photo | { slide: number };
+    }[] = [];
+
+    let emptyCount = 0;
+    for (let i = 0; i < p.layers.length; i++) {
+      const layer = p.layers[i];
+      if (!isEmptySlot(layer) || layer.hidden) continue;
+      emptyCount++;
+      const locked = Boolean(layer.locked);
+      desired.push({
+        key: 'layer:' + (layer.id ?? i),
+        scene: false,
+        locked,
+        x: layer.x,
+        y: layer.y,
+        w: layer.w,
+        h: layer.h,
+        angle: layer.angle,
+        label: (locked ? 'Locked empty slot ' : 'Add photo or video to slot ') + emptyCount,
+        target: layer,
+      });
+    }
+    for (let i = 0; i < p.count; i++) {
+      if (!isSlideEmpty(p, i)) continue;
+      desired.push({
+        key: 'slide:' + i,
+        scene: true,
+        locked: false,
+        x: (i + 0.5) * WIDTH,
+        y: h / 2,
+        w: WIDTH,
+        h,
+        angle: 0,
+        label: 'Add photo or video to slide ' + (i + 1),
+        target: { slide: i },
+      });
+    }
+
+    for (const item of desired) {
+      active.add(item.key);
+      let entry = slotNodes.get(item.key);
+      if (!entry) {
+        const el = document.createElement('div');
+        el.className = 'slot-placeholder';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slot-add';
+        btn.append(iconNode('Plus', 2.2));
+        const created: SlotEntry = { el, btn, target: item.target, locked: item.locked };
+        btn.onpointerdown = (ev) => {
+          if (!created.locked) ev.stopPropagation();
+        };
+        btn.onclick = () => {
+          if (editor.pan || created.locked) return;
+          editor.pickMedia(created.target);
+        };
+        const dropTarget = item.scene ? btn : el;
+        dropTarget.ondragover = (ev) => {
+          if (created.locked || !ev.dataTransfer?.types.includes('Files')) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          el.classList.add('is-drop');
+        };
+        dropTarget.ondragleave = () => el.classList.remove('is-drop');
+        dropTarget.ondrop = (ev) => {
+          if (created.locked) return;
+          const files = Array.from(ev.dataTransfer?.files ?? []);
+          if (!files.length) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          el.classList.remove('is-drop');
+          editor.uploadMedia(files, created.target);
+        };
+        el.append(btn);
+        entry = created;
+        slotNodes.set(item.key, entry);
+      }
+      entry.target = item.target;
+      entry.locked = item.locked;
+      entry.btn.disabled = item.locked;
+      entry.el.classList.toggle('is-scene', item.scene);
+      entry.el.classList.toggle('is-locked', item.locked);
+      entry.el.classList.toggle('is-selected', !item.scene && editor.selected === item.target);
+      if (item.locked) entry.el.classList.remove('is-drop');
+      const pxW = item.w * s;
+      const pxH = item.h * s;
+      Object.assign(entry.el.style, {
+        left: item.x * s + 'px',
+        top: item.y * s + 'px',
+        width: pxW + 'px',
+        height: pxH + 'px',
+        transform: 'translate(-50%,-50%) rotate(' + item.angle + 'deg)',
+      });
+      const badge = Math.round(clamp(Math.min(pxW, pxH) * (item.scene ? 0.22 : 0.34), 30, 56));
+      entry.btn.style.width = badge + 'px';
+      entry.btn.style.height = badge + 'px';
+      entry.btn.setAttribute('aria-label', item.label);
+      entry.btn.title = item.label;
+      if (entry.el.parentElement !== emptyOverlay) emptyOverlay.append(entry.el);
+    }
+    for (const [key, entry] of slotNodes) {
+      if (!active.has(key)) {
+        entry.el.remove();
+        slotNodes.delete(key);
+      }
+    }
+  }
   let focused: number | undefined;
   let scrollPosition = 0;
   function goToSlide(index: number) {
@@ -71,6 +203,7 @@ export function stage(editor: Editor) {
       undefined,
       reduced.matches ? 0 : performance.now() / 1000,
     );
+    syncEmptySlots();
     const moving = p.layers.some((l) => l.kind === 'sticker' && l.motion && !l.hidden);
     if (!frame && !reduced.matches && moving) frame = requestAnimationFrame(animate);
     const l = editor.selected;

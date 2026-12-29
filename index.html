@@ -77,10 +77,13 @@
                 id="canvas"
                 aria-label="Collage canvas. Use Layers to select items with a keyboard."
               ></canvas>
+              <div id="empty-slots"></div>
               <div id="markers"></div>
               <div id="selection" hidden>
-                <button data-resize="width" aria-label="Drag to change width"></button>
-                <button data-resize="height" aria-label="Drag to change height"></button>
+                <button data-resize="top" aria-label="Drag top edge"></button>
+                <button data-resize="right" aria-label="Drag right edge"></button>
+                <button data-resize="bottom" aria-label="Drag bottom edge"></button>
+                <button data-resize="left" aria-label="Drag left edge"></button>
                 <button
                   data-resize="scale"
                   id="resize"

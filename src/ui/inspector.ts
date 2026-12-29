@@ -239,11 +239,16 @@ export function inspector(
     panel.append(color(e, l.color, (v) => (l.color = v)));
     arrangement();
   } else {
-    const clip = e.images.get(l.source)?.clip;
-    const tools: PhotoTool[] = ['Crop', 'Shape', 'Paper', 'Size', 'Layers'];
+    const empty = !l.source;
+    const clip = empty ? undefined : e.images.get(l.source)?.clip;
+    const tools: PhotoTool[] = empty
+      ? ['Shape', 'Paper', 'Size', 'Layers']
+      : ['Crop', 'Shape', 'Paper', 'Size', 'Layers'];
     if (clip) tools.unshift('Clip');
-    if (!clip && tool === 'Clip') tool = 'Crop';
-    panel.append(button('Replace media', 'Replace', replace));
+    if ((!clip && tool === 'Clip') || (empty && tool === 'Crop')) tool = empty ? 'Size' : 'Crop';
+    panel.append(
+      button(empty ? 'Add media' : 'Replace media', empty ? 'CirclePlus' : 'Replace', replace),
+    );
     const bar = document.createElement('div');
     bar.className = 'photo-tools';
     for (const name of tools) {
