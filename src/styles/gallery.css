@@ -18,22 +18,36 @@ dialog.templates {
   border-radius: 12px;
   font-size: 16px;
 }
-.filters {
+.filters,
+.style-filters {
   display: flex;
   overflow: auto;
   gap: 6px;
   padding: 9px 0;
   scrollbar-width: none;
 }
-.filters button {
+.style-filters {
+  padding: 2px 0 6px;
+}
+.filters button,
+.style-filters button {
   border-radius: 22px;
   background: #f5f5f8;
   padding: 7px 14px;
   flex: none;
 }
-.filters button[aria-pressed='true'] {
+.style-filters button {
+  border: 1px solid var(--line);
+  background: white;
+  font-size: 13px;
+  padding: 6px 12px;
+  min-height: 36px;
+}
+.filters button[aria-pressed='true'],
+.style-filters button[aria-pressed='true'] {
   background: #27272f;
   color: white;
+  border-color: #27272f;
 }
 .templates p {
   font-size: 13px;
@@ -45,6 +59,7 @@ dialog.templates {
 .designs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  grid-auto-flow: row dense;
   align-content: start;
   grid-auto-rows: max-content;
   gap: 16px;
@@ -53,6 +68,7 @@ dialog.templates {
   padding: 3px;
 }
 .designs .template {
+  position: relative;
   display: grid;
   width: 100%;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -64,6 +80,11 @@ dialog.templates {
   overflow: hidden;
   border-radius: 13px;
   font-weight: 650;
+}
+@media (min-width: 720px) {
+  .designs .template.wide {
+    grid-column: span 2;
+  }
 }
 .designs .template:hover,
 .designs .template:focus-visible {
@@ -84,6 +105,23 @@ dialog.templates {
   padding-right: 10px;
   white-space: nowrap;
 }
+.template-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #18181bd9;
+  color: #fff;
+  border: 1px solid #ffffff38;
+  pointer-events: none;
+  box-shadow: 0 2px 6px #00000033;
+}
 @media (max-height: 550px) {
   .templates #content > p,
   .gallery-note {
@@ -93,7 +131,8 @@ dialog.templates {
     margin-top: 0;
     gap: 0;
   }
-  .filters {
+  .filters,
+  .style-filters {
     padding: 4px 0;
   }
 }
@@ -105,7 +144,8 @@ dialog.templates {
   }
 }
 @media (min-height: 680px) and (min-width: 960px) {
-  .filters {
+  .filters,
+  .style-filters {
     flex-wrap: wrap;
   }
   .filters button {
@@ -116,11 +156,16 @@ dialog.templates {
 @media (max-height: 550px) and (min-width: 600px) {
   .templates #content > div:first-child {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 6px 10px;
   }
   .templates input {
     width: 30%;
+  }
+  .style-filters {
+    width: 100%;
+    padding: 0 0 4px;
   }
 }
 .templates #content > div:first-child {
@@ -132,7 +177,8 @@ dialog.templates {
   min-height: 44px;
   min-width: 44px;
 }
-.filters button:focus-visible {
+.filters button:focus-visible,
+.style-filters button:focus-visible {
   outline-offset: -3px;
 }
 .designs > p {
@@ -148,7 +194,7 @@ dialog.templates {
   grid-row: 1/-1;
   min-height: 0;
   display: grid;
-  grid-template-rows: auto minmax(110px, 1fr) auto auto auto;
+  grid-template-rows: auto minmax(110px, 1fr) auto auto auto auto;
   gap: 8px;
   overflow: auto;
   text-align: center;
@@ -170,18 +216,36 @@ dialog.templates {
   border-radius: 14px;
   padding: 12px;
 }
+.detail-stage.is-panorama {
+  padding: 14px;
+  overflow: auto;
+}
 .detail-stage canvas {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
   box-shadow: 0 4px 14px #17172619;
 }
+.detail-stage.is-panorama canvas {
+  border-radius: 4px;
+}
+@media (max-width: 520px) {
+  .detail-stage.is-panorama {
+    place-items: center start;
+  }
+  .detail-stage.is-panorama canvas {
+    max-width: none;
+    height: min(100%, 190px);
+    width: auto;
+  }
+}
 .detail-actions,
 .detail-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 10px 14px;
 }
 .detail-controls {
   font-size: 14px;
@@ -191,13 +255,52 @@ dialog.templates {
   border: 1px solid var(--line);
   border-radius: 50%;
 }
+.detail-controls button[hidden],
+.slide-dots[hidden] {
+  display: none;
+}
+.detail-controls .preview-mode {
+  border-radius: 22px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #f5f5f8;
+  white-space: nowrap;
+}
+.detail-controls .preview-mode[aria-pressed='true'] {
+  background: #27272f;
+  color: white;
+  border-color: #27272f;
+}
+.slide-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.slide-dots button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: white;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.slide-dots button[aria-current='true'] {
+  background: #27272f;
+  color: white;
+  border-color: #27272f;
+  font-weight: 700;
+}
 .detail-actions .primary {
   background: var(--accent);
 }
 @media (max-height: 510px) and (min-width: 570px) {
   .template-detail {
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: repeat(4, auto);
+    grid-template-rows: repeat(5, auto);
     align-items: center;
   }
   .detail-stage {
@@ -226,8 +329,12 @@ dialog.templates {
   }
 }
 @media (min-width: 600px) and (max-width: 959px) and (max-height: 550px) {
+  .templates #content > div:first-child {
+    gap: 6px 10px;
+  }
   .category-menu,
   .templates input {
-    width: 50%;
+    width: calc(50% - 5px);
+    margin: 0;
   }
 }

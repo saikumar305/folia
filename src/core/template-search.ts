@@ -1,4 +1,4 @@
-import type { Template } from './template-parts.ts';
+import { templateSlides, type Template } from './template-parts.ts';
 
 function normalize(s: string) {
   return s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
@@ -9,7 +9,9 @@ function escapeRegex(s: string) {
 export function templateTerms(t: Template) {
   const photos = t.layers.filter((l) => l.kind === 'photo');
   const photoCount = photos.length + (photos.length === 1 ? ' photo' : ' photos');
-  const parts: string[] = [t.name, t.category, photoCount];
+  const slideCount = templateSlides(t) + ' slides';
+  const parts: string[] = [t.name, t.category, photoCount, slideCount, ...(t.tags ?? [])];
+  if (t.gradientEnds?.some(Boolean)) parts.push('gradient');
   for (const l of t.layers) {
     if (l.kind === 'text') {
       parts.push(l.value, l.font);
