@@ -256,3 +256,19 @@ test('draft tracking accepts the slider range and rejects malformed gaps', () =>
     assert.deepEqual(read({ ...l, spacing }).layers, [{ ...l, spacing }]);
   for (const spacing of [-1, 61, 0.1, '15', null]) assert.throws(() => read({ ...l, spacing }));
 });
+
+test('3D Figures and Die-Cut & Badges packs are valid, unique, and composite when translucent', async () => {
+  const { dieCut, isRichSticker, threeD } = await import('../src/core/sticker-packs.ts');
+  const { needsComposite } = await import('../src/editor/render.ts');
+  assert.equal(Object.keys(threeD).length, 12);
+  assert.equal(Object.keys(dieCut).length, 9);
+  for (const design of [...Object.keys(threeD), ...Object.keys(dieCut)]) {
+    assert.ok(isRichSticker(design), design + ' should be rich');
+    const layer: Sticker = { ...arrow, design: design as Sticker['design'] };
+    assert.deepEqual(read(layer).layers, [layer]);
+    assert.equal(needsComposite(layer, 1), false);
+    assert.equal(needsComposite(layer, 0.5), true);
+  }
+  assert.equal(isRichSticker('Sparkle'), false);
+  assert.equal(needsComposite({ ...arrow, design: 'Sparkle' }, 0.5), false);
+});

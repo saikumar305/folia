@@ -31,3 +31,54 @@ export const studio = {
     'M3 50A47 47 0 1 0 97 50A47 47 0 1 0 3 50ZM29 50A21 21 0 1 0 71 50A21 21 0 1 0 29 50ZM44 50A6 6 0 1 0 56 50A6 6 0 1 0 44 50Z',
   Envelope: 'M3 18H97L50 54ZM3 28L50 65L97 28V84H3Z',
 };
+
+// Unique 100×100 silhouettes for hit-testing, export validation, and fallback rendering.
+// Rich 3D lighting, specular highlights, and multi-color die-cut layers paint in editor/sticker-art.ts.
+export const threeD = {
+  '3D Heart':
+    'M50 93C41 81 6 58 6 29C6 9 23 3 36 8C43 11 47 16 50 22C53 16 57 11 64 8C77 3 94 9 94 29C94 58 59 81 50 93Z',
+  '3D Star': 'M50 4L63 33L95 36L71 58L78 91L50 74L22 91L29 58L5 36L37 33Z',
+  '3D Smile':
+    'M50 4A46 46 0 1 1 50 96A46 46 0 1 1 50 4ZM34 39A5 6 0 1 0 34 40ZM66 39A5 6 0 1 0 66 40Z',
+  '3D Cloud': 'M25 80H75A20 20 0 0 0 80 41A23 23 0 0 0 37 29A17 17 0 0 0 21 43A19 19 0 0 0 25 80Z',
+  '3D Flower':
+    'M50 5A15 15 0 0 1 65 20A15 15 0 0 1 88 42A15 15 0 0 1 76 74A15 15 0 0 1 50 94A15 15 0 0 1 24 74A15 15 0 0 1 12 42A15 15 0 0 1 35 20A15 15 0 0 1 50 5Z',
+  '3D Gem': 'M24 14H76L95 39L50 92L5 39Z',
+  '3D Bolt': 'M55 4H81L56 41H83L25 96L42 54H16Z',
+  '3D Balloon':
+    'M50 5C72 5 84 22 84 42C84 62 67 74 54 78L57 84H43L46 78C33 74 16 62 16 42C16 22 28 5 50 5Z',
+  '3D Crescent': 'M62 8A42 42 0 1 0 92 67A34 34 0 0 1 62 8Z',
+  '3D Orb': 'M50 6A44 44 0 1 1 49.9 6Z',
+  '3D Music': 'M38 18L84 9V66A15 13 0 1 1 70 56V30L46 35V76A15 13 0 1 1 32 66V20Z',
+  '3D Spark': 'M50 4Q58 42 96 50Q58 58 50 96Q42 58 4 50Q42 42 50 4Z',
+};
+
+export const dieCut = {
+  Polaroid: 'M14 6L89 10L85 95L10 91Z',
+  'Washi Mint': 'M2 18L98 14L95 32L98 52L94 74L98 86L2 82L6 64L2 46L5 30Z',
+  'Washi Kraft': 'M3 16L97 20L93 38L97 56L93 74L97 84L3 80L7 62L3 44L7 28Z',
+  Postage: 'M12 8H88A6 6 0 0 1 94 14V86A6 6 0 0 1 88 92H12A6 6 0 0 1 6 86V14A6 6 0 0 1 12 8Z',
+  Sunburst:
+    'M50 3L59 17L75 10L75 27L92 27L83 42L97 50L83 58L92 73L75 73L75 90L59 83L50 97L41 83L25 90L25 73L8 73L17 58L3 50L17 42L8 27L25 27L25 10L41 17Z',
+  Paperclip:
+    'M66 20V68A16 16 0 0 1 34 68V24A10 10 0 0 1 54 24V64A4 4 0 0 1 46 64V28H39V64A11 11 0 0 0 61 64V24A17 17 0 0 0 27 24V68A23 23 0 0 0 73 68V20Z',
+  Pushpin:
+    'M50 6C68 6 77 18 77 32C77 45 66 53 60 55L58 63H42L40 55C34 53 23 45 23 32C23 18 32 6 50 6ZM47 63H53V95L50 99L47 95Z',
+  'Film Strip': 'M4 16H96V84H4ZM14 26H86V74H14Z',
+  'Ticket Stub': 'M4 22H96V41A9 9 0 0 0 96 59V78H4V59A9 9 0 0 0 4 41Z',
+};
+
+export type RichStickerId = keyof typeof threeD | keyof typeof dieCut;
+
+export const wideStickers = new Set<string>([
+  'Tape',
+  'Underline',
+  'Washi Mint',
+  'Washi Kraft',
+  'Film Strip',
+  'Ticket Stub',
+]);
+
+export function isRichSticker(id: string): id is RichStickerId {
+  return Object.hasOwn(threeD, id) || Object.hasOwn(dieCut, id);
+}
