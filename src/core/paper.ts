@@ -44,8 +44,8 @@ function tearProfile(key: number, d: number, depth: number, band: 0 | 1 | 2) {
     0.12,
     1.05,
   );
-  const backingRim = band === 0 ? 0 : 0.045 + 0.04 * pulpWave;
-  const pulpLip = band === 2 ? 0.34 * pulpWave : 0;
+  const backingRim = band === 0 ? 0 : 0.14 + 0.12 * pulpWave;
+  const pulpLip = band === 2 ? 0.36 * pulpWave : 0;
   return depth * (Math.max(0.03, rough) + backingRim + pulpLip);
 }
 
@@ -66,41 +66,47 @@ function toHex(r: number, g: number, b: number) {
   return `#${byte(r)}${byte(g)}${byte(b)}`;
 }
 
-/** Derive cohesive backing, exposed cotton pulp, and inner emulsion crease colors. */
+/** Derive cohesive outer fibrous edge, warm backing rim, cotton pulp, and inner crease colors. */
 export function paperPalette(borderColor?: string) {
   const normalized = borderColor?.toLowerCase();
   if (!normalized || normalized === '#ffffff') {
     return {
-      backing: '#d7cdbb',
-      pulp: '#f9f4eb',
-      crease: 'rgba(54, 40, 26, 0.22)',
-      grainLight: 'rgba(255, 255, 255, 0.35)',
-      grainDark: 'rgba(116, 98, 76, 0.12)',
+      outer: '#fcfaf4',
+      backing: '#dcd2bf',
+      pulp: '#f6f1e6',
+      crease: 'rgba(54, 40, 26, 0.24)',
+      grainLight: 'rgba(255, 255, 255, 0.42)',
+      grainDark: 'rgba(116, 98, 76, 0.14)',
     };
   }
   const [r, g, b] = hexToRgb(normalized);
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const outer =
+    lum > 0.35
+      ? toHex(r + (255 - r) * 0.45, g + (255 - g) * 0.45, b + (255 - b) * 0.4)
+      : toHex(r + (255 - r) * 0.28, g + (255 - g) * 0.28, b + (255 - b) * 0.24);
   const backing =
     lum > 0.35
       ? toHex(r * 0.84, g * 0.82, b * 0.78)
       : toHex(r + (255 - r) * 0.18, g + (255 - g) * 0.18, b + (255 - b) * 0.16);
   return {
+    outer,
     backing,
     pulp: normalized,
-    crease: lum > 0.45 ? 'rgba(40, 30, 20, 0.22)' : 'rgba(255, 250, 240, 0.2)',
-    grainLight: lum > 0.45 ? 'rgba(255, 255, 255, 0.3)' : 'rgba(255, 255, 255, 0.12)',
-    grainDark: lum > 0.45 ? 'rgba(84, 68, 52, 0.11)' : 'rgba(0, 0, 0, 0.18)',
+    crease: lum > 0.45 ? 'rgba(40, 30, 20, 0.24)' : 'rgba(255, 250, 240, 0.22)',
+    grainLight: lum > 0.45 ? 'rgba(255, 255, 255, 0.36)' : 'rgba(255, 255, 255, 0.14)',
+    grainDark: lum > 0.45 ? 'rgba(84, 68, 52, 0.13)' : 'rgba(0, 0, 0, 0.2)',
   };
 }
 
-/** Blend a subtle natural lift shadow with the user's explicit shadow slider. */
+/** Blend a crisp natural lift shadow with the user's explicit shadow slider. */
 export function paperShadow(userShadow: number | undefined, scale: number) {
   const explicit = shadowMetrics(userShadow, scale);
   if (explicit) return explicit;
   return {
-    blur: Math.max(2, 9 * scale),
-    offsetY: 2.5 * scale,
-    color: 'rgba(28, 20, 12, 0.22)',
+    blur: Math.max(3, 14 * scale),
+    offsetY: 4 * scale,
+    color: 'rgba(24, 18, 12, 0.42)',
   };
 }
 
