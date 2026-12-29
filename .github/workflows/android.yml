@@ -28,11 +28,37 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: platforms;android-36 build-tools;36.0.0
       - run: npm ci
-      - run: npm run android
+      - name: Prepare signing keystore
+        id: keystore
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.FOLIA_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.FOLIA_STORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ]; then
+            key="$RUNNER_TEMP/folia-signing.p12"
+            (umask 077; printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$key")
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "path=$key" >> "$GITHUB_OUTPUT"
+          elif [ -n "$KEYSTORE_BASE64" ] || [ -n "$STORE_PASSWORD" ]; then
+            echo "::error::Set both FOLIA_KEYSTORE_BASE64 and FOLIA_STORE_PASSWORD secrets."
+            exit 1
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::FOLIA_KEYSTORE_BASE64 and FOLIA_STORE_PASSWORD are not set; signing with an ephemeral dev keystore."
+          fi
+      - name: Build Android APK
+        env:
+          FOLIA_KEYSTORE: ${{ steps.keystore.outputs.signed == 'true' && steps.keystore.outputs.path || '' }}
+          FOLIA_STORE_PASSWORD: ${{ steps.keystore.outputs.signed == 'true' && secrets.FOLIA_STORE_PASSWORD || '' }}
+        run: npm run android
+      - name: Clean up signing keystore
+        if: always() && steps.keystore.outputs.path != ''
+        run: rm -f "$RUNNER_TEMP/folia-signing.p12"
       - name: Upload APK artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
