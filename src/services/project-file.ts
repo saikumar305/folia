@@ -153,7 +153,7 @@ export function parseProject(raw: string) {
     );
     if (l.kind === 'photo') {
       check(l.followsSlide === undefined || l.followsSlide === true);
-      check(l.shape === undefined || (isShape(l.shape) && l.tear === undefined));
+      check(l.shape === undefined || isShape(l.shape));
       if (l.tear !== undefined)
         check(
           isRecord(l.tear) &&

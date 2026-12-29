@@ -1,27 +1,56 @@
-import { edges, defaultDepth, tracePaper, type PaperEdge } from '../core/paper.ts';
+import type { Shape } from '../core/art.ts';
+import { edges, defaultDepth, paperPalette, tracePaper, type PaperEdge } from '../core/paper.ts';
 import type { Photo } from '../core/model.ts';
+import { fitArt } from '../editor/art.ts';
 import type { Editor } from '../editor/editor.ts';
 import { button } from './dom.ts';
 
-function swatch(edge: PaperEdge) {
+function swatch(edge: PaperEdge, shape?: Shape, borderColor?: string) {
   const preview = document.createElement('canvas');
   preview.width = 120;
   preview.height = 90;
   preview.setAttribute('aria-hidden', 'true');
   const ctx = preview.getContext('2d')!;
   ctx.translate(60, 45);
-  const gradient = ctx.createLinearGradient(-48, -30, 40, 34);
+  const w = 392;
+  const h = 280;
+  const gradient = ctx.createLinearGradient(-46, -30, 40, 32);
   gradient.addColorStop(0, '#f4ad70');
   gradient.addColorStop(1, '#c04933');
-  ctx.fillStyle = gradient;
-  if (edge === 'Off') ctx.fillRect(-53, -38, 106, 76);
-  else {
-    ctx.scale(0.25, 0.25);
-    tracePaper(ctx, 424, 304, { edge, depth: 100 }, 'paper', 0, 2);
-    ctx.fill();
+  if (edge === 'Off') {
+    ctx.fillStyle = gradient;
+    if (shape) fitArt(ctx, shape, 98, 70);
+    else ctx.fillRect(-49, -35, 98, 70);
+    return preview;
   }
+  const palette = paperPalette(borderColor);
+  ctx.save();
+  ctx.scale(0.25, 0.25);
+  const path = (band: 0 | 1 | 2) => {
+    const p = new Path2D();
+    tracePaper(p, w, h, { edge, depth: 92 }, 'paper', 0, band, shape);
+    return p;
+  };
+  const outline = path(0);
+  const fibres = path(1);
+  const image = path(2);
+  ctx.save();
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 6;
+  ctx.shadowColor = 'rgba(28, 20, 12, 0.28)';
+  ctx.fillStyle = palette.backing;
+  ctx.fill(outline);
+  ctx.restore();
+  ctx.clip(outline);
+  ctx.fillStyle = palette.pulp;
+  ctx.fill(fibres);
+  ctx.clip(image);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.restore();
   return preview;
 }
+
 export function paperControls(panel: HTMLElement, e: Editor, l: Photo) {
   const group = document.createElement('fieldset');
   group.className = 'paper';
@@ -34,13 +63,10 @@ export function paperControls(panel: HTMLElement, e: Editor, l: Photo) {
       if ((l.tear?.edge ?? 'Off') === edge) return;
       e.change(() => {
         if (edge === 'Off') delete l.tear;
-        else {
-          delete l.shape;
-          l.tear = { edge, depth: l.tear?.depth ?? defaultDepth };
-        }
+        else l.tear = { edge, depth: l.tear?.depth ?? defaultDepth };
       });
     });
-    b.prepend(swatch(edge));
+    b.prepend(swatch(edge, l.shape, l.borderColor));
     b.setAttribute('aria-label', 'Torn paper · ' + edge);
     b.setAttribute('aria-pressed', String((l.tear?.edge ?? 'Off') === edge));
     choices.append(b);

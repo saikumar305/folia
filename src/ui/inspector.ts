@@ -257,15 +257,35 @@ export function inspector(
     if (tool === 'Paper') {
       paperControls(panel, e, l);
       const tear = l.tear;
-      if (tear) slider('Tear depth', tear.depth, 1, 100, (v) => (tear.depth = v));
+      if (tear) {
+        slider('Tear depth', tear.depth, 1, 100, (v) => (tear.depth = v));
+        panel.append(
+          color(e, l.borderColor ?? '#ffffff', (v) => (l.borderColor = v), 'Paper color'),
+        );
+      }
+      if (l.shape) {
+        const hint = document.createElement('small');
+        hint.textContent = `Combined with ${l.shape} shape. Edit in Shape tab.`;
+        panel.append(hint);
+      }
       return;
     }
     if (tool === 'Shape') {
       shapeControls(panel, e, l);
+      if (l.tear) {
+        const hint = document.createElement('small');
+        hint.textContent = `Combined with ${l.tear.edge} torn paper. Edit in Paper tab.`;
+        panel.append(hint);
+      }
       slider('Border', l.border, 0, 90, (v) => (l.border = v));
-      if (l.border > 0 && !l.tear)
+      if (l.border > 0 || l.tear)
         panel.append(
-          color(e, l.borderColor ?? '#ffffff', (v) => (l.borderColor = v), 'Border color'),
+          color(
+            e,
+            l.borderColor ?? '#ffffff',
+            (v) => (l.borderColor = v),
+            l.tear ? 'Paper color' : 'Border color',
+          ),
         );
       slider('Shadow', l.shadow ?? 0, 0, 100, (v) => {
         if (v <= 0) delete l.shadow;
