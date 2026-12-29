@@ -1,5 +1,6 @@
 import { showcase } from './showcase.ts';
-import { art, type Template } from './template-parts.ts';
+import { scrlTemplates } from './scrl-templates.ts';
+import { art, templateSlides, type Template } from './template-parts.ts';
 import { collection } from './collection.ts';
 import { refreshTemplates } from './refresh-templates.ts';
 import {
@@ -19,6 +20,7 @@ const ink = '#18181b',
   plum = '#61114b';
 export const templates: Template[] = [
   ...showcase,
+  ...scrlTemplates,
   ...refreshTemplates,
   ...collection,
   {
@@ -107,12 +109,15 @@ export const templates: Template[] = [
 // Store ordinary layers so templates work in existing drafts and exports.
 export function compose(p: Project, template: Template, ids: string[], clips: ReadonlySet<string>) {
   if (!ids.length) return p;
-  const result = {
+  const result: Project = {
     ...blank(),
     title: designTitle(p, template.name),
     templateName: template.name,
+    count: templateSlides(template),
     music: p.music,
     background: template.background,
+    ...(template.slideColors && { slideColors: [...template.slideColors] }),
+    ...(template.gradientEnds && { gradientEnds: [...template.gradientEnds] }),
     layers: structuredClone(template.layers),
   };
   const previous = new Map(
@@ -156,7 +161,9 @@ export function sampleTemplate(p: Project, samples: string[]) {
       t.layers.every((slot, i) => {
         const l = p.layers[i];
         if (l.kind === 'photo')
-          return slot.kind === 'photo' && samples[Number(slot.source)] === l.source;
+          return (
+            slot.kind === 'photo' && samples[Number(slot.source) % samples.length] === l.source
+          );
         if (l.kind === 'sticker') return slot.kind === 'sticker' && slot.design === l.design;
         return slot.kind === 'text';
       }),

@@ -1,5 +1,6 @@
 import type { Layer, Sticker } from './model.ts';
 export const categories = [
+  'Seamless',
   'Travel',
   'Everyday',
   'Celebrations',
@@ -14,8 +15,13 @@ export type Template = {
   name: string;
   category: (typeof categories)[number];
   background: string;
+  slides?: number;
+  slideColors?: string[];
+  gradientEnds?: (string | null)[];
+  tags?: string[];
   layers: Layer[];
 };
+export const templateSlides = (t: Template) => t.slides ?? 3;
 export function art(
   design: Sticker['design'],
   color: string,

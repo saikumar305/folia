@@ -1,4 +1,4 @@
-import { categories } from '../src/core/template-parts.ts';
+import { categories, templateSlides } from '../src/core/template-parts.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, formats, photo, type Ratio } from '../src/core/model.ts';
@@ -13,10 +13,12 @@ for (const template of templates) {
       const p = blank();
       p.ratio = ratio;
       const project = compose(p, template, ['a', 'b'], new Set());
-      assert.equal(project.count, 3);
+      assert.equal(project.count, templateSlides(template));
       assert.equal(project.ratio, ratio);
       assert.ok(project.layers.some((l) => l.kind === 'text'));
       assert.deepEqual(p.layers, []);
+      if (template.slideColors) assert.equal(project.slideColors?.length, project.count);
+      if (template.gradientEnds) assert.equal(project.gradientEnds?.length, project.count);
       const assets = ['a', 'b'].map((id) => ({ id, file: id + '.jpg' }));
       parseProject(JSON.stringify({ format: 'Folia/1', project, assets }));
     }
@@ -47,7 +49,7 @@ test('gallery offers distinct designs in every category with consecutive tray sl
       frames.map((f) => f.source),
       frames.map((_, i) => String(i)),
     );
-    assert.ok(frames.length <= 6);
+    assert.ok(frames.length <= 8);
   }
 });
 
@@ -57,7 +59,7 @@ test('sample templates keep edits when filled, including legacy drafts without m
     assert.equal(p.title, design.name);
     delete p.templateName;
     p.title = 'Holiday';
-    p.slideColors = ['#ffffff', '#aaaaaa', '#123456'];
+    p.slideColors = Array.from({ length: p.count }, (_, i) => (i % 2 ? '#aaaaaa' : '#123456'));
     const caption = p.layers.find((l) => l.kind === 'text')!;
     caption.value = 'My story';
     const first = p.layers.find((l) => l.kind === 'photo')!;
@@ -163,4 +165,41 @@ test('templates showcase effects, text boxes, tear edges, monospace and 2-photo 
   assert.ok(
     templates.filter((t) => t.layers.filter((l) => l.kind === 'photo').length === 2).length >= 2,
   );
+});
+
+test('SCRL-inspired seamless templates cover 3–5 slides, gradients, and do not mutate arrays', async () => {
+  const { matchesTemplate, templateTerms } = await import('../src/core/template-search.ts');
+  assert.ok(templates.length >= 50);
+  const seamless = templates.filter((t) => t.category === 'Seamless');
+  assert.ok(seamless.length >= 6);
+  assert.ok(templates.some((t) => templateSlides(t) === 4));
+  assert.ok(templates.some((t) => templateSlides(t) === 5));
+
+  const golden = templates.find((t) => t.name === 'Golden Hour')!;
+  const origColors = [...golden.slideColors!];
+  const origEnds = [...golden.gradientEnds!];
+  const composed = compose(blank(), golden, ['a', 'b'], new Set());
+  assert.equal(composed.count, 4);
+  assert.deepEqual(composed.slideColors, origColors);
+  assert.deepEqual(composed.gradientEnds, origEnds);
+  composed.slideColors![0] = '#000000';
+  composed.gradientEnds![0] = '#ffffff';
+  assert.deepEqual(golden.slideColors, origColors);
+  assert.deepEqual(golden.gradientEnds, origEnds);
+
+  const checks: [string, string][] = [
+    ['Filmstrip Reel', 'scrl seamless filmstrip 4 slides'],
+    ['Thread Timeline', 'timeline 5 slides thread'],
+    ['2026 Split Recap', 'recap 2026 gradient'],
+    ['This or That', 'this or that vs poll'],
+    ['Before / After', 'before after slider'],
+    ['Peek Reveal', 'peek reveal gradient'],
+    ['Golden Hour', 'golden hour sunset gradient'],
+    ['Scrapbook Dump', 'scrapbook photo dump 5 slides torn'],
+  ];
+  for (const [name, query] of checks) {
+    const t = templates.find((d) => d.name === name);
+    assert.ok(t, `missing template ${name}`);
+    assert.equal(matchesTemplate(templateTerms(t), query), true, `${name} should match "${query}"`);
+  }
 });

@@ -1,6 +1,6 @@
 import '../styles/gallery.css';
-import { height, type Project } from '../core/model.ts';
-import { categories, type Template } from '../core/template-parts.ts';
+import { height, WIDTH, type Project } from '../core/model.ts';
+import { categories, templateSlides, type Template } from '../core/template-parts.ts';
 import { compose, templates } from '../core/templates.ts';
 import type { Editor } from '../editor/editor.ts';
 import { render } from '../editor/render.ts';
@@ -9,6 +9,17 @@ import { button } from './dom.ts';
 
 import { templateTerms, matchesTemplate } from '../core/template-search.ts';
 import { templatePreview } from './template-preview.ts';
+
+const styleFilters = ['All', '3 slides', '4–5 slides', 'Gradient', 'Torn'] as const;
+type StyleFilter = (typeof styleFilters)[number];
+
+function matchesStyle(t: Template, style: StyleFilter) {
+  if (style === 'All') return true;
+  if (style === '3 slides') return templateSlides(t) === 3;
+  if (style === '4–5 slides') return templateSlides(t) >= 4;
+  if (style === 'Gradient') return Boolean(t.gradientEnds?.some(Boolean));
+  return t.layers.some((l) => l.kind === 'photo' && Boolean(l.tear));
+}
 
 export function gallery(
   host: HTMLElement,
@@ -21,12 +32,16 @@ export function gallery(
   const controls = document.createElement('div');
   const search = document.createElement('input');
   search.type = 'search';
-  search.placeholder = 'Search travel, birthday, café…';
+  search.placeholder = 'Search filmstrip, timeline, travel, gradient…';
   search.setAttribute('aria-label', 'Search templates');
   const filters = document.createElement('div');
   filters.className = 'filters';
   filters.setAttribute('role', 'group');
   filters.setAttribute('aria-label', 'Filter by category');
+  const styleRow = document.createElement('div');
+  styleRow.className = 'style-filters';
+  styleRow.setAttribute('role', 'group');
+  styleRow.setAttribute('aria-label', 'Filter by layout style');
   const categoryMenu = document.createElement('select');
   categoryMenu.setAttribute('aria-label', 'Template category');
   categoryMenu.className = 'category-menu';
@@ -49,18 +64,19 @@ export function gallery(
       : hasSamples
         ? 'Sample photos'
         : 'Your photos';
-  notice.append(count, ' · 3 slides each · ', mediaSource);
+  notice.append(count, ' · 3–5 slides · ', mediaSource);
   const help = document.createElement('p');
-  help.textContent = 'Select a design to preview each slide before applying it.';
-  controls.append(search, filters, categoryMenu, notice);
+  help.textContent = 'Select a design to inspect individual slides or the full panorama.';
+  controls.append(search, filters, categoryMenu, styleRow, notice);
   host.append(controls, grid, help);
   const empty = document.createElement('p');
   empty.setAttribute('role', 'status');
   empty.setAttribute('aria-live', 'polite');
-  empty.textContent = 'No matches. Try another category or search term.';
+  empty.textContent = 'No matches. Try another category, layout filter, or search term.';
   const reset = button('Clear filters', undefined, () => {
     search.value = '';
     selected = 'All';
+    selectedStyle = 'All';
     update();
     search.focus();
   });
@@ -100,7 +116,8 @@ export function gallery(
         const surface = item.target;
         const design = designs.get(surface);
         if (!design) continue;
-        surface.width = 648;
+        const slides = templateSlides(design);
+        surface.width = (WIDTH / 5) * slides;
         surface.height = height(editor.project) / 5;
         render(surface, project(design), editor.images);
         observer.unobserve(surface);
@@ -109,18 +126,28 @@ export function gallery(
     { root: grid, rootMargin: '160px' },
   );
   const cards = templates.map((t) => {
+    const slides = templateSlides(t);
     const card = button(t.name, undefined, () => inspect(t, card));
-    card.className = 'template';
+    card.className = 'template' + (slides >= 4 ? ' wide' : '');
     const preview = document.createElement('canvas');
     preview.setAttribute('aria-hidden', 'true');
-    preview.style.aspectRatio = '3240 / ' + height(editor.project);
+    preview.style.aspectRatio = WIDTH * slides + ' / ' + height(editor.project);
     preview.style.background = t.background;
     const label = document.createElement('span');
     label.textContent = t.name;
     const meta = document.createElement('small');
     const photoCount = t.layers.filter((l) => l.kind === 'photo').length;
-    meta.textContent = t.category + ' · ' + photoCount + (photoCount === 1 ? ' photo' : ' photos');
+    const parts: string[] = [t.category];
+    if (slides !== 3) parts.push(slides + ' slides');
+    parts.push(photoCount + (photoCount === 1 ? ' photo' : ' photos'));
+    meta.textContent = parts.join(' · ');
     card.replaceChildren(preview, label, meta);
+    if (slides >= 4 || t.gradientEnds?.some(Boolean)) {
+      const badge = document.createElement('em');
+      badge.className = 'template-badge';
+      badge.textContent = slides >= 4 ? slides + ' slides' : 'Gradient';
+      card.append(badge);
+    }
     card.setAttribute('aria-label', 'Preview ' + t.name + ', ' + meta.textContent);
     grid.append(card);
     designs.set(preview, t);
@@ -129,16 +156,21 @@ export function gallery(
     return { t, card, terms };
   });
   let selected = 'All';
+  let selectedStyle: StyleFilter = 'All';
   function update() {
     let total = 0;
     const query = search.value;
     for (const { t, card, terms } of cards) {
       card.hidden =
-        (selected !== 'All' && selected !== t.category) || !matchesTemplate(terms, query);
+        (selected !== 'All' && selected !== t.category) ||
+        !matchesStyle(t, selectedStyle) ||
+        !matchesTemplate(terms, query);
       if (!card.hidden) total++;
     }
     for (const b of filters.querySelectorAll('button'))
       b.setAttribute('aria-pressed', String(b.textContent === selected));
+    for (const b of styleRow.querySelectorAll('button'))
+      b.setAttribute('aria-pressed', String(b.textContent === selectedStyle));
     categoryMenu.value = selected;
     empty.hidden = total !== 0;
     count.textContent = total + (total === 1 ? ' template' : ' templates');
@@ -152,6 +184,13 @@ export function gallery(
       chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
     filters.append(chip);
+  }
+  for (const style of styleFilters) {
+    const chip = button(style, undefined, () => {
+      selectedStyle = style;
+      update();
+    });
+    styleRow.append(chip);
   }
   search.oninput = update;
   update();
