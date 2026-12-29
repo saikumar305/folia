@@ -93,6 +93,13 @@ try {
     await click('Close dialog');
     await click('Export');
     assert.ok(await button('Download all').isVisible());
+    await click('Download all');
+    await page
+      .locator('#modal [role="status"]')
+      .filter({ hasText: /Requested 3 of 3 slide downloads/ })
+      .filter({ hasText: /allow multiple downloads/ })
+      .filter({ hasText: /individual slide buttons/ })
+      .waitFor({ timeout: 10000 });
     await page.keyboard.press('Escape');
     await page.locator('#modal').waitFor({ state: 'hidden' });
     for (const [preset, style] of [

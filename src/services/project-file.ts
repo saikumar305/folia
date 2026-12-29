@@ -4,6 +4,8 @@ import { fonts, isBox } from '../core/typography.ts';
 import { isShape, isSticker } from '../core/art.ts';
 import { edges } from '../core/paper.ts';
 import { alignments, formats, MAX_SLIDES, type Project, type TextAlign } from '../core/model.ts';
+import { importImage, type Images } from './images.ts';
+import { importVideo } from './video.ts';
 
 type Asset = { id: string; file: string };
 type Soundtrack = {
@@ -18,6 +20,34 @@ const SOUNDTRACK_MIME =
 const invalid = 'Invalid Folia project data.';
 function check(ok: unknown): asserts ok {
   if (!ok) throw Error(invalid);
+}
+
+// Folia/1 uses flat, stored ZIP entries so legacy backups can still be reopened
+// without bundling JSZip or unpacking the whole archive into memory.
+export async function entries(file: File) {
+  check(file.size > 30 && file.size <= 512 * 1024 * 1024);
+  const files = new Map<string, Blob>();
+  const decoder = new TextDecoder();
+  let pos = 0;
+  while (pos + 30 <= file.size) {
+    const view = new DataView(await file.slice(pos, pos + 30).arrayBuffer());
+    const sig = view.getUint32(0, true);
+    if (sig === 0x02014b50) return files;
+    check(sig === 0x04034b50 && files.size < 66);
+    check((view.getUint16(6, true) & 9) === 0 && view.getUint16(8, true) === 0);
+    const size = view.getUint32(18, true),
+      n = view.getUint16(26, true);
+    check(size > 0 && size === view.getUint32(22, true) && n > 0 && n < 100);
+    const start = pos + 30 + n + view.getUint16(28, true);
+    check(start + size <= file.size);
+    const name = decoder.decode(await file.slice(pos + 30, pos + 30 + n).arrayBuffer());
+    check(
+      /^[a-zA-Z0-9_-]+\.(json|webp|mp4|webm|mov|jpg|png|audio)$/.test(name) && !files.has(name),
+    );
+    files.set(name, file.slice(start, start + size));
+    pos = start + size;
+  }
+  throw Error(invalid);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -224,4 +254,37 @@ export function parseProject(raw: string) {
     assets: assets as Asset[],
     soundtrack: soundtrack as Soundtrack | undefined,
   };
+}
+
+export async function openProject(file: File) {
+  const files = await entries(file);
+  const manifest = files.get('project.json');
+  check(manifest && manifest.size <= 128 * 1024);
+  const { project, assets, soundtrack } = parseProject(await manifest.text());
+  if (soundtrack) {
+    const audio = files.get(soundtrack.file);
+    check(audio);
+    project.music = {
+      id: soundtrack.id,
+      name: soundtrack.name,
+      volume: soundtrack.volume,
+      file: new File([audio], soundtrack.name, { type: soundtrack.mime }),
+    };
+  }
+  const images: Images = new Map();
+  for (const { file: name, id } of assets) {
+    const blob = files.get(name);
+    check(blob);
+    const video = /\.(mp4|webm|mov)$/.test(name);
+    const type = video
+      ? name.endsWith('.mov')
+        ? 'video/quicktime'
+        : 'video/' + name.split('.').pop()
+      : name.endsWith('.jpg')
+        ? 'image/jpeg'
+        : 'image/' + name.split('.').pop();
+    const media = new File([blob], name, { type });
+    images.set(id, video ? await importVideo(media) : await importImage(media));
+  }
+  return { project, images };
 }

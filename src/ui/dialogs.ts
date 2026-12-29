@@ -229,27 +229,33 @@ export async function exportProject(p: Project, images: Images) {
     if (p.count > 1) {
       const downloadAll = button('Download all', 'Download', () => {
         void run(async () => {
-          let downloaded = 0;
+          let requested = 0;
           try {
             for (let i = 0; i < p.count; i++) {
               controller.signal.throwIfAborted();
               const file = await renderSlide(p, images, i, progress, controller.signal, musicCache);
               controller.signal.throwIfAborted();
               download(file, file.name);
-              downloaded++;
-              status.textContent = 'Downloaded ' + downloaded + ' of ' + p.count + ' slides.';
+              requested++;
+              status.textContent = 'Requested ' + requested + ' of ' + p.count + ' downloads…';
               if (i < p.count - 1) await new Promise((r) => setTimeout(r, 220));
             }
-            status.textContent = 'All ' + p.count + ' slides downloaded.';
+            status.textContent =
+              'Requested ' +
+              requested +
+              ' of ' +
+              p.count +
+              ' slide downloads. Check your browser downloads — if any were blocked, allow multiple downloads or use the individual slide buttons below.';
           } catch (error) {
             if (!controller.signal.aborted) {
               status.textContent =
-                'Downloaded ' +
-                downloaded +
+                'Requested ' +
+                requested +
                 ' of ' +
                 p.count +
-                ' slides. ' +
-                (error instanceof Error ? error.message : 'Try fewer slides.');
+                ' downloads. ' +
+                (error instanceof Error ? error.message : 'Try fewer slides.') +
+                ' Use the individual slide buttons below to retry.';
             }
           }
         });
