@@ -2,6 +2,7 @@ import { slideColor } from '../core/backgrounds.ts';
 import { drawLoop } from './motion.ts';
 import { drawText } from './lettering.ts';
 import { fitArt } from './art.ts';
+import { paperShadow } from '../core/paper.ts';
 import { clipPaper } from './paper.ts';
 import {
   clamp,
@@ -30,7 +31,8 @@ function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: Source) {
   const border = Math.min(l.border, Math.min(l.w, l.h) / 4);
   const borderColor = l.borderColor ?? '#ffffff';
   const matrix = ctx.getTransform();
-  const shadow = shadowMetrics(l.shadow, Math.hypot(matrix.c, matrix.d));
+  const scale = Math.hypot(matrix.c, matrix.d);
+  const shadow = l.tear ? paperShadow(l.shadow, scale) : shadowMetrics(l.shadow, scale);
   const paintFrame = (draw: () => void) => {
     if (shadow) {
       ctx.save();
@@ -41,14 +43,14 @@ function drawPhoto(ctx: CanvasRenderingContext2D, l: Photo, image: Source) {
       ctx.restore();
     } else draw();
   };
-  if (l.shape) {
+  if (l.tear) clipPaper(ctx, l, l.tear, border, shadow);
+  else if (l.shape) {
     if (border || shadow) {
       ctx.fillStyle = border ? borderColor : '#ffffff';
       paintFrame(() => fitArt(ctx, l.shape!, l.w, l.h));
     }
     fitArt(ctx, l.shape, l.w - 2 * border, l.h - 2 * border, true);
-  } else if (l.tear) clipPaper(ctx, l, l.tear, border, shadow);
-  else if (border || shadow) {
+  } else if (border || shadow) {
     ctx.fillStyle = border ? borderColor : '#ffffff';
     paintFrame(() => ctx.fillRect(-l.w / 2, -l.h / 2, l.w, l.h));
   }
@@ -104,8 +106,8 @@ function paintComposited(
   const pad =
     layer.kind === 'text'
       ? Math.ceil(Math.max(layer.w, layer.h) * 0.45)
-      : layer.kind === 'photo' && layer.shadow
-        ? Math.ceil((180 * layer.shadow) / 100)
+      : layer.kind === 'photo'
+        ? Math.max(layer.tear ? 24 : 0, layer.shadow ? Math.ceil((180 * layer.shadow) / 100) : 0)
         : 0;
   const boxW = layer.w + 2 * pad;
   const boxH = layer.h + 2 * pad;
@@ -137,7 +139,9 @@ function paintComposited(
 export function intersectsSlide(layer: Layer, slide: number) {
   if (layer.kind === 'text') return true;
   const padding =
-    layer.kind === 'photo' ? ((layer.shadow ?? 0) * 180) / 100 : Math.max(layer.w, layer.h) * 0.2;
+    layer.kind === 'photo'
+      ? Math.max(layer.tear ? 24 : 0, ((layer.shadow ?? 0) * 180) / 100)
+      : Math.max(layer.w, layer.h) * 0.2;
   const radius = extent(layer).x + padding;
   return layer.x + radius >= slide * WIDTH && layer.x - radius <= (slide + 1) * WIDTH;
 }

@@ -41,11 +41,12 @@ test('original frames, shaped media and vector stickers survive import', () => {
   }
 });
 
-test('invalid designs and conflicting edges are rejected', () => {
+test('invalid designs are rejected and shapes combine with torn paper', () => {
   assert.throws(() => read({ ...arrow, design: 'constructor' }));
   assert.throws(() => read({ ...arrow, color: 'bad' }));
   assert.throws(() => read({ ...frame, shape: ['Oval'] }));
-  assert.throws(() => read({ ...frame, shape: 'Oval', tear: { edge: 'All', depth: 50 } }));
+  const combo = { ...frame, shape: 'Oval', tear: { edge: 'All', depth: 50 } };
+  assert.deepEqual(read(combo).layers, [combo]);
 });
 
 test('rearranging keeps the mask attached to its media', () => {

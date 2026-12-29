@@ -80,3 +80,38 @@ test('project parser accepts legacy photos and validates torn paper settings', (
   ])
     assert.throws(() => read(tear));
 });
+
+test('all built-in shapes combine cleanly with torn paper inside layer bounds', async () => {
+  const { shapes } = await import('../src/core/art.ts');
+  const { paperPalette, paperShadow } = await import('../src/core/paper.ts');
+  for (const shape of Object.keys(shapes) as (keyof typeof shapes)[]) {
+    for (const edge of ['All', 'Top', 'Bottom', 'Left', 'Right'] as const) {
+      const points: number[][] = [];
+      const point = (x: number, y: number) => points.push([x, y]);
+      tracePaper(
+        { moveTo: point, lineTo: point, closePath() {} },
+        420,
+        360,
+        { edge, depth: 75 },
+        'combo',
+        12,
+        2,
+        shape,
+      );
+      assert.ok(points.length > 20, `${shape}/${edge} produced too few points`);
+      assert.ok(
+        points.every(([x, y]) => Math.abs(x) <= 210 && Math.abs(y) <= 180),
+        `${shape}/${edge} escaped bounds`,
+      );
+    }
+  }
+  const defaults = paperPalette();
+  assert.notEqual(defaults.backing, defaults.pulp);
+  const dark = paperPalette('#1b1d26');
+  assert.equal(dark.pulp, '#1b1d26');
+  assert.ok(dark.crease.startsWith('rgba(255,'));
+  const natural = paperShadow(0, 1);
+  assert.ok(natural.blur > 0);
+  const explicit = paperShadow(80, 1);
+  assert.ok(explicit.blur > natural.blur);
+});

@@ -37,10 +37,8 @@ export function shapeControls(panel: HTMLElement, e: Editor, photo: Photo) {
     const b = button(label, undefined, () => {
       if (id === photo.shape) return;
       e.change(() => {
-        if (id) {
-          delete photo.tear;
-          photo.shape = id;
-        } else delete photo.shape;
+        if (id) photo.shape = id;
+        else delete photo.shape;
       });
     });
     b.prepend(preview(id, '#d6563e'));
