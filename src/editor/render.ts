@@ -111,8 +111,9 @@ function paintComposited(
       : layer.kind === 'photo'
         ? Math.max(layer.tear ? 24 : 0, layer.shadow ? Math.ceil((180 * layer.shadow) / 100) : 0)
         : Math.ceil(Math.max(layer.w, layer.h) * 0.2);
-  const boxW = layer.w + 2 * pad;
-  const boxH = layer.h + 2 * pad;
+  const r = extent(layer);
+  const boxW = 2 * (r.x + pad);
+  const boxH = 2 * (r.y + pad);
   const matrix = ctx.getTransform();
   const scaleX = Math.max(0.01, Math.hypot(matrix.a, matrix.b));
   const scaleY = Math.max(0.01, Math.hypot(matrix.c, matrix.d));
@@ -131,6 +132,8 @@ function paintComposited(
   sctx.globalAlpha = 1;
   sctx.imageSmoothingQuality = 'high';
   sctx.setTransform(pw / boxW, 0, 0, ph / boxH, pw / 2, ph / 2);
+  sctx.rotate((layer.angle * Math.PI) / 180);
+  if (layer.flipX || layer.flipY) sctx.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1);
   paintLayer(sctx, layer, images, frames, time);
   sctx.restore();
   ctx.globalAlpha = alpha;
@@ -182,11 +185,11 @@ export function render(
     if (alpha <= 0) continue;
     ctx.save();
     ctx.translate(layer.x, layer.y);
-    ctx.rotate((layer.angle * Math.PI) / 180);
-    if (layer.flipX || layer.flipY) ctx.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1);
     if (needsComposite(layer, alpha)) {
       paintComposited(ctx, layer, alpha, images, frames, time);
     } else {
+      ctx.rotate((layer.angle * Math.PI) / 180);
+      if (layer.flipX || layer.flipY) ctx.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1);
       ctx.globalAlpha = alpha;
       paintLayer(ctx, layer, images, frames, time);
     }

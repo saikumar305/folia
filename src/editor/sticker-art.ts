@@ -77,10 +77,12 @@ function softShadow(
   blur = 7,
   y = 4,
 ) {
+  const m = ctx.getTransform();
+  const scale = Math.hypot(m.c, m.d);
   ctx.shadowColor = color;
-  ctx.shadowBlur = blur;
+  ctx.shadowBlur = blur * scale;
   ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = y;
+  ctx.shadowOffsetY = y * scale;
 }
 
 function clearShadow(ctx: CanvasRenderingContext2D) {
