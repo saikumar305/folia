@@ -220,6 +220,35 @@ try {
     );
     await click('Undo');
     assert.equal(await page.locator('#empty-slots .slot-placeholder:not(.is-scene)').count(), 4);
+    // Verify 4 independent edge resize handles keep the opposite side anchored
+    const slotBox = await page
+      .locator('#empty-slots .slot-placeholder:not(.is-scene)')
+      .first()
+      .boundingBox();
+    await page.mouse.click(slotBox.x + 8, slotBox.y + 8);
+    for (const edge of ['top', 'right', 'bottom', 'left']) {
+      assert.ok(await page.locator(`#selection [data-resize="${edge}"]`).isVisible());
+    }
+    const selBefore = await page.locator('#selection').boundingBox();
+    const leftHandle = await page.locator('#selection [data-resize="left"]').boundingBox();
+    await page.mouse.move(
+      leftHandle.x + leftHandle.width / 2,
+      leftHandle.y + leftHandle.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      leftHandle.x + leftHandle.width / 2 - 20,
+      leftHandle.y + leftHandle.height / 2,
+      { steps: 4 },
+    );
+    await page.mouse.up();
+    const selAfterLeft = await page.locator('#selection').boundingBox();
+    assert.ok(selAfterLeft.width > selBefore.width + 10);
+    assert.ok(
+      Math.abs(selAfterLeft.x + selAfterLeft.width - (selBefore.x + selBefore.width)) < 2,
+      'right edge moved when dragging left edge',
+    );
+    await shot('four-handles');
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Passed', width, height);

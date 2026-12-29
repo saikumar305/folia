@@ -1,5 +1,11 @@
-import { gesture, scaleFrame, transformCrop, transformFrame } from '../core/gestures.ts';
-import { rotate } from '../core/geometry.ts';
+import {
+  gesture,
+  isEdgeHandle,
+  resizeEdge,
+  scaleFrame,
+  transformCrop,
+  transformFrame,
+} from '../core/gestures.ts';
 import type { Point } from '../core/model.ts';
 import { hitLayer } from './art.ts';
 import type { Editor } from './editor.ts';
@@ -82,10 +88,8 @@ export function bindGestures(editor: Editor, board: HTMLElement, view: HTMLEleme
         const frame = transformFrame(original, start, now);
         Object.assign(layer, frame);
         editor.move(layer, frame.x, frame.y, false);
-      } else if (handle === 'width' || handle === 'height') {
-        const local = rotate(delta, -original.angle);
-        if (handle === 'width') layer.w = Math.max(30, original.w + 2 * local.x);
-        else layer.h = Math.max(20, original.h + 2 * local.y);
+      } else if (isEdgeHandle(handle)) {
+        Object.assign(layer, resizeEdge(original, handle, delta));
       } else if (handle) {
         const { x, y } = original;
         const distance = (p: Point) => Math.hypot(p.x - x, p.y - y);

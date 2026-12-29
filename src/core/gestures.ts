@@ -21,6 +21,34 @@ export function scaleFrame(frame: Frame, factor: number) {
   return { w: frame.w * scale, h: frame.h * scale };
 }
 
+export type EdgeHandle = 'top' | 'right' | 'bottom' | 'left';
+export function isEdgeHandle(value: string | undefined): value is EdgeHandle {
+  return value === 'top' || value === 'right' || value === 'bottom' || value === 'left';
+}
+
+/** Resize one side of a frame while keeping the opposite side anchored, including when rotated. */
+export function resizeEdge(frame: Frame, edge: EdgeHandle, delta: Point) {
+  const local = rotate(delta, -frame.angle);
+  let { w, h } = frame;
+  let cx = 0;
+  let cy = 0;
+  if (edge === 'right') {
+    w = Math.max(30, frame.w + local.x);
+    cx = (w - frame.w) / 2;
+  } else if (edge === 'left') {
+    w = Math.max(30, frame.w - local.x);
+    cx = -(w - frame.w) / 2;
+  } else if (edge === 'bottom') {
+    h = Math.max(20, frame.h + local.y);
+    cy = (h - frame.h) / 2;
+  } else {
+    h = Math.max(20, frame.h - local.y);
+    cy = -(h - frame.h) / 2;
+  }
+  const shift = rotate({ x: cx, y: cy }, frame.angle);
+  return { x: frame.x + shift.x, y: frame.y + shift.y, w, h };
+}
+
 // Apply the same similarity transform to the frame and the fingers' midpoint.
 export function transformFrame(frame: Frame, from: Pose, to: Pose): Frame {
   const size = scaleFrame(frame, ratio(from, to));
