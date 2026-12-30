@@ -26,7 +26,9 @@ export async function samples(): Promise<Images> {
   }
   return result;
 }
+export const MAX_IMAGE_BYTES = 50 * 1024 * 1024;
 export async function importImage(file: File) {
+  if (file.size > MAX_IMAGE_BYTES) throw Error('Image is too large (max 50 MB).');
   const url = URL.createObjectURL(file);
   try {
     const image = await load(url);

@@ -1,6 +1,6 @@
 import { AudioBufferSink, type Input } from 'mediabunny';
 import type { Project } from '../core/model.ts';
-import type { Timeline } from '../core/timeline.ts';
+import { MAX_AUDIO_BYTES, type Timeline } from '../core/timeline.ts';
 
 export const sampleRate = 48000;
 
@@ -65,6 +65,7 @@ export async function soundtrack(
   }
   if (p.music && p.music.volume > 0) {
     const file = p.music.file;
+    if (file.size > MAX_AUDIO_BYTES) throw Error('Music file is too large (max 50 MB).');
     let decoded = musicCache?.get(file);
     if (!decoded) {
       decoded = file.arrayBuffer().then((data) => context.decodeAudioData(data));

@@ -13,6 +13,7 @@ import java.util.Locale;
 
 /** A partial file stays invisible to Gallery until its final chunk has been written. */
 final class PendingMedia {
+    private static final long MAX_VIDEO_BYTES = 512L * 1024L * 1024L;
     private final ContentResolver resolver;
     private final boolean video;
     private Uri location;
@@ -45,7 +46,14 @@ final class PendingMedia {
                 || encoded.length() > (video ? 524288 : 12000000)) return false;
         try {
             byte[] data = Base64.decode(encoded, Base64.DEFAULT);
-            if (bytes == 0 && !validHeader(data)) return false;
+            if (bytes == 0 && !validHeader(data)) {
+                failed = true;
+                return false;
+            }
+            if (video && bytes + data.length > MAX_VIDEO_BYTES) {
+                failed = true;
+                return false;
+            }
             stream.write(data);
             bytes += data.length;
             return true;

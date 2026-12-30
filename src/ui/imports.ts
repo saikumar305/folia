@@ -26,8 +26,10 @@ export function imports(e: Editor, onFinish: () => void) {
         const id = crypto.randomUUID();
         e.images.set(id, image);
         keys.push(id);
-      } catch {
-        toast('Could not open this file. Try JPEG, PNG or H.264 MP4.');
+      } catch (err) {
+        const message =
+          err instanceof Error && err.message.includes('too large') ? err.message : '';
+        toast(message || 'Could not open this file. Try JPEG, PNG or H.264 MP4.');
       }
     }
     if (!keys.length) return;

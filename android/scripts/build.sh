@@ -33,8 +33,25 @@ if [[ "${1:-apk}" == bundle ]]; then
   (cd "$module" && zip -qr "$work/base.zip" .)
   java -jar "$BUNDLETOOL_JAR" build-bundle --modules="$work/base.zip" --output="$work/Folia.aab"
   java -jar "$BUNDLETOOL_JAR" validate --bundle="$work/Folia.aab"
-  mv "$work/Folia.aab" "$out/Folia-unsigned.aab"
-  echo "Built $out/Folia-unsigned.aab. Sign with your private upload key before submitting."
+  if [[ -n "${FOLIA_KEYSTORE:-}" ]]; then
+    : "${FOLIA_STORE_PASSWORD:?Set FOLIA_STORE_PASSWORD to sign the bundle}"
+    alias="${FOLIA_KEY_ALIAS:-}"
+    if [[ -z "$alias" ]]; then
+      alias="$(keytool -list -keystore "$FOLIA_KEYSTORE" -storepass:env FOLIA_STORE_PASSWORD 2>/dev/null \
+        | awk -F, '/PrivateKeyEntry/{print $1; exit}')"
+      : "${alias:?Set FOLIA_KEY_ALIAS for the upload keystore}"
+    fi
+    cp "$work/Folia.aab" "$work/signed.aab"
+    jarsigner -keystore "$FOLIA_KEYSTORE" -storepass:env FOLIA_STORE_PASSWORD \
+      -sigalg SHA256withRSA -digestalg SHA-256 "$work/signed.aab" "$alias"
+    verify_out="$(jarsigner -verify "$work/signed.aab")"
+    grep -q "jar verified" <<< "$verify_out"
+    mv "$work/signed.aab" "$out/Folia.aab"
+    echo "Built signed $out/Folia.aab"
+  else
+    mv "$work/Folia.aab" "$out/Folia-unsigned.aab"
+    echo "Built $out/Folia-unsigned.aab. Sign with your private upload key before submitting."
+  fi
   exit 0
 fi
 "$tools/aapt2" link -I "$platform" --manifest "$src/AndroidManifest.xml" \

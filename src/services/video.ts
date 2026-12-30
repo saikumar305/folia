@@ -1,6 +1,8 @@
 import { canvas, type Poster } from './images.ts';
 
+export const MAX_VIDEO_BYTES = 512 * 1024 * 1024;
 export async function importVideo(file: File): Promise<Poster> {
+  if (file.size > MAX_VIDEO_BYTES) throw Error('Video is too large (max 512 MB).');
   const video = document.createElement('video');
   const url = URL.createObjectURL(file);
   video.muted = true;

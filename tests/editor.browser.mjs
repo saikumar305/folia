@@ -17,6 +17,12 @@ try {
     page.setDefaultTimeout(5000);
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
+    await page.addInitScript(() => {
+      window.__csp = [];
+      document.addEventListener('securitypolicyviolation', (e) => {
+        window.__csp.push(e.violatedDirective + ': ' + e.blockedURI);
+      });
+    });
     await page.goto(server.resolvedUrls.local[0]);
     const button = (name) => page.getByRole('button', { name, exact: true });
     const click = (name) => button(name).click();
@@ -395,6 +401,7 @@ try {
       s99.dy > 0 && Math.abs(s99.dx) < Math.max(2, s99.dy * 0.6),
       `99% rotated shadow did not point down (${s99.dx.toFixed(2)}, ${s99.dy.toFixed(2)})`,
     );
+    assert.deepEqual(await page.evaluate(() => window.__csp), []);
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Passed', width, height);

@@ -1,8 +1,8 @@
 import type { Photo } from '../core/model.ts';
-import { trim, MAX_SECONDS } from '../core/timeline.ts';
+import { trim, MAX_AUDIO_BYTES, MAX_SECONDS } from '../core/timeline.ts';
 import type { Editor } from '../editor/editor.ts';
 import type { Clip } from '../services/images.ts';
-import { button, get } from './dom.ts';
+import { button, get, toast } from './dom.ts';
 import { detach } from '../services/video.ts';
 
 function range(
@@ -40,10 +40,14 @@ export function musicControls(panel: HTMLElement, e: Editor) {
   picker.onchange = () => {
     const file = picker.files?.[0];
     picker.value = '';
-    if (file)
-      e.change(
-        () => (e.project.music = { file, id: crypto.randomUUID(), name: file.name, volume: 0.35 }),
-      );
+    if (!file) return;
+    if (file.size > MAX_AUDIO_BYTES) {
+      toast('Music file is too large (max 50 MB).');
+      return;
+    }
+    e.change(
+      () => (e.project.music = { file, id: crypto.randomUUID(), name: file.name, volume: 0.35 }),
+    );
   };
   if (!music) {
     panel.append(button('Add music', 'Music', () => picker.click()));
