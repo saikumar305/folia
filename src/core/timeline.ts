@@ -4,6 +4,7 @@ import type { Clip, Images } from '../services/images.ts';
 
 export const MAX_SECONDS = 60;
 export const FPS = 24;
+export const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 
 export function trim(layer: Photo, duration: number) {
   const minimum = Math.min(0.1, duration);

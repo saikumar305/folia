@@ -1,8 +1,8 @@
 import type { Photo } from '../core/model.ts';
-import { trim, MAX_SECONDS } from '../core/timeline.ts';
+import { trim, MAX_AUDIO_BYTES, MAX_SECONDS } from '../core/timeline.ts';
 import type { Editor } from '../editor/editor.ts';
 import type { Clip } from '../services/images.ts';
-import { button, get } from './dom.ts';
+import { button, get, toast } from './dom.ts';
 import { detach } from '../services/video.ts';
 
 function range(
@@ -40,14 +40,27 @@ export function musicControls(panel: HTMLElement, e: Editor) {
   picker.onchange = () => {
     const file = picker.files?.[0];
     picker.value = '';
-    if (file)
-      e.change(
-        () => (e.project.music = { file, id: crypto.randomUUID(), name: file.name, volume: 0.35 }),
-      );
+    if (!file) return;
+    if (file.size > MAX_AUDIO_BYTES) {
+      toast('Music file is too large (max 50 MB).');
+      return;
+    }
+    e.change(
+      () => (e.project.music = { file, id: crypto.randomUUID(), name: file.name, volume: 0.35 }),
+    );
   };
   if (!music) {
     panel.append(button('Add music', 'Music', () => picker.click()));
     return;
+  }
+  if (music.file.size > MAX_AUDIO_BYTES) {
+    const warn = document.createElement('p');
+    warn.textContent =
+      'Saved soundtrack exceeds 50 MB (kept untouched). Replace or remove it, or set Music % to 0 to export without music.';
+    panel.append(
+      warn,
+      button('Replace music', 'Music', () => picker.click()),
+    );
   }
   panel.append(button('Remove ' + music.name, 'X', () => e.change(() => delete e.project.music)));
   range(

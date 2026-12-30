@@ -96,7 +96,7 @@ In Media, choose Open draft ZIP and select the intact Folia project archive. Eac
 
 ## Google Play bundle
 
-Use Android SDK Platform 36, Build Tools 36.0.0, JDK 17 or 21, zip and unzip. Set `ANDROID_HOME` and point `BUNDLETOOL_JAR` to the absolute path of [bundletool-all 1.18.2](https://github.com/google/bundletool/releases/tag/1.18.2). From the repo root run:
+Use Android SDK Platform 36, Build Tools 36.0.0, JDK 17 or 21, zip and unzip. Set `ANDROID_HOME` and point `BUNDLETOOL_JAR` to the absolute path of [bundletool-all 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3). From the repo root run:
 
 ```sh
 npm ci
@@ -104,7 +104,9 @@ npm run check
 npm run android:bundle
 ```
 
-The script packages the same editor and native code as the APK, validates the bundle and writes `android/build/Folia-unsigned.aab`. Sign a copy using your own upload key. For example, with a pre-existing key named `upload`:
+The script packages the same editor and native code as the APK and validates the bundle. When `FOLIA_KEYSTORE` and `FOLIA_STORE_PASSWORD` (and optional `FOLIA_KEY_ALIAS`) are set, it signs and verifies `android/build/Folia.aab`; otherwise it writes `android/build/Folia-unsigned.aab`. GitHub Actions (`Android build`) automatically builds both APK and AAB artifacts on pushes to `main` using the `FOLIA_KEYSTORE_BASE64`, `FOLIA_STORE_PASSWORD`, and optional `FOLIA_KEY_ALIAS` secrets.
+
+To sign an unsigned bundle manually with a pre-existing key named `upload`:
 
 ```sh
 jarsigner -keystore "$HOME/.android/folia-play-upload.p12" \

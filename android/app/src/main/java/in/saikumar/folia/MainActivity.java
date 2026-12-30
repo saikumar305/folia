@@ -37,7 +37,7 @@ public final class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         picker = new PhotoPicker(this);
-        editor.setWebViewClient(new LocalEditor(getAssets()));
+        editor.setWebViewClient(new LocalEditor(this));
         editor.setWebChromeClient(picker);
         gallery = new Gallery(this);
         editor.addJavascriptInterface(gallery, "FoliaGallery");
@@ -71,7 +71,9 @@ public final class MainActivity extends Activity {
         picker.finish(null);
         gallery.finishVideo(false);
         editor.removeJavascriptInterface("FoliaGallery");
-        ((FrameLayout) editor.getParent()).removeView(editor);
+        if (editor.getParent() instanceof FrameLayout) {
+            ((FrameLayout) editor.getParent()).removeView(editor);
+        }
         editor.destroy();
         super.onDestroy();
     }
