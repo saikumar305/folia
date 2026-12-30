@@ -33,7 +33,10 @@ resolve_key_alias() {
     return 1
   fi
   local aliases=()
-  mapfile -t aliases < <(awk -F, '/PrivateKeyEntry/{print $1}' <<< "$list_out")
+  local entry
+  while IFS= read -r entry; do
+    [[ -n "$entry" ]] && aliases+=("$entry")
+  done < <(awk -F, '/PrivateKeyEntry/{print $1}' <<< "$list_out")
   if [[ ${#aliases[@]} -eq 0 ]]; then
     echo "No private key found in keystore; set FOLIA_KEY_ALIAS." >&2
     return 1
