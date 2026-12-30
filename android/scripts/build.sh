@@ -86,7 +86,7 @@ fi
 
 # Keep the development key outside the repository for subsequent local installs.
 key="${FOLIA_KEYSTORE:-$HOME/.android/folia-video.p12}"
-sign_args=()
+sign_args=(--ks "$key" --ks-pass env:FOLIA_STORE_PASSWORD)
 if [[ -z "${FOLIA_KEYSTORE:-}" ]]; then
   export FOLIA_STORE_PASSWORD=android
   if [[ ! -e "$key" ]]; then
@@ -103,7 +103,7 @@ else
   alias="$(resolve_key_alias "$key")"
   sign_args+=(--ks-key-alias "$alias")
 fi
-"$tools/apksigner" sign --ks "$key" --ks-pass env:FOLIA_STORE_PASSWORD "${sign_args[@]}" \
+"$tools/apksigner" sign "${sign_args[@]}" \
   --v4-signing-enabled false --out "$out/Folia.apk" "$work/aligned.apk"
 "$tools/apksigner" verify --verbose "$out/Folia.apk"
 "$tools/zipalign" -c 4 "$out/Folia.apk"
