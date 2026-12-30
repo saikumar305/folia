@@ -55,6 +55,7 @@ jobs:
         env:
           FOLIA_KEYSTORE: ${{ steps.keystore.outputs.signed == 'true' && steps.keystore.outputs.path || '' }}
           FOLIA_STORE_PASSWORD: ${{ steps.keystore.outputs.signed == 'true' && secrets.FOLIA_STORE_PASSWORD || '' }}
+          FOLIA_KEY_ALIAS: ${{ steps.keystore.outputs.signed == 'true' && secrets.FOLIA_KEY_ALIAS || '' }}
         run: npm run android
       - name: Download verified bundletool
         run: |

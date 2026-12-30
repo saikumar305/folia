@@ -21,6 +21,30 @@ if [[ -n "${ECJ_JAR:-}" ]]; then compiler=(java -jar "$ECJ_JAR"); fi
 "$tools/d8" --release --min-api 29 --lib "$platform" --output "$work" \
   "$work"/classes/in/saikumar/folia/*.class
 "$tools/aapt2" compile --dir "$src/res" -o "$work/resources.zip"
+resolve_key_alias() {
+  local ks="$1"
+  if [[ -n "${FOLIA_KEY_ALIAS:-}" ]]; then
+    printf '%s\n' "$FOLIA_KEY_ALIAS"
+    return 0
+  fi
+  local list_out
+  if ! list_out="$(keytool -list -keystore "$ks" -storepass:env FOLIA_STORE_PASSWORD 2>/dev/null)"; then
+    echo "Could not list keystore entries; check password and FOLIA_KEY_ALIAS." >&2
+    return 1
+  fi
+  local aliases=()
+  mapfile -t aliases < <(awk -F, '/PrivateKeyEntry/{print $1}' <<< "$list_out")
+  if [[ ${#aliases[@]} -eq 0 ]]; then
+    echo "No private key found in keystore; set FOLIA_KEY_ALIAS." >&2
+    return 1
+  fi
+  if [[ ${#aliases[@]} -gt 1 ]]; then
+    echo "Multiple private keys found in keystore; set FOLIA_KEY_ALIAS to choose one." >&2
+    return 1
+  fi
+  printf '%s\n' "${aliases[0]}"
+}
+
 if [[ "${1:-apk}" == bundle ]]; then
   : "${BUNDLETOOL_JAR:?Set BUNDLETOOL_JAR to the bundletool-all JAR}"
   module="$work/base"
@@ -38,15 +62,7 @@ if [[ "${1:-apk}" == bundle ]]; then
       echo "Set FOLIA_STORE_PASSWORD to sign the bundle" >&2
       exit 1
     fi
-    alias="${FOLIA_KEY_ALIAS:-}"
-    if [[ -z "$alias" ]]; then
-      alias="$(keytool -list -keystore "$FOLIA_KEYSTORE" -storepass:env FOLIA_STORE_PASSWORD 2>/dev/null \
-        | awk -F, '/PrivateKeyEntry/{print $1; exit}')"
-      if [[ -z "$alias" ]]; then
-        echo "Set FOLIA_KEY_ALIAS for the upload keystore" >&2
-        exit 1
-      fi
-    fi
+    alias="$(resolve_key_alias "$FOLIA_KEYSTORE")"
     cp "$work/Folia.aab" "$work/signed.aab"
     jarsigner -keystore "$FOLIA_KEYSTORE" -storepass:env FOLIA_STORE_PASSWORD \
       -sigalg SHA256withRSA -digestalg SHA-256 "$work/signed.aab" "$alias"
@@ -67,6 +83,7 @@ fi
 
 # Keep the development key outside the repository for subsequent local installs.
 key="${FOLIA_KEYSTORE:-$HOME/.android/folia-video.p12}"
+sign_args=()
 if [[ -z "${FOLIA_KEYSTORE:-}" ]]; then
   export FOLIA_STORE_PASSWORD=android
   if [[ ! -e "$key" ]]; then
@@ -75,8 +92,15 @@ if [[ -z "${FOLIA_KEYSTORE:-}" ]]; then
       -storepass:env FOLIA_STORE_PASSWORD -alias folia -keyalg RSA -keysize 3072 \
       -validity 10000 -dname "CN=Folia Local Build")
   fi
+else
+  if [[ -z "${FOLIA_STORE_PASSWORD:-}" ]]; then
+    echo "Set FOLIA_STORE_PASSWORD to sign the APK" >&2
+    exit 1
+  fi
+  alias="$(resolve_key_alias "$key")"
+  sign_args+=(--ks-key-alias "$alias")
 fi
-"$tools/apksigner" sign --ks "$key" --ks-pass env:FOLIA_STORE_PASSWORD \
+"$tools/apksigner" sign --ks "$key" --ks-pass env:FOLIA_STORE_PASSWORD "${sign_args[@]}" \
   --v4-signing-enabled false --out "$out/Folia.apk" "$work/aligned.apk"
 "$tools/apksigner" verify --verbose "$out/Folia.apk"
 "$tools/zipalign" -c 4 "$out/Folia.apk"
