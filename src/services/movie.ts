@@ -69,7 +69,8 @@ export async function movie(
   output.addVideoTrack(source, { frameRate: FPS });
   try {
     const pcm = await soundtrack(p, scene, inputs, signal, musicCache).catch((error) => {
-      if (signal.aborted) throw error;
+      if (signal.aborted || (error instanceof Error && error.message.includes('too large')))
+        throw error;
       throw Error('Audio could not be decoded. Try muting the clip or removing music.');
     });
     let audio: AudioBufferSource | undefined;

@@ -34,12 +34,18 @@ if [[ "${1:-apk}" == bundle ]]; then
   java -jar "$BUNDLETOOL_JAR" build-bundle --modules="$work/base.zip" --output="$work/Folia.aab"
   java -jar "$BUNDLETOOL_JAR" validate --bundle="$work/Folia.aab"
   if [[ -n "${FOLIA_KEYSTORE:-}" ]]; then
-    : "${FOLIA_STORE_PASSWORD:?Set FOLIA_STORE_PASSWORD to sign the bundle}"
+    if [[ -z "${FOLIA_STORE_PASSWORD:-}" ]]; then
+      echo "Set FOLIA_STORE_PASSWORD to sign the bundle" >&2
+      exit 1
+    fi
     alias="${FOLIA_KEY_ALIAS:-}"
     if [[ -z "$alias" ]]; then
       alias="$(keytool -list -keystore "$FOLIA_KEYSTORE" -storepass:env FOLIA_STORE_PASSWORD 2>/dev/null \
         | awk -F, '/PrivateKeyEntry/{print $1; exit}')"
-      : "${alias:?Set FOLIA_KEY_ALIAS for the upload keystore}"
+      if [[ -z "$alias" ]]; then
+        echo "Set FOLIA_KEY_ALIAS for the upload keystore" >&2
+        exit 1
+      fi
     fi
     cp "$work/Folia.aab" "$work/signed.aab"
     jarsigner -keystore "$FOLIA_KEYSTORE" -storepass:env FOLIA_STORE_PASSWORD \

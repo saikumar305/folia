@@ -50,3 +50,36 @@ test('LocalEditor rejects .. traversal and PendingMedia caps total video bytes',
   assert.match(pendingMedia, /MAX_VIDEO_BYTES\s*=\s*512L\s*\*\s*1024L\s*\*\s*1024L/);
   assert.match(pendingMedia, /bytes \+ data\.length > MAX_VIDEO_BYTES/);
 });
+
+test('legacy oversized soundtrack fails with size error when active and passes when muted', async () => {
+  const { soundtrack } = await import('../src/services/sound.ts');
+  const { blank } = await import('../src/core/model.ts');
+  const prev = (globalThis as Record<string, unknown>).OfflineAudioContext;
+  (globalThis as Record<string, unknown>).OfflineAudioContext = class {
+    destination = {};
+    createGain() {
+      return { gain: { value: 1 }, connect() {} };
+    }
+  };
+  try {
+    const project = blank();
+    project.music = {
+      id: 'm1',
+      name: 'huge.wav',
+      file: oversizedFile(MAX_AUDIO_BYTES + 1, 'huge.wav', 'audio/wav'),
+      volume: 0.5,
+    };
+    const scene = { duration: 5, clips: [] };
+    const signal = new AbortController().signal;
+    await assert.rejects(
+      () => soundtrack(project, scene, [], signal),
+      /Music file is too large \(max 50 MB\)/,
+    );
+    project.music.volume = 0;
+    assert.equal(await soundtrack(project, scene, [], signal), null);
+  } finally {
+    (globalThis as Record<string, unknown>).OfflineAudioContext = prev;
+  }
+  const movieSrc = fs.readFileSync(new URL('../src/services/movie.ts', import.meta.url), 'utf8');
+  assert.match(movieSrc, /error\.message\.includes\('too large'\)/);
+});

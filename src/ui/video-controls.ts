@@ -53,6 +53,15 @@ export function musicControls(panel: HTMLElement, e: Editor) {
     panel.append(button('Add music', 'Music', () => picker.click()));
     return;
   }
+  if (music.file.size > MAX_AUDIO_BYTES) {
+    const warn = document.createElement('p');
+    warn.textContent =
+      'Saved soundtrack exceeds 50 MB (kept untouched). Replace or remove it, or set Music % to 0 to export without music.';
+    panel.append(
+      warn,
+      button('Replace music', 'Music', () => picker.click()),
+    );
+  }
   panel.append(button('Remove ' + music.name, 'X', () => e.change(() => delete e.project.music)));
   range(
     panel,
