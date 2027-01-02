@@ -1,3 +1,4 @@
+import { brandPanel } from './brand.ts';
 import '../styles/output.css';
 import { timeline } from '../core/timeline.ts';
 import policy from '../../public/privacy.html?raw';
@@ -307,4 +308,8 @@ export function openPrivacy() {
     content.append(line);
   }
   modal.scrollTop = 0;
+}
+export function openBrandKits(e: Editor) {
+  open('Brand kits');
+  brandPanel(content, e, () => modal.close());
 }

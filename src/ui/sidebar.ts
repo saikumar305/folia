@@ -14,7 +14,7 @@ import { blank, caption, height, example, isEmptySlot, type Layer } from '../cor
 import { fontSpec, type Typeface } from '../core/typography.ts';
 import { slideAt } from '../core/slide-order.ts';
 import { templates } from '../core/templates.ts';
-import { openPrivacy, openTemplates } from './dialogs.ts';
+import { openBrandKits, openPrivacy, openTemplates } from './dialogs.ts';
 import { applySlideGrid, gridPresets, layouts, postcards } from '../core/layouts.ts';
 import type { Editor } from '../editor/editor.ts';
 
@@ -309,6 +309,7 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     panel.append(h);
   }
   function text() {
+    panel.append(button('Brand kits', 'Palette', () => openBrandKits(e)));
     heading('Starter styles');
     const group = grid();
     group.classList.add('typefaces');
@@ -420,6 +421,7 @@ export function sidebar(e: Editor, goToSlide: (index: number) => void) {
     messages(panel, e, select);
   }
   function background() {
+    panel.append(button('Brand kits', 'Palette', () => openBrandKits(e)));
     const p = e.project;
     targetSlide = Math.max(0, Math.min(targetSlide, p.count - 1));
     const row = document.createElement('div');
