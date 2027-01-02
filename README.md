@@ -121,3 +121,9 @@ Keep the upload key outside the checkout and back it up securely. Never use the 
 Use the arrows beside the slide position to step through the carousel, or open the slide timeline from the slide count. On portrait phones, use the chevron next to the panel title to expand or collapse it. **Media** contains the media tray, music and project actions. Find opacity, flipping, visibility and locking for photos under **Edit → Layers**.
 
 Run `npm run build` followed by `npm run test:ui` to exercise the production editor in Chrome. Set `CHROME_PATH` to use a local Chromium executable. CI runs these checks on Node 24 at four viewport sizes.
+
+## Cloudflare deployment
+
+Connect this repository to Workers Builds as `folia-studio` with production branch `main`, Node 24, build command `npm run check` and deploy command `npx wrangler deploy`. Only `dist` is served. Verify the root, `/privacy.html`, media import and a slide download before setting VITE_EDITOR_URL in folia-landing.
+
+Keep GitHub Pages accessible while people transfer projects. Browser drafts are scoped to the original site. Switching the landing page link back restores the previous entry point, but does not move drafts between sites.

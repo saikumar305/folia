@@ -12,3 +12,4 @@ android/build/
 *.jks
 *.apk
 *.aab
+.wrangler/
