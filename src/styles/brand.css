@@ -1,0 +1,62 @@
+.kit-panel,
+.kit-panel label,
+.kit-pair,
+.kit-colors,
+.kit-preview {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.kit-panel label {
+  font-size: 13px;
+  gap: 6px;
+  font-weight: 600;
+}
+.kit-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.kit-colors {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.kit-panel :is(input:not([type='checkbox']), select, .kit-pair button) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px;
+  background: white;
+  font-size: 14px;
+}
+.kit-panel input[type='color'] {
+  cursor: pointer;
+}
+.kit-panel .kit-check {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+.kit-preview {
+  padding: 18px;
+  border-radius: 14px;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.kit-preview i {
+  width: 42px;
+  height: 5px;
+  border-radius: 5px;
+  margin-top: 6px;
+}
+.kit-panel small {
+  line-height: 1.45;
+}
+.kit-panel small:empty {
+  display: none;
+}
+.kit-panel #remove-kit {
+  color: #a52736;
+}
+.kit-panel .primary {
+  min-height: 46px;
+}

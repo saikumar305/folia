@@ -17,7 +17,7 @@
     "android:bundle": "bash android/scripts/build.sh bundle",
     "format:check": "prettier --check src tests index.html README.md .github/workflows",
     "lint": "oxlint src tests --max-warnings=0",
-    "test:ui": "node tests/editor.browser.mjs"
+    "test:ui": "node tests/editor.browser.mjs && node tests/brand.browser.mjs"
   },
   "dependencies": {
     "@fontsource/archivo-black": "5.3.1",
