@@ -4,7 +4,7 @@ import { fonts, isBox } from '../core/typography.ts';
 import { isShape, isSticker } from '../core/art.ts';
 import { edges } from '../core/paper.ts';
 import { alignments, formats, MAX_SLIDES, type Project, type TextAlign } from '../core/model.ts';
-import { importImage, type Images } from './images.ts';
+import { sampleKeys, importImage, type Images } from './images.ts';
 import { importVideo } from './video.ts';
 
 type Asset = { id: string; file: string };
@@ -28,6 +28,32 @@ export async function entries(file: File) {
   check(file.size > 30 && file.size <= 512 * 1024 * 1024);
   const files = new Map<string, Blob>();
   const decoder = new TextDecoder();
+  const prefix = new DataView(await file.slice(0, 8).arrayBuffer());
+  if (prefix.getUint32(0) === 0x464f4c31) {
+    const size = prefix.getUint32(4);
+    check(size <= 256 * 1024 && size + 8 <= file.size);
+    const [raw, lengths] = JSON.parse(await file.slice(8, 8 + size).text());
+    check(typeof raw === 'string' && Array.isArray(lengths));
+    const { assets, soundtrack } = parseProject(raw);
+    const names = assets.map((a) => a.file);
+    if (soundtrack) names.push(soundtrack.file);
+    check(names.length === lengths.length);
+    files.set('project.json', new Blob([raw]));
+    let offset = 8 + size;
+    for (const [i, name] of names.entries()) {
+      const length = lengths[i];
+      check(
+        Number.isSafeInteger(length) &&
+          length > 0 &&
+          length <= file.size - offset &&
+          !files.has(name),
+      );
+      files.set(name, file.slice(offset, offset + length));
+      offset += length;
+    }
+    check(offset === file.size);
+    return files;
+  }
   let pos = 0;
   while (pos + 30 <= file.size) {
     const view = new DataView(await file.slice(pos, pos + 30).arrayBuffer());
@@ -167,7 +193,7 @@ export function parseProject(raw: string) {
         );
       check(
         typeof l.source === 'string' &&
-          (l.source === '' || ids.has(l.source)) &&
+          (l.source === '' || ids.has(l.source) || sampleKeys.includes(l.source)) &&
           [l.focusX, l.focusY].every(
             (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 1,
           ),

@@ -1,3 +1,5 @@
+import { backupProject } from '../services/backup.ts';
+import { download } from '../services/export.ts';
 import { button, toast } from './dom.ts';
 import { activeKey, activate, draftNames, save } from '../services/draft.ts';
 import { openProject } from '../services/project-file.ts';
@@ -13,9 +15,21 @@ export function projectButtons(panel: HTMLElement, e: Editor) {
   input.type = 'file';
   input.accept = 'application/zip,.zip,.folia';
   input.hidden = true;
-  const legacyOpen = button('Import legacy backup', 'FilePlus2', () => input.click());
-  legacyOpen.title = 'Reopen an older .folia.zip backup into local drafts';
-  group.append(legacyOpen, input);
+  if (!window.FoliaGallery) {
+    group.append(
+      button('Save project backup', 'Download', () => {
+        try {
+          if (e.missingMedia) throw Error('Restore missing media before saving a backup.');
+          download(backupProject(e.project, e.images), e.project.title + '.folia');
+        } catch (error) {
+          toast(error instanceof Error ? error.message : 'Could not save this project.');
+        }
+      }),
+    );
+  }
+  const openBackup = button('Import backup', 'FilePlus2', () => input.click());
+  openBackup.title = 'Open a .folia or older .folia.zip file as a new draft';
+  group.append(openBackup, input);
   panel.append(heading, group);
   const busy = document.createElement('dialog');
   busy.oncancel = (event) => event.preventDefault();
